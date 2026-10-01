@@ -1,0 +1,101 @@
+"""Ara kayıtları (massive_karar.jsonl, doldurulmuş metinler) Colab/Kaggle defterinin okuduğu konuşma biçimine çevirir.
+
+Biçim egitim/veri_olustur.py ile aynıdır: {"kaynak", "mod", "messages", "tools"}. Sistem istemi, bağlam mesajı ve
+araç listesi asistanın çalışırken kullandığı dosyalardan (prompts.py, tool_schemas.py) gelir; istem ya da araç
+şeması değişirse bu betik yeniden çalıştırılır, ara kayıtlar değişmez.
+
+Araç kararı örnekleri asistanın araç çağrısıyla biter: model yalnızca o çağrıyı üretmeyi öğrenir (bicimlendir.py
+her asistan mesajını ayrı hedef yapar). Aracın sonucu ve son cevap bu örneklerde yoktur; o kısmı doldurulan
+örnekler ve zincir senaryoları öğretir.
+
+Kullanım:
+    python egitim/veri/ornek_kur.py                       # uretilen/*_karar.jsonl ve *_dolu.jsonl
+    python egitim/veri/ornek_kur.py --tohum               # mevcut egitim_verisi.jsonl'yi de başa ekle
+"""
+import argparse
+import json
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+VERI = Path(__file__).resolve().parent
+KOK = VERI.parent.parent
+sys.path.insert(0, str(KOK))
+
+from prompts import build_messages  # noqa: E402
+from tool_schemas import TOOLS, tools_list  # noqa: E402
+
+URETILEN = VERI / "uretilen"
+CIKTI = URETILEN / "egitim_ek.jsonl"
+
+
+def konusma_kur(kayit: dict) -> dict:
+    an = datetime.fromisoformat(kayit["zaman"])
+    gecmis = [m for soru, cevap in kayit.get("gecmis", [])
+              for m in ({"role": "user", "content": soru}, {"role": "assistant", "content": cevap})]
+    mesajlar = build_messages(an, kayit.get("hafiza") or [], gecmis, kayit["kullanici"])
+    hedef = kayit["hedef"]
+    if hedef["tur"] == "arac":
+        ad, argumanlar = hedef["cagri"]
+        mesajlar.append({"role": "assistant", "content": "",
+                         "tool_calls": [{"type": "function", "function": {"name": ad, "arguments": argumanlar}}]})
+    elif hedef["tur"] == "yanit":
+        mesajlar.append({"role": "assistant", "content": hedef["metin"]})
+    elif hedef["tur"] == "konusma":  # doldurulmuş tam tur: araç adımları + son cevap
+        mesajlar += hedef["mesajlar"]
+    else:
+        raise ValueError(f"{kayit['id']}: hedef türü '{hedef['tur']}' eğitime hazır değil (önce doldurulmalı)")
+    return {"kaynak": kayit["kaynak"], "lisans": kayit["lisans"], "id": kayit["id"], "kategori": kayit["kategori"],
+            "mod": "sohbet", "messages": mesajlar, "tools": tools_list()}
+
+
+def dogrula(konusma: dict):
+    for mesaj in konusma["messages"]:
+        for cagri in mesaj.get("tool_calls", []):
+            ad, argumanlar = cagri["function"]["name"], cagri["function"]["arguments"]
+            if ad not in TOOLS:
+                raise ValueError(f"{konusma['id']}: '{ad}' adında araç yok")
+            sema = TOOLS[ad]["function"]["parameters"]
+            fazla = set(argumanlar) - set(sema["properties"])
+            eksik = set(sema["required"]) - set(argumanlar)
+            if fazla or eksik:
+                raise ValueError(f"{konusma['id']}, {ad}: fazla={fazla or '-'} eksik={eksik or '-'}")
+            for anahtar, deger in argumanlar.items():
+                tur = sema["properties"][anahtar]["type"]
+                beklenen = {"string": str, "integer": int, "number": (int, float), "boolean": bool}[tur]
+                if not isinstance(deger, beklenen):
+                    raise ValueError(f"{konusma['id']}, {ad}.{anahtar}: {tur} bekleniyordu, {deger!r}")
+    if konusma["messages"][-1]["role"] != "assistant":
+        raise ValueError(f"{konusma['id']}: asistan mesajıyla bitmiyor")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tohum", action="store_true", help="egitim/egitim_verisi.jsonl'yi başa ekle")
+    args = parser.parse_args()
+    # Aynı istek hem karar (yalnızca araç çağrısı) hem dolu (çağrı + sonuç + cevap) olarak varsa dolu olan alınır.
+    dolu, karar = [], []
+    for liste, desen in ((dolu, "*_dolu.jsonl"), (karar, "*_karar.jsonl")):
+        for dosya in sorted(URETILEN.glob(desen)):
+            liste += [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()]
+    dolu_idler = {k["id"] for k in dolu}
+    kayitlar = dolu + [k for k in karar if k["id"] not in dolu_idler]
+    konusmalar = []
+    for k in kayitlar:
+        konusma = konusma_kur(k)
+        dogrula(konusma)
+        konusmalar.append(konusma)
+    if args.tohum:
+        tohum = KOK / "egitim" / "egitim_verisi.jsonl"
+        konusmalar = [json.loads(s) for s in tohum.read_text(encoding="utf-8").splitlines() if s.strip()] + konusmalar
+    with open(CIKTI, "w", encoding="utf-8") as f:
+        for k in konusmalar:
+            f.write(json.dumps(k, ensure_ascii=False) + "\n")
+    print(f"{len(konusmalar)} konuşma -> {CIKTI} ({CIKTI.stat().st_size / 1e6:.1f} MB)")
+    print("Kategori:", dict(Counter(k.get("kategori", "tohum") for k in konusmalar).most_common()))
+    print("Lisans:", dict(Counter(k.get("lisans", "tohum (Claude ile yazıldı)") for k in konusmalar)))
+
+
+if __name__ == "__main__":
+    main()
