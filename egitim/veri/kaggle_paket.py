@@ -4,7 +4,8 @@
 
 Çıktılar:
   egitim/veri/uretilen/kaggle_paket.zip   Kaggle'da 'Add Input -> Upload' ile veri seti olarak yüklenir
-  egitim/veri/kaggle_defter.ipynb         Kaggle'da 'File -> Import Notebook' ile açılır
+  egitim/veri/kaggle_defter.ipynb         Kaggle'da 'File -> Import Notebook' ile açılır (içe aktarma kapalıysa
+                                          boş deftere kaggle_calistir.py'deki iki satırı yapıştırmak yeterli)
 
 Paket yalnızca üretimin ihtiyaç duyduğu dosyaları içerir: istem ve araç tanımları, zorlu testin sahte araçları
 (teste benzeyen istekleri elemek için vakalar.py dahil), egitim/veri betikleri ve hazır ara kayıtlar.
@@ -20,6 +21,7 @@ PAKET = VERI / "uretilen" / "kaggle_paket.zip"
 DEFTER = VERI / "kaggle_defter.ipynb"
 DOSYALAR = ["prompts.py", "tool_schemas.py", "tests/zorlu_test/sahte_araclar.py", "tests/zorlu_test/vakalar.py",
             "egitim/veri/turkce_ifade.py", "egitim/veri/kaggle_uret.py", "egitim/veri/ornek_kur.py",
+            "egitim/veri/kaggle_calistir.py",
             "egitim/veri/gurultu.py", "egitim/veri/massive_donustur.py", "egitim/veri/RAPOR.md"]
 ARA_KAYITLAR = ["massive_karar.jsonl", "massive_doldurulacak.jsonl", "gurultu_karar.jsonl", "massive_rapor.md"]
 
