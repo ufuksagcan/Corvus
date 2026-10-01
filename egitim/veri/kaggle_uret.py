@@ -24,7 +24,7 @@ Kaggle'da:
   %cd personal-assistan
   !python egitim/veri/massive_donustur.py && python egitim/veri/gurultu.py
   !python egitim/veri/kaggle_uret.py --asama doldur devam senaryo
-  !python egitim/veri/ornek_kur.py --tohum
+  !python egitim/veri/ornek_kur.py          # -> egitim/veri/uretilen/egitim_verisi.jsonl
 
 İnternetsiz deneme (model yüklemeden, sahte öğretmenle): python egitim/veri/kaggle_uret.py --kuru --limit 5
 """

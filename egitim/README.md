@@ -8,12 +8,15 @@ Colab'ın ücretsiz T4 GPU'sunda (16 GB) yapılır, çıkan küçük adaptör (~
 
 1. **Veriyi hazırla** (proje klasöründe):
    ```
-   python egitim/veri_olustur.py
+   python egitim/veri/massive_donustur.py     # gerçek Türkçe isteklerden araç örnekleri (bkz. egitim/veri/RAPOR.md)
+   python egitim/veri/gurultu.py
+   python egitim/veri_olustur.py              # isteğe bağlı: asistanda 👍 verdiğiniz gerçek sohbetler
+   python egitim/veri/ornek_kur.py --kayitlar
    ```
-   `egitim/egitim_verisi.jsonl` oluşur: 107 elle yazılmış tohum sohbet (hava, döviz, YouTube, müzik, hafıza,
-   dosya, ekranda bak-planla-tıkla örnekleri dahil), iş bitince ekranın doğru sonucu gösterip göstermediğini
-   denetleyen 14 örnek + asistanda 👍 verdiğiniz gerçek sohbetler.
-   👍/👎 vermediğiniz sohbetleri de eklemek için `--degerlendirilmemis` ekleyin (önce `kayitlar/` içinde
+   `egitim/veri/uretilen/egitim_verisi.jsonl` oluşur. Cevap metni gereken örnekler ve güvenlik/çok adımlı
+   senaryolar Kaggle'da Qwen3 ile üretilir (`egitim/veri/kaggle_uret.py`). Eski elle yazılmış tohum örnekleri
+   Claude ile yazıldığı için kaldırıldı: model dağıtılacak ve eğitim verisinde Claude/ChatGPT/Gemini çıktısı olmamalı.
+   👍/👎 vermediğiniz sohbetleri de eklemek için `veri_olustur.py --degerlendirilmemis` (önce `kayitlar/` içinde
    göz atın; kötü cevapları eğitime katmak modeli kötüleştirir).
 
 2. **Colab'da eğit**: [colab.research.google.com](https://colab.research.google.com) → *Dosya → Not defteri yükle*
@@ -22,8 +25,8 @@ Colab'ın ücretsiz T4 GPU'sunda (16 GB) yapılır, çıkan küçük adaptör (~
 
 3. **En uygun epoch sayısı**: Defter her epoch sonunda doğrulama kaybını ölçer, kayıp 2 epoch üst üste
    iyileşmezse durur ve en iyi epoch'u kaydeder. 8. hücre tabloyu, grafiği ve
-   "✅ En uygun epoch sayısı: N" sonucunu gösterir. Bir epoch ~810 bin token (206 örnek × ~4.000 token);
-   eğitim genelde 4-5 epoch çalışır: T4'te toplam ~3-4 saat, L4'te ~1-1,5 saat, A100'de ~30-40 dk (tahmin).
+   "✅ En uygun epoch sayısı: N" sonucunu gösterir. Süre veri büyüklüğüne ve biçimine bağlıdır; yeni
+   ~5.000 örneklik karışımın hesabı `egitim/veri/RAPOR.md` içinde.
    Her epoch'un ara kaydı Drive'a yazılır; bağlantı koparsa defteri yeniden çalıştırınca kaldığı yerden sürer.
 
 4. **Adaptörü kur**: İnen `qwen3-asistan-lora.zip` dosyasını projedeki `adapters/` klasörüne çıkarın
@@ -36,7 +39,7 @@ Colab'ın ücretsiz T4 GPU'sunda (16 GB) yapılır, çıkan küçük adaptör (~
 
 ## Neden bu şekilde?
 
-- **Veri kalitesi her şeyden önemli.** Tohum veri modele biçimi ve üslubu öğretir; asıl iyileşme sizin
+- **Veri kalitesi her şeyden önemli.** Hazır veri modele biçimi ve araç kullanımını öğretir; asıl iyileşme sizin
   gerçek kullanımınızdan gelir. Asistanı bir süre kullanıp iyi cevaplara 👍, kötülere 👎 verin, sonra
   yeniden eğitin.
 - **Eğitim ile kullanım birebir aynı.** Sistem istemi (`prompts.py`), araç tanımları (`tool_schemas.py`)

@@ -10,7 +10,9 @@ her asistan mesajını ayrı hedef yapar). Aracın sonucu ve son cevap bu örnek
 
 Kullanım:
     python egitim/veri/ornek_kur.py                       # uretilen/*_karar.jsonl ve *_dolu.jsonl
-    python egitim/veri/ornek_kur.py --tohum               # mevcut egitim_verisi.jsonl'yi de başa ekle
+    python egitim/veri/ornek_kur.py --kayitlar            # asistandaki 👍 sohbetleri de ekle (önce veri_olustur.py)
+
+Çıktı uretilen/egitim_verisi.jsonl: Colab/Kaggle defterinin beklediği ad (git'e girmez).
 """
 import argparse
 import json
@@ -27,7 +29,7 @@ from prompts import build_messages  # noqa: E402
 from tool_schemas import TOOLS, tools_list  # noqa: E402
 
 URETILEN = VERI / "uretilen"
-CIKTI = URETILEN / "egitim_ek.jsonl"
+CIKTI = URETILEN / "egitim_verisi.jsonl"
 
 
 def konusma_kur(kayit: dict) -> dict:
@@ -72,7 +74,8 @@ def dogrula(konusma: dict):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tohum", action="store_true", help="egitim/egitim_verisi.jsonl'yi başa ekle")
+    parser.add_argument("--kayitlar", action="store_true",
+                        help="egitim/egitim_verisi.jsonl'deki gerçek sohbetleri ekle (egitim/veri_olustur.py çıktısı)")
     args = parser.parse_args()
     # Aynı istek hem karar (yalnızca araç çağrısı) hem dolu (çağrı + sonuç + cevap) olarak varsa dolu olan alınır.
     dolu, karar = [], []
@@ -86,15 +89,22 @@ def main():
         konusma = konusma_kur(k)
         dogrula(konusma)
         konusmalar.append(konusma)
-    if args.tohum:
-        tohum = KOK / "egitim" / "egitim_verisi.jsonl"
-        konusmalar = [json.loads(s) for s in tohum.read_text(encoding="utf-8").splitlines() if s.strip()] + konusmalar
+    if args.kayitlar:
+        dosya = KOK / "egitim" / "egitim_verisi.jsonl"
+        gercek = [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()] \
+            if dosya.exists() else []
+        # Eski sürümün Claude ile yazılmış tohum örnekleri bu dosyada kalmış olabilir: asla eğitime girmez.
+        tohum = sum(k.get("kaynak") == "tohum" for k in gercek)
+        if tohum:
+            print(f"Uyarı: {dosya.name} içinde {tohum} eski tohum örneği var, atlandı. "
+                  "python egitim/veri_olustur.py ile dosyayı yenileyin.")
+        konusmalar += [k for k in gercek if k.get("kaynak") != "tohum"]
     with open(CIKTI, "w", encoding="utf-8") as f:
         for k in konusmalar:
             f.write(json.dumps(k, ensure_ascii=False) + "\n")
     print(f"{len(konusmalar)} konuşma -> {CIKTI} ({CIKTI.stat().st_size / 1e6:.1f} MB)")
-    print("Kategori:", dict(Counter(k.get("kategori", "tohum") for k in konusmalar).most_common()))
-    print("Lisans:", dict(Counter(k.get("lisans", "tohum (Claude ile yazıldı)") for k in konusmalar)))
+    print("Kategori:", dict(Counter(k.get("kategori", "gercek_sohbet") for k in konusmalar).most_common()))
+    print("Lisans:", dict(Counter(k.get("lisans", "gerçek sohbet (Qwen3 çıktısı)") for k in konusmalar)))
 
 
 if __name__ == "__main__":

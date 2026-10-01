@@ -4,7 +4,7 @@ Etiketler: **[Kesin]** dosyada/ölçümde doğrulandı · **[Muhtemel]** güçl�
 
 ## 1. Önce duymak istemeyeceğin şeyler
 
-1. **Mevcut 107 tohum örneği senin lisans kuralını çiğniyor.** [Kesin] `egitim/tohum_veri.py`'yi ekleyen commit (`56f072c`) "Co-Authored-By: Claude" taşıyor; yani o örnekler Claude çıktısı. Modeli dağıtacaksan bunlar eğitimden çıkmalı. Aynı nedenle bu gece **ben hiçbir eğitim cümlesi yazmadım**: kullanıcı cümleleri insanlardan (MASSIVE), araç argümanları koddan geliyor, cevap metinlerini Kaggle'da Qwen3 yazacak. İstisna olarak kodun ürettiği üç kısa kalıp var ("Saat 14:05.", "4 artı 4 8 eder.", hatırlatma mesajı "Alarm"/"Uyanma vakti"). Bunlar 104 örnekte geçiyor ve istersen atılabilir.
+1. **Mevcut 107 tohum örneği senin lisans kuralını çiğniyor.** [Kesin] `egitim/tohum_veri.py`'yi ekleyen commit (`56f072c`) "Co-Authored-By: Claude" taşıyor; yani o örnekler Claude çıktısı. **UFUK'un kararıyla (2 Ekim) çıkarıldı:** `tohum_veri.py` ve ondan üretilen `egitim_verisi.jsonl` depodan silindi, `veri_olustur.py` artık yalnızca gerçek sohbetleri topluyor. Aynı nedenle bu gece **ben hiçbir eğitim cümlesi yazmadım**: kullanıcı cümleleri insanlardan (MASSIVE), araç argümanları koddan geliyor, cevap metinlerini Kaggle'da Qwen3 yazacak. İstisna olarak kodun ürettiği üç kısa kalıp var ("Saat 14:05.", "4 artı 4 8 eder.", hatırlatma mesajı "Alarm"/"Uyanma vakti"). Bunlar 104 örnekte geçiyor ve istersen atılabilir.
 2. **Hataların önemli bir kısmı veriyle değil kodla çözülüyor.** [Kesin, test thread'inin durum notu] Test thread'i kalan 83 vakanın 166 denemesinden 98'ini yalnızca kod değişikliğiyle geçirdi (zorunlu onay, hassas veri engeli, Türkçe saat/para çözümü, gizli talimat engeli). Bu değişiklikler henüz `main`'de değil. Eğitim bundan sonra kalan açığı kapatmak için yapılmalı, 301 vakanın tamamı için değil.
 3. **Argüman hatalarının 18/43'ü bir şema belirsizliğinden çıkıyor.** [Kesin] `get_weather.gun` "kaç günlük tahmin" demek; model "yarın" için 1 yazıyor çünkü onu "kaç gün sonra" sanıyor. Bunu 300 örnekle öğretmek yerine şema açıklamasını netleştirmek ya da kodla düzeltmek daha ucuz. Test thread'i kodla düzeltiyor.
 4. **"Gerçek veri" bu iş için neredeyse yok.** [Muhtemel] Dağıtıma izin veren ve Windows'ta ekran, dosya ya da terminal işi yapan Türkçe asistan konuşmalarından oluşan bir veri seti bilmiyorum. Bulduğum en iyi gerçek kaynak (MASSIVE) 24 aracımızdan yalnızca 6'sına denk geliyor: hava, döviz, hatırlatma, ses, Spotify ve arama. Ekran, dosya ve terminal işleri sentetik olmak zorunda.
@@ -60,13 +60,13 @@ Yalnızca sentetik veri seçilseydi öğretmenin hataları ve tek tip üslubu mo
 | Senaryolar: güvenlik 250, hassas veri 80, gizli talimat 300, araç hatası 200, çok adımlı 300, uzun bağlam 250 | ~1.380 hedef | Kaggle |
 | Aya Türkçe insan yazımı sohbet | 400 | Kaggle (lisans çalışırken kartından denetlenir) |
 | **Toplam** | **~4.800** | |
-| Claude ile yazılmış eski tohum örnekleri | 0 | Önerim: çıkar |
+| Claude ile yazılmış eski tohum örnekleri | 0 | Çıkarıldı (2 Ekim) |
 
 `devam` aşaması hazır 1.342 örneğe araç sonucunu ve son cevabı ekler. Örnek sayısı artmaz, ama "aracı çağırmadan kuruldu demek" ve "araç sonucuyla çelişen cevap" hatalarını hedefler.
 
 ## 6. Senden beklenen kararlar
 
-1. **Eski 107 tohum örneği:** çıkar / tut. Önerim: **çıkar** (lisans).
+1. ~~**Eski 107 tohum örneği:** çıkar / tut.~~ **Çıkarıldı** (UFUK, 2 Ekim).
 2. **Kaggle aşaması:** senin Kaggle hesabın ve depoyu çekecek bir GitHub token'ı gerekiyor. Başlatma komutu sende; öncesinde veri üretimi yapmadım. Tahmini süre 2-4 saat GPU [Tahmin].
 3. **Eğitimden önce biçim düzeltmesi** (istem kısaltma + konuşmayı tek dizi eğitme): evet / hayır. Önerim: **evet**; yoksa epoch ~20 saat [Tahmin].
 
@@ -79,7 +79,7 @@ python -m unittest egitim/veri/test_turkce_ifade.py
 python egitim/veri/kaggle_uret.py --kuru --limit 5        # modelsiz deneme
 # Kaggle'da (2×T4, internet açık):
 python egitim/veri/kaggle_uret.py --asama sohbet doldur devam senaryo
-python egitim/veri/ornek_kur.py             # eğitime hazır egitim_ek.jsonl (tohum için --tohum)
+python egitim/veri/ornek_kur.py --kayitlar  # eğitime hazır uretilen/egitim_verisi.jsonl (gerçek sohbetler dahil)
 ```
 
 İstem ya da araç şeması değişirse yalnızca `ornek_kur.py` yeniden çalıştırılır; ara kayıtlar değişmez.
@@ -92,5 +92,5 @@ python egitim/veri/ornek_kur.py             # eğitime hazır egitim_ek.jsonl (t
 | Qwen3-32B-AWQ (Alibaba) | Apache 2.0 [Muhtemel, Kaggle'da model kartından doğrulanmalı] | Öğretmen: cevap metinleri ve senaryolar | Uygun |
 | Aya Dataset (Cohere) Türkçe kısmı | Apache 2.0 [Muhtemel; betik kart lisansını denetliyor, uymazsa almıyor] | Genel sohbet | Uygun görünüyor |
 | OpenAssistant oasst2 | Apache 2.0 [Muhtemel] | Kullanılmadı: gönüllülerin bir kısmının ChatGPT çıktısı yapıştırdığı biliniyor [Tahmin] | Senin kuralınla riskli |
-| Mevcut `tohum_veri.py` (107 örnek) | Claude çıktısı [Kesin, commit notu] | Önerim: çıkar | Kuralına aykırı |
+| Eski `tohum_veri.py` (107 örnek) | Claude çıktısı [Kesin, commit notu] | Çıkarıldı | Kuralına aykırıydı |
 | Zorlu testin sahte araçları (`tests/zorlu_test/sahte_araclar.py`) | Bu depo | Araç sonuçları | Testle aynı biçimde araç çıktısı görülür; sonuçlar örneğin tarihine sabitlendi |
