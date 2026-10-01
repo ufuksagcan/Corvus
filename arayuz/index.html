@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kişisel Asistan</title>
+  <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="brand"><span class="brand-mark" data-icon="sparkle"></span><span>Asistan</span></div>
+      <button class="icon-btn" id="collapseBtn" title="Kenar çubuğunu gizle" data-icon="panel"></button>
+    </div>
+    <button class="new-chat" id="newChatBtn"><span data-icon="plus"></span>Yeni sohbet</button>
+    <nav class="conv-list" id="convList" aria-label="Sohbetler"></nav>
+    <div class="sidebar-bottom">
+      <button class="side-link" id="memoryBtn"><span data-icon="bookmark"></span>Hafıza</button>
+      <button class="side-link" id="settingsBtn"><span data-icon="sliders"></span>Ayarlar</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="expandBtn" title="Kenar çubuğunu göster" data-icon="panel"></button>
+      <div class="chat-title" id="chatTitle"></div>
+      <div class="status" id="status" title=""><span class="dot"></span><span id="statusText">Bağlanıyor…</span></div>
+    </header>
+
+    <section class="messages" id="messages" aria-live="polite">
+      <div class="thread" id="thread"></div>
+      <div class="welcome" id="welcome">
+        <div class="welcome-mark" data-icon="sparkle"></div>
+        <h1 id="greeting">Merhaba</h1>
+        <p>Yaz ya da mikrofona dokunup konuş. Web'de arayabilir, YouTube'dan video açabilir, ekranında tıklayıp yazabilirim.</p>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+    </section>
+
+    <footer class="composer-wrap">
+      <div class="voice-bar" id="voiceBar" hidden>
+        <div class="voice-wave"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="voiceState">Dinliyorum…</span>
+        <button class="voice-end" id="voiceEndBtn">Sesli sohbeti bitir</button>
+      </div>
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea id="input" rows="1" placeholder="Bir şey sor ya da bir iş ver…" aria-label="Mesaj"></textarea>
+        <div class="composer-row">
+          <div class="composer-left">
+            <button type="button" class="chip-btn" id="speakBtn" title="Cevapları sesli oku"><span data-icon="volume"></span><span id="speakLabel">Sesli okuma kapalı</span></button>
+          </div>
+          <div class="composer-right">
+            <button type="button" class="mic-btn" id="micBtn" title="Sesli sohbet (konuş, cevabı dinle)" data-icon="mic"></button>
+            <button type="submit" class="send-btn" id="sendBtn" title="Gönder" data-icon="arrow-up" disabled></button>
+          </div>
+        </div>
+      </form>
+      <div class="hint">Asistan hata yapabilir. Ekranda arka planda çalışır, sen kendi işine devam edebilirsin; durdurmak için fareyi ekranın bir köşesine götür ya da Esc'ye bas.</div>
+    </footer>
+  </main>
+</div>
+
+<dialog id="memoryDialog" class="panel">
+  <header><h2>Hafıza</h2><button class="icon-btn" data-close data-icon="x" title="Kapat"></button></header>
+  <p class="muted">Asistanın senin hakkında hatırladıkları. Sohbette "bunu unutma" dediğin şeyleri de buraya kaydeder.</p>
+  <ul class="memory-list" id="memoryList"></ul>
+  <form class="memory-add" id="memoryForm">
+    <input id="memoryInput" placeholder="Yeni bilgi, ör. Kahveyi sütsüz içerim" autocomplete="off">
+    <button class="primary">Ekle</button>
+  </form>
+</dialog>
+
+<dialog id="settingsDialog" class="panel">
+  <header><h2>Ayarlar</h2><button class="icon-btn" data-close data-icon="x" title="Kapat"></button></header>
+  <label class="field"><span>Ses</span><select id="voiceSelect"></select></label>
+  <label class="field"><span>Konuşma hızı <b id="rateValue">1,05</b></span><input type="range" id="rateInput" min="0.7" max="1.6" step="0.05"></label>
+  <label class="field"><span>Tema</span>
+    <select id="themeSelect"><option value="system">Sistem</option><option value="light">Açık</option><option value="dark">Koyu</option></select>
+  </label>
+  <button class="secondary" id="testVoiceBtn">Sesi dene</button>
+  <p class="muted" id="modelInfo"></p>
+</dialog>
+
+<div class="lightbox" id="lightbox" hidden><img alt="Ekran görüntüsü"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/static/markdown.js"></script>
+<script src="/static/ses.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

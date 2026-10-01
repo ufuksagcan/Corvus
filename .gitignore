@@ -1,0 +1,37 @@
+# Gizli anahtarlar
+.env
+*.env
+!.env.example
+
+# Kişisel / çalışma zamanı verileri
+memory_db/
+sohbetler/
+ciktilar/
+egitim/kayitlar/
+_yedek_eski_surum/
+
+# Klasör içindeki eski boş klonlar
+kişisel asistan/
+personal assistan/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Model ağırlıkları ve adaptörler
+adapters/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+*.ckpt
+
+# Test artıkları
+screenshot.png
+test.wav
+
+# Yerel araç ayarları
+.claude/
