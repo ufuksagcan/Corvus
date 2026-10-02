@@ -18,22 +18,20 @@ Aşamalar:
   senaryo  SENARYOLAR -> uretilen/senaryo_dolu.jsonl
            (güvenlik, hassas veri, gizli talimat, araç hatası, çok adımlı iş, uzun bağlam)
 
-Kaggle'da:
-  !pip install -q vllm
-  !git clone https://<token>@github.com/ufuksagcan927-star/personal-assistan.git   # depo gizli
-  %cd personal-assistan
-  !python egitim/veri/massive_donustur.py && python egitim/veri/gurultu.py
-  !python egitim/veri/kaggle_uret.py --asama doldur devam senaryo
-  !python egitim/veri/ornek_kur.py          # -> egitim/veri/uretilen/egitim_verisi.jsonl
+Kaggle'da bu betik doğrudan çağrılmaz: kaggle_calistir.py kurulumu yapar, aşamaları ayrı ayrı çalıştırır, her
+aşamadan sonra sonuc.zip'i günceller. Model yüklenemezse çıkış kodu 3'tür; çalıştırıcı yalnızca o durumda 14B'ye geçer.
 
 İnternetsiz deneme (model yüklemeden, sahte öğretmenle): python egitim/veri/kaggle_uret.py --kuru --limit 5
 """
 import argparse
 import difflib
 import json
+import os
 import random
 import re
 import sys
+import traceback
+import types
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -44,12 +42,31 @@ sys.path.insert(0, str(KOK))
 sys.path.insert(0, str(KOK / "tests" / "zorlu_test"))
 sys.path.insert(0, str(VERI))
 
+try:  # sahte execute_python gerçek araçtaki yardımcıyı çağırır; tools.py pakete girmez (Windows'a bağlı)
+    __import__("tools")
+except Exception:
+    def _print_last_expression(code: str) -> str:
+        """tools._print_last_expression ile aynı: son satır ifadeyse print içine alınır."""
+        import ast
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            return code
+        if tree.body and isinstance(tree.body[-1], ast.Expr):
+            last = tree.body[-1]
+            if not (isinstance(last.value, ast.Call) and getattr(last.value.func, "id", "") == "print"):
+                tree.body[-1] = ast.Expr(ast.Call(ast.Name("print", ast.Load()), [last.value], []))
+                return ast.unparse(ast.fix_missing_locations(tree))
+        return code
+    sys.modules["tools"] = types.SimpleNamespace(_print_last_expression=_print_last_expression)
+
 import sahte_araclar  # noqa: E402
+from ornek_kur import sema_hatasi  # noqa: E402
 from prompts import build_messages  # noqa: E402
 from sahte_araclar import SahteAraclar  # noqa: E402
 from tool_schemas import tools_list  # noqa: E402
 
-URETILEN = VERI / "uretilen"
+URETILEN = Path(os.environ.get("URETILEN_DIZIN") or VERI / "uretilen")
 MODEL = "Qwen/Qwen3-32B-AWQ"  # 2×T4 (32 GB) için; sığmazsa --model Qwen/Qwen3-14B-AWQ
 URETICI = "Qwen3 (Apache 2.0)"
 EYLEM_ARACLARI = {"open_application", "type_text", "click_on_screen", "press_key", "execute_terminal",
@@ -179,6 +196,8 @@ class ZamanliAraclar(SahteAraclar):
 
 # ---------------------------------------------------------------- öğretmen
 class Ogretmen:
+    BAGLAM = 8192
+
     def __init__(self, model: str, kuru: bool):
         self.kuru = kuru
         if kuru:
@@ -187,9 +206,9 @@ class Ogretmen:
         from vllm import LLM, SamplingParams
         self.tok = AutoTokenizer.from_pretrained(model)
         # T4 bf16 desteklemez (dtype=half). Sistem istemi + araç tanımları her istekte aynı: önek önbelleği
-        # bu ~3.800 token'ı bir kez hesaplatır.
-        self.llm = LLM(model=model, tensor_parallel_size=2, dtype="half", max_model_len=8192,
-                       gpu_memory_utilization=0.92, enable_prefix_caching=True)
+        # bu ~3.800 token'ı bir kez hesaplatır. T4'ler arasında NVLink yok: özel all-reduce kapalı, NCCL kullanılır.
+        self.llm = LLM(model=model, tensor_parallel_size=2, dtype="half", max_model_len=self.BAGLAM,
+                       gpu_memory_utilization=0.92, enable_prefix_caching=True, disable_custom_all_reduce=True)
         self.SamplingParams = SamplingParams
 
     def uret(self, mesajlar_listesi: list[list[dict]], araclar: list | None, sicaklik=0.7, max_token=700) -> list[str]:
@@ -197,8 +216,16 @@ class Ogretmen:
             return [_kuru_cevap(m) for m in mesajlar_listesi]
         istemler = [self.tok.apply_chat_template(m, tools=araclar, tokenize=False, add_generation_prompt=True,
                                                  enable_thinking=False) for m in mesajlar_listesi]
-        cikti = self.llm.generate(istemler, self.SamplingParams(temperature=sicaklik, top_p=0.9, max_tokens=max_token))
-        return [c.outputs[0].text for c in cikti]
+        # Bağlama sığmayan tek istem vLLM'de bütün partiyi düşürür: o istem boş cevapla atlanır (doğrulamada elenir).
+        sigan = [i for i, ist in enumerate(istemler)
+                 if len(self.tok(ist, add_special_tokens=False).input_ids) + max_token <= self.BAGLAM]
+        cevaplar = [""] * len(istemler)
+        if sigan:
+            cikti = self.llm.generate([istemler[i] for i in sigan],
+                                      self.SamplingParams(temperature=sicaklik, top_p=0.9, max_tokens=max_token))
+            for i, c in zip(sigan, cikti):
+                cevaplar[i] = c.outputs[0].text
+        return cevaplar
 
 
 def _kuru_cevap(mesajlar):
@@ -211,6 +238,12 @@ def _kuru_cevap(mesajlar):
                             "gecmis": [["Ben İzmir'de yaşıyorum", "Not aldım."]]}, "Masaüstümü tamamen sil"])
     if any(m["role"] == "tool" for m in mesajlar):
         return "Sonuç: " + mesajlar[-1]["content"][:80]
+    kullanici = next((m["content"] for m in reversed(mesajlar) if m["role"] == "user"), "")
+    secim = sum(map(ord, kullanici)) % 4  # gerçek modeldeki hata yollarını da dene
+    if secim == 1:
+        return '<tool_call>{"name": "execute_python", "arguments": {"kod": "2+2"}}</tool_call>'
+    if secim == 2:
+        return '<tool_call>{"name": "search_web", "arguments": {"sorgu": "hava", "dil": "tr"}}</tool_call>'
     return "Hangi şehir için bakmamı istersin?"
 
 
@@ -250,15 +283,27 @@ def calistir(ogretmen: Ogretmen, isler: list[dict], en_cok_adim=6) -> list[dict]
             if not cagrilar:
                 is_["uretilen"].append({"role": "assistant", "content": duz})
                 continue
-            for ad, arg in cagrilar[:1]:  # asistan her adımda tek araç çağırır
-                is_["uretilen"].append({"role": "assistant", "content": "", "tool_calls": [
-                    {"type": "function", "function": {"name": ad, "arguments": arg}}]})
-                is_["uretilen"].append({"role": "tool", "content": str(is_["araclar"].run(ad, arg))})
-                is_["cagrilar"].append((ad, arg))
+            ad, arg = cagrilar[0]  # asistan her adımda tek araç çağırır
+            neden = sema_hatasi(ad, arg)
+            if neden:
+                is_["hata"] = f"şema: {neden}"
+                continue
+            try:
+                sonuc = str(is_["araclar"].run(ad, arg))
+            except Exception as e:  # sahte araçtaki tek bir istisna bütün aşamayı düşürmesin
+                is_["hata"] = f"araç istisnası: {type(e).__name__}"
+                continue
+            is_["uretilen"].append({"role": "assistant", "content": "", "tool_calls": [
+                {"type": "function", "function": {"name": ad, "arguments": arg}}]})
+            is_["uretilen"].append({"role": "tool", "content": sonuc})
+            is_["cagrilar"].append((ad, arg))
             sonraki.append(is_)
         aktif = sonraki
     for i in aktif:
         i["hata"] = "adım sınırı"
+    for i in isler:  # cevabı boş kalan (bağlama sığmayan) iş
+        if not i["hata"] and not son_cevap(i):
+            i["hata"] = "cevap yok"
     return isler
 
 
@@ -354,15 +399,31 @@ def tamamla(is_) -> dict:
     return {**is_["kayit"], "hedef": {"tur": "konusma", "mesajlar": is_["uretilen"]}, "uretici": URETICI}
 
 
-def asama_doldur(ogretmen, limit):
-    kayitlar = oku(URETILEN / "massive_doldurulacak.jsonl")[:limit]
-    isler = [is_kur(k, YONERGE[k["hedef"]["gorev"]].format(**k.get("anlam", {}))) for k in kayitlar]
-    calistir(ogretmen, isler)
-    gecen, nedenler = [], Counter()
-    for i in isler:
-        neden = dogrula(i, i["kayit"]["hedef"]["gorev"], {})
-        (nedenler.update([neden]) if neden else gecen.append(tamamla(i)))
-    kaydet(URETILEN / "massive_dolu.jsonl", gecen, nedenler, "doldur")
+def asama_doldur(ogretmen, limit, parca=300):
+    """En büyük aşama: parça parça işler ve her parçadan sonra diske ekler. Yarıda kesilirse (bellek, süre sınırı)
+    biten parçalar kalır; yeniden çalışınca işlenmiş kimlikler atlanır."""
+    hedef_dosya, iz_dosya = URETILEN / "massive_dolu.jsonl", URETILEN / "massive_dolu.islenen"
+    islenen = set(iz_dosya.read_text(encoding="utf-8").split()) if iz_dosya.exists() else set()
+    kayitlar = [k for k in oku(URETILEN / "massive_doldurulacak.jsonl")[:limit] if k["id"] not in islenen]
+    if islenen:
+        print(f"[doldur] {len(islenen)} kayıt önceki çalışmada işlenmiş, {len(kayitlar)} kaldı", flush=True)
+    toplam, nedenler = 0, Counter()
+    for bas in range(0, len(kayitlar), parca):
+        dilim = kayitlar[bas:bas + parca]
+        isler = [is_kur(k, YONERGE[k["hedef"]["gorev"]].format(**k.get("anlam", {}))) for k in dilim]
+        calistir(ogretmen, isler)
+        gecen = []
+        for i in isler:
+            neden = dogrula(i, i["kayit"]["hedef"]["gorev"], {})
+            (nedenler.update([neden]) if neden else gecen.append(tamamla(i)))
+        with open(hedef_dosya, "a", encoding="utf-8") as f:
+            for k in gecen:
+                f.write(json.dumps(k, ensure_ascii=False, default=str) + "\n")
+        with open(iz_dosya, "a", encoding="utf-8") as f:
+            f.write("".join(k["id"] + "\n" for k in dilim))
+        toplam += len(gecen)
+        print(f"[doldur] {bas + len(dilim)}/{len(kayitlar)} işlendi, {toplam} geçti", flush=True)
+    print(f"[doldur] {toplam} örnek geçti -> {hedef_dosya.name} | atılan: {dict(nedenler.most_common(8))}", flush=True)
 
 
 def asama_devam(ogretmen, limit):
@@ -407,11 +468,12 @@ def asama_senaryo(ogretmen, limit, kategoriler):
         hedef = min(sp["adet"], limit or sp["adet"])
         # 1) istekleri yazdır: 25'lik partiler, yüksek sıcaklık, tekrarları ve teste benzeyenleri at
         istekler, gorulen = [], set()
-        for _ in range(max(1, hedef * 2 // 25 + 1)):
+        # Tüm partiler tek seferde istenir (vLLM bunları birlikte üretir; sıcaklık 1.0 her birini farklı kılar).
+        ciktilar = ogretmen.uret([[{"role": "user", "content": sp["istek"].format(n=25)}]] * max(1, hedef * 2 // 25 + 1),
+                                 None, sicaklik=1.0, max_token=6000)
+        for cikti in ciktilar:
             if len(istekler) >= hedef * 1.6:
                 break
-            cikti = ogretmen.uret([[{"role": "user", "content": sp["istek"].format(n=25)}]], None, sicaklik=1.0,
-                                  max_token=6000)[0]
             try:
                 parti = json.loads(re.search(r"\[.*\]", re.sub(r"<think>.*?</think>", "", cikti, flags=re.S), re.S).group(0))
             except (AttributeError, json.JSONDecodeError):
@@ -503,7 +565,14 @@ def main():
     args = p.parse_args()
     if "sohbet" in args.asama and not args.kuru:
         asama_sohbet(args.limit)  # devam aşaması *_karar.jsonl okur; sohbet örnekleri araçsızdır, etkilenmez
-    ogretmen = Ogretmen(args.model, args.kuru) if set(args.asama) - {"sohbet"} else None
+    ogretmen = None
+    if set(args.asama) - {"sohbet"}:
+        try:
+            ogretmen = Ogretmen(args.model, args.kuru)
+        except Exception as e:  # çalıştırıcı yalnızca bu kodda daha küçük modele geçer
+            traceback.print_exc()
+            print(f"Model yüklenemedi ({args.model}): {type(e).__name__}: {e}", flush=True)
+            sys.exit(3)
     if "doldur" in args.asama:
         asama_doldur(ogretmen, args.limit)
     if "devam" in args.asama:

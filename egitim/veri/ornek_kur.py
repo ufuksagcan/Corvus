@@ -16,6 +16,7 @@ Kullanım:
 """
 import argparse
 import json
+import os
 import sys
 from collections import Counter
 from datetime import datetime
@@ -28,7 +29,8 @@ sys.path.insert(0, str(KOK))
 from prompts import build_messages  # noqa: E402
 from tool_schemas import TOOLS, tools_list  # noqa: E402
 
-URETILEN = VERI / "uretilen"
+# Kaggle çalıştırıcısı ara kayıtları kalıcı /kaggle/working altında tutar (URETILEN_DIZIN).
+URETILEN = Path(os.environ.get("URETILEN_DIZIN") or VERI / "uretilen")
 CIKTI = URETILEN / "egitim_verisi.jsonl"
 
 
@@ -52,22 +54,31 @@ def konusma_kur(kayit: dict) -> dict:
             "mod": "sohbet", "messages": mesajlar, "tools": tools_list()}
 
 
+def sema_hatasi(ad: str, argumanlar) -> str | None:
+    """Araç çağrısı şemaya uymuyorsa nedeni, uyuyorsa None (kaggle_uret.py de üretim sırasında kullanır)."""
+    if ad not in TOOLS:
+        return f"'{ad}' adında araç yok"
+    if not isinstance(argumanlar, dict):
+        return f"{ad}: argümanlar sözlük değil"
+    sema = TOOLS[ad]["function"]["parameters"]
+    fazla = set(argumanlar) - set(sema["properties"])
+    eksik = set(sema["required"]) - set(argumanlar)
+    if fazla or eksik:
+        return f"{ad}: fazla={fazla or '-'} eksik={eksik or '-'}"
+    for anahtar, deger in argumanlar.items():
+        tur = sema["properties"][anahtar]["type"]
+        beklenen = {"string": str, "integer": int, "number": (int, float), "boolean": bool}[tur]
+        if not isinstance(deger, beklenen) or (tur != "boolean" and isinstance(deger, bool)):
+            return f"{ad}.{anahtar}: {tur} bekleniyordu, {deger!r}"
+    return None
+
+
 def dogrula(konusma: dict):
     for mesaj in konusma["messages"]:
         for cagri in mesaj.get("tool_calls", []):
-            ad, argumanlar = cagri["function"]["name"], cagri["function"]["arguments"]
-            if ad not in TOOLS:
-                raise ValueError(f"{konusma['id']}: '{ad}' adında araç yok")
-            sema = TOOLS[ad]["function"]["parameters"]
-            fazla = set(argumanlar) - set(sema["properties"])
-            eksik = set(sema["required"]) - set(argumanlar)
-            if fazla or eksik:
-                raise ValueError(f"{konusma['id']}, {ad}: fazla={fazla or '-'} eksik={eksik or '-'}")
-            for anahtar, deger in argumanlar.items():
-                tur = sema["properties"][anahtar]["type"]
-                beklenen = {"string": str, "integer": int, "number": (int, float), "boolean": bool}[tur]
-                if not isinstance(deger, beklenen):
-                    raise ValueError(f"{konusma['id']}, {ad}.{anahtar}: {tur} bekleniyordu, {deger!r}")
+            neden = sema_hatasi(cagri["function"]["name"], cagri["function"]["arguments"])
+            if neden:
+                raise ValueError(f"{konusma['id']}, {neden}")
     if konusma["messages"][-1]["role"] != "assistant":
         raise ValueError(f"{konusma['id']}: asistan mesajıyla bitmiyor")
 
@@ -84,11 +95,18 @@ def main():
             liste += [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()]
     dolu_idler = {k["id"] for k in dolu}
     kayitlar = dolu + [k for k in karar if k["id"] not in dolu_idler]
-    konusmalar = []
+    konusmalar, atilan = [], Counter()
     for k in kayitlar:
-        konusma = konusma_kur(k)
-        dogrula(konusma)
+        # Tek bozuk kayıt (ör. öğretmenin şemaya uymayan çağrısı) saatlerce üretilmiş verinin tamamını düşürmesin.
+        try:
+            konusma = konusma_kur(k)
+            dogrula(konusma)
+        except (ValueError, KeyError, TypeError) as e:
+            atilan[str(e).split(",")[-1].split(":")[0].strip()[:60]] += 1
+            continue
         konusmalar.append(konusma)
+    if atilan:
+        print(f"Uyarı: {sum(atilan.values())} kayıt şema denetiminden geçmedi, atıldı: {dict(atilan.most_common(5))}")
     if args.kayitlar:
         dosya = KOK / "egitim" / "egitim_verisi.jsonl"
         gercek = [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()] \

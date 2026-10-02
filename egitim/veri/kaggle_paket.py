@@ -4,8 +4,8 @@
 
 Çıktılar:
   egitim/veri/uretilen/kaggle_paket.zip   Kaggle'da 'Add Input -> Upload' ile veri seti olarak yüklenir
-  egitim/veri/kaggle_defter.ipynb         Kaggle'da 'File -> Import Notebook' ile açılır (içe aktarma kapalıysa
-                                          boş deftere kaggle_calistir.py'deki iki satırı yapıştırmak yeterli)
+  egitim/veri/kaggle_defter.ipynb         isteğe bağlı; içe aktarma kapalıysa boş deftere HUCRE'yi yapıştırmak
+                                          yeterli (kaggle_calistir.py başındaki dört satır)
 
 Paket yalnızca üretimin ihtiyaç duyduğu dosyaları içerir: istem ve araç tanımları, zorlu testin sahte araçları
 (teste benzeyen istekleri elemek için vakalar.py dahil), egitim/veri betikleri ve hazır ara kayıtlar.
@@ -25,52 +25,24 @@ DOSYALAR = ["prompts.py", "tool_schemas.py", "tests/zorlu_test/sahte_araclar.py"
             "egitim/veri/gurultu.py", "egitim/veri/massive_donustur.py", "egitim/veri/RAPOR.md"]
 ARA_KAYITLAR = ["massive_karar.jsonl", "massive_doldurulacak.jsonl", "gurultu_karar.jsonl", "massive_rapor.md"]
 
+HUCRE = """import glob, subprocess, sys
+a = glob.glob('/kaggle/input/**/egitim/veri/kaggle_calistir.py', recursive=True)
+assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kişisel asistan eğitim" veri setini ekleyin.'
+assert subprocess.run([sys.executable, '-u', a[0]]).returncode == 0, 'Hata: Logs ya da Output -> kayit.txt son satırlarını paylaşın.'"""
+
 HUCRELER = [
     ("markdown", """# Kişisel asistan: eğitim verisi üretimi (Qwen3, Apache 2.0)
 
-Bu defter cevap metni eksik örnekleri doldurur ve güvenlik, gizli talimat, araç hatası, çok adımlı iş ve uzun bağlam
+Cevap metni eksik örnekleri doldurur ve güvenlik, gizli talimat, araç hatası, çok adımlı iş ve uzun bağlam
 senaryolarını üretir. Her üretim kural tabanlı bir denetimden geçer, geçemeyen atılır. Ayrıntı: `egitim/veri/RAPOR.md`.
+Bütün adımlar `egitim/veri/kaggle_calistir.py` içindedir; bu defter yalnızca onu çağırır.
 
-**Başlatmadan önce (sağ panel → Settings):**
-1. *Accelerator*: **GPU T4 x2**
-2. *Internet*: **On** (model ve Aya veri seti indirilir; telefon doğrulaması gerekir)
-3. *Add Input* ile `kaggle_paket.zip` yüklenmiş olmalı.
+**Başlatmadan önce (sağ panel → Settings):** *Accelerator* **GPU T4 x2**, *Internet* **On**, *Add Input* ile
+`kaggle_paket.zip` yüklenmiş olmalı.
 
-**Çalıştırma:** sağ üstte **Save Version → Save & Run All (Commit)**. Tarayıcıyı kapatabilirsiniz; bitince
-*Output* sekmesinde `sonuc.zip` çıkar. Süre tahmini 3-5 saat (kurulum + model indirme ~20 dk dahil)."""),
-    ("code", """# 1) Paketi bul, geçici klasöre kopyala, GPU'ları denetle
-import glob, os, shutil, subprocess, sys
-adaylar = glob.glob('/kaggle/input/**/egitim/veri/kaggle_uret.py', recursive=True)
-assert adaylar, 'kaggle_paket.zip girdi olarak eklenmemiş (sağ panel: Add Input -> Upload).'
-kaynak = os.path.dirname(os.path.dirname(os.path.dirname(adaylar[0])))
-shutil.copytree(kaynak, '/tmp/proje', dirs_exist_ok=True)
-os.chdir('/tmp/proje')
-gpular = subprocess.run(['nvidia-smi', '--query-gpu=name,memory.total', '--format=csv,noheader'],
-                        capture_output=True, text=True).stdout.strip().splitlines()
-print('GPU:', gpular)
-assert len(gpular) >= 2, 'İki GPU görünmüyor: Settings -> Accelerator -> GPU T4 x2 seçin.'"""),
-    ("code", """# 2) vLLM kurulumu (~5-10 dk)
-!pip install -q vllm
-import importlib.metadata as md
-print('vllm', md.version('vllm'))"""),
-    ("code", """# 3) İnsan yazımı Türkçe sohbet (Aya). Lisans veri kartından denetlenir; olmazsa atlanır, iş durmaz.
-r = subprocess.run([sys.executable, 'egitim/veri/kaggle_uret.py', '--asama', 'sohbet'])
-print('sohbet aşaması', 'tamam' if r.returncode == 0 else 'atlandı (hata), devam ediliyor')"""),
-    ("code", """# 4) Qwen3 ile doldurma ve senaryolar. 32B belleğe sığmazsa 14B ile yeniden denenir.
-def calistir(model):
-    return subprocess.run([sys.executable, 'egitim/veri/kaggle_uret.py', '--model', model,
-                           '--asama', 'doldur', 'devam', 'senaryo']).returncode
-kullanilan = 'Qwen/Qwen3-32B-AWQ'
-if calistir(kullanilan) != 0:
-    kullanilan = 'Qwen/Qwen3-14B-AWQ'
-    print('32B çalışmadı, 14B ile deneniyor')
-    assert calistir(kullanilan) == 0, 'Üretim başarısız; hata günlüğünü Claude ile paylaşın.'
-print('Öğretmen model:', kullanilan)"""),
-    ("code", """# 5) Eğitim biçimine çevir ve sonuçları tek dosyada topla
-!python egitim/veri/ornek_kur.py
-open('egitim/veri/uretilen/ogretmen_model.txt', 'w').write(kullanilan + '\\n')
-shutil.make_archive('/kaggle/working/sonuc', 'zip', 'egitim/veri/uretilen')
-print('Hazır: /kaggle/working/sonuc.zip', round(os.path.getsize('/kaggle/working/sonuc.zip') / 1e6, 1), 'MB')"""),
+**Çalıştırma:** **Save Version → Save & Run All (Commit)**. Bitince *Output* sekmesinde `sonuc.zip` ve `kayit.txt`
+çıkar."""),
+    ("code", HUCRE),
 ]
 
 

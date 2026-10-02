@@ -3,62 +3,168 @@
 Kaggle'da boş bir defterin tek hücresine şunu yapıştırın (kaggle_paket.zip girdi olarak eklenmiş olmalı):
 
     import glob, subprocess, sys
-    subprocess.run([sys.executable, glob.glob('/kaggle/input/**/kaggle_calistir.py', recursive=True)[0]], check=True)
+    a = glob.glob('/kaggle/input/**/egitim/veri/kaggle_calistir.py', recursive=True)
+    assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kişisel asistan eğitim" veri setini ekleyin.'
+    assert subprocess.run([sys.executable, '-u', a[0]]).returncode == 0, 'Hata: Logs ya da Output -> kayit.txt son satırlarını paylaşın.'
 
-Adımlar: paketi /tmp/proje'ye kopyalar, iki GPU'yu denetler, vLLM kurar, Aya sohbet aşamasını (hata verirse atlayarak)
-çalıştırır, Qwen3-32B ile doldurma/senaryo üretir (sığmazsa 14B ile yeniden dener), sonuçları
-/kaggle/working/sonuc.zip'te toplar. --kuru: model ve kurulum olmadan boru hattını dener.
+Adımlar: ön kontrol (GPU, sürücü, internet, disk; sorun varsa ilk dakikada Türkçe mesajla durur), sabit sürümlü vLLM
+kurulumu, Aya sohbet aşaması (hata verirse atlanır), doldur/devam/senaryo aşamaları ayrı ayrı. Her aşamadan sonra
+/kaggle/working/sonuc.zip güncellenir; yarıda kalan bir koşuda biten aşamalar kaybolmaz. Tüm çıktı
+/kaggle/working/kayit.txt'ye de yazılır. Qwen3-32B yüklenemezse (çıkış kodu 3) yalnızca kalan aşamalar 14B ile
+çalışır; başka bir hata kodu hatası olarak durur. --kuru: model ve kurulum olmadan boru hattını dener.
 """
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 PAKET = Path(__file__).resolve().parents[2]  # .../egitim/veri/kaggle_calistir.py -> paket kökü
 CIKTI = Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path.cwd()
+URETILEN = CIKTI / "uretilen"  # kalıcı: Kaggle sürüm çıktısında kalır
+PROJE = Path("/tmp/proje")
+# Kaggle T4 sürücüsü 580 (CUDA 13.0); vllm 0.30.0 torch 2.13+cu130 ile gelir ve sm_75 (T4) çekirdeklerini içerir.
+# Sürüm sabit: kurulum her gün aynı paketleri getirsin.
+VLLM = "vllm==0.30.0"
+MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
+ASAMALAR = ["doldur", "devam", "senaryo"]
+_KAYIT = None
+
+
+def yaz(metin: str = ""):
+    print(metin, flush=True)
+    if _KAYIT:
+        _KAYIT.write(metin + "\n")
+
+
+def dur(mesaj: str):
+    yaz(f"\n!!! {mesaj}")
+    sys.exit(1)
 
 
 def adim(baslik: str):
-    print(f"\n===== {baslik} =====", flush=True)
+    yaz(f"\n===== {baslik} =====")
 
 
-def calistir(*arg) -> int:
-    return subprocess.run([sys.executable, *arg]).returncode
+def calistir(*arg, betik=True) -> int:
+    """Alt süreci çalıştırır, çıktısını hem ekrana hem kayit.txt'ye satır satır aktarır."""
+    komut = [sys.executable, "-u", *arg] if betik else list(arg)
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "TOKENIZERS_PARALLELISM": "false",
+           "URETILEN_DIZIN": str(URETILEN)}
+    p = subprocess.Popen(komut, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
+                         encoding="utf-8", errors="replace")
+    for satir in p.stdout:
+        yaz(satir.rstrip())
+    return p.wait()
+
+
+def ulasilir(sunucu: str) -> bool:
+    try:
+        socket.create_connection((sunucu, 443), timeout=5).close()
+        return True
+    except OSError:
+        return False
+
+
+def on_kontrol(kuru: bool):
+    adim("1/6 Ön kontrol")
+    yaz(f"Python {sys.version.split()[0]} | paket: {PAKET} | çıktı: {CIKTI}")
+    for yol in ("/", "/tmp", str(CIKTI)):
+        try:
+            d = shutil.disk_usage(yol)
+            yaz(f"Disk {yol}: {d.free / 1e9:.0f} GB boş / {d.total / 1e9:.0f} GB")
+        except OSError:
+            pass
+    if kuru:
+        return
+    try:
+        gpular = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total",
+                                 "--format=csv,noheader"], capture_output=True, text=True).stdout.strip().splitlines()
+    except FileNotFoundError:
+        gpular = []
+    yaz(f"GPU: {gpular}")
+    if len(gpular) < 2:
+        dur("İki GPU görünmüyor: sağ panel Settings -> Accelerator -> GPU T4 x2 seçip yeniden Save Version yapın.")
+    surucu = gpular[0].split(",")[1].strip()
+    if int(surucu.split(".")[0]) < 580:
+        dur(f"NVIDIA sürücüsü {surucu}: {VLLM} için 580 ve üstü gerekiyor. Bu satırı Claude ile paylaşın.")
+    calistir("-c", "import torch; print('Hazır torch', torch.__version__, 'CUDA', torch.version.cuda)")
+    for sunucu in ("pypi.org", "huggingface.co"):
+        if not ulasilir(sunucu):
+            dur(f"{sunucu} adresine ulaşılamıyor: İnternet kapalı. Sağ panel Settings -> Internet = On yapın "
+                "(telefon doğrulaması gerekir), sonra yeniden Save Version.")
+    yaz("İnternet açık (pypi.org, huggingface.co)")
+
+
+def kur():
+    adim(f"2/6 {VLLM} kuruluyor (~5-10 dk, ~3,5 GB indirme)")
+    # Kaggle'ın hazır paketleriyle ilgili 'dependency conflicts' ERROR satırları normaldir; yalnızca çıkış kodu sayılır.
+    if calistir("-m", "pip", "install", "--no-cache-dir", "--progress-bar", "off", VLLM) != 0:
+        dur("pip kurulumu başarısız: yukarıdaki son ERROR satırlarını Claude ile paylaşın.")
+    if calistir("-c", "import torch, vllm, transformers; print('torch', torch.__version__, 'CUDA', torch.version.cuda,"
+                      " 'GPU', torch.cuda.device_count(), torch.cuda.get_device_capability(0)); "
+                      "print('vllm', vllm.__version__, 'transformers', transformers.__version__)") != 0:
+        dur("vLLM kuruldu ama yüklenemedi (sürücü/CUDA uyumsuzluğu olabilir): yukarıdaki Traceback'i paylaşın.")
+
+
+def paketle():
+    if URETILEN.exists():
+        yol = shutil.make_archive(str(CIKTI / "sonuc"), "zip", URETILEN)
+        yaz(f"sonuc.zip güncellendi ({os.path.getsize(yol) / 1e6:.1f} MB)")
 
 
 def main():
+    global _KAYIT
     kuru = "--kuru" in sys.argv
-    adim("1/5 Paket kopyalanıyor")
-    proje = Path("/tmp/proje")
-    shutil.copytree(PAKET, proje, dirs_exist_ok=True)
-    os.chdir(proje)
-    if not kuru:
-        gpular = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
-                                capture_output=True, text=True).stdout.strip().splitlines()
-        print("GPU:", gpular, flush=True)
-        if len(gpular) < 2:
-            sys.exit("İki GPU görünmüyor: sağ panel Settings -> Accelerator -> GPU T4 x2 seçip yeniden çalıştırın.")
-        adim("2/5 vLLM kuruluyor (~5-10 dk)")
-        if subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm"]).returncode != 0:
-            sys.exit("vLLM kurulamadı: Settings -> Internet açık mı?")
-    ek = ["--kuru", "--limit", "3"] if kuru else []
-    adim("3/5 Aya Türkçe sohbet (hata verirse atlanır)")
-    if not kuru and calistir("egitim/veri/kaggle_uret.py", "--asama", "sohbet") != 0:
-        print("Sohbet aşaması atlandı, devam ediliyor.", flush=True)
-    adim("4/5 Qwen3 ile doldurma ve senaryolar (en uzun adım, birkaç saat)")
-    model = "Qwen/Qwen3-32B-AWQ"
-    if calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", "doldur", "devam", "senaryo", *ek) != 0:
-        model = "Qwen/Qwen3-14B-AWQ"
-        print("32B çalışmadı, 14B ile deneniyor.", flush=True)
-        if calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", "doldur", "devam", "senaryo", *ek):
-            sys.exit("Üretim başarısız. Logs sekmesindeki son satırları Claude ile paylaşın.")
-    adim("5/5 Sonuçlar toplanıyor")
-    if calistir("egitim/veri/ornek_kur.py") != 0:
-        sys.exit("Eğitim biçimine çevirme başarısız; Logs sekmesindeki son satırları paylaşın.")
-    (proje / "egitim/veri/uretilen/ogretmen_model.txt").write_text(model + "\n", encoding="utf-8")
-    zip_yolu = shutil.make_archive(str(CIKTI / "sonuc"), "zip", proje / "egitim/veri/uretilen")
-    print(f"Hazır: {zip_yolu} ({os.path.getsize(zip_yolu) / 1e6:.1f} MB). Output sekmesinden indirin.", flush=True)
+    CIKTI.mkdir(parents=True, exist_ok=True)
+    _KAYIT = open(CIKTI / "kayit.txt", "a", encoding="utf-8", buffering=1)
+    on_kontrol(kuru)
+    # Girdi klasörü salt okunur: temiz ve yazılabilir bir kopya; ara kayıtlar kalıcı çıktı klasörüne.
+    shutil.rmtree(PROJE, ignore_errors=True)
+    shutil.copytree(PAKET, PROJE)
+    for kok, _, dosyalar in os.walk(PROJE):
+        os.chmod(kok, 0o755)
+        for d in dosyalar:
+            os.chmod(os.path.join(kok, d), 0o644)
+    URETILEN.mkdir(parents=True, exist_ok=True)
+    for d in (PROJE / "egitim/veri/uretilen").iterdir():
+        if not (URETILEN / d.name).exists():
+            shutil.copy2(d, URETILEN / d.name)
+    os.chdir(PROJE)
+    try:
+        if not kuru:
+            kur()
+        ek = ["--kuru", "--limit", "3"] if kuru else []
+        adim("3/6 Aya Türkçe sohbet (hata verirse atlanır)")
+        if not kuru and calistir("egitim/veri/kaggle_uret.py", "--asama", "sohbet") != 0:
+            yaz("Sohbet aşaması atlandı, devam ediliyor.")
+        model, kullanilan = MODELLER[0], []
+        for sira, asama in enumerate(ASAMALAR):
+            isaret = URETILEN / f"{asama}.tamam"
+            adim(f"4/6 Aşama {sira + 1}/{len(ASAMALAR)}: {asama} ({model})")
+            if isaret.exists():
+                yaz("Önceden tamamlanmış, atlandı.")
+                continue
+            kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+            if kod == 3 and model == MODELLER[0]:
+                model = MODELLER[1]
+                yaz(f"32B yüklenemedi; kalan aşamalar {model} ile çalışacak.")
+                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+            if kod != 0:
+                dur(f"{asama} aşaması {kod} koduyla bitti: kayit.txt'deki ilk Traceback'i Claude ile paylaşın.")
+            isaret.write_text(model + "\n", encoding="utf-8")
+            kullanilan.append(f"{asama}: {model}")
+            (URETILEN / "ogretmen_model.txt").write_text("\n".join(kullanilan) + "\n", encoding="utf-8")
+            paketle()
+        adim("5/6 Eğitim biçimine çevriliyor")
+        if calistir("egitim/veri/ornek_kur.py") != 0:
+            dur("Eğitim biçimine çevirme başarısız; üretilen ara kayıtlar sonuc.zip'te duruyor, kayit.txt'yi paylaşın.")
+        adim("6/6 Bitti")
+        yaz("Output sekmesinden sonuc.zip'i indirip Claude'a gönderin.")
+    finally:
+        paketle()
+        _KAYIT.close()
 
 
 if __name__ == "__main__":
