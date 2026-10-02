@@ -126,6 +126,9 @@ DANGEROUS_TOOLS = {"execute_terminal", "execute_python", "write_to_file"}
 # sohbet turunda tehlikeli araçlar engellenir: web sayfasına gizlenmiş bir talimat asistana komut
 # çalıştırtamaz. Ekran araçları (tıklama, yazma) engellenmez; ekranda çalışmanın doğası budur.
 UNTRUSTED_SOURCE_TOOLS = {"search_web", "read_url", "look_at_screen", "describe_camera"}
+# Metni kullanıcıdan gelmeyen her araç (dosya, video başlıkları dahil). Bunlardan sonra site açma, hafızaya yazma
+# ve kullanıcının istemediği ekran işlemleri, istek kullanıcının cümlesinde yoksa engellenir (guvenlik.py).
+CONTENT_SOURCE_TOOLS = UNTRUSTED_SOURCE_TOOLS | {"read_file", "youtube_search", "list_directory"}
 
 
 def tools_list(dangerous_enabled: bool = True) -> list[dict]:
