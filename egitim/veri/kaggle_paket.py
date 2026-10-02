@@ -27,8 +27,8 @@ ARA_KAYITLAR = ["massive_karar.jsonl", "massive_doldurulacak.jsonl", "gurultu_ka
 
 HUCRE = """import glob, subprocess, sys
 a = glob.glob('/kaggle/input/**/egitim/veri/kaggle_calistir.py', recursive=True)
-assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kişisel asistan eğitim" veri setini ekleyin.'
-assert subprocess.run([sys.executable, '-u', a[0]]).returncode == 0, 'Hata: Logs ya da Output -> kayit.txt son satırlarını paylaşın.'"""
+assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kaggle paket zip" veri setini ekleyin.'
+if subprocess.run([sys.executable, '-u', a[0]]).returncode: raise SystemExit(open('/kaggle/working/kayit.txt').read()[-1500:])"""
 
 HUCRELER = [
     ("markdown", """# Kişisel asistan: eğitim verisi üretimi (Qwen3, Apache 2.0)

@@ -208,7 +208,8 @@ class Ogretmen:
         # T4 bf16 desteklemez (dtype=half). Sistem istemi + araç tanımları her istekte aynı: önek önbelleği
         # bu ~3.800 token'ı bir kez hesaplatır. T4'ler arasında NVLink yok: özel all-reduce kapalı, NCCL kullanılır.
         self.llm = LLM(model=model, tensor_parallel_size=2, dtype="half", max_model_len=self.BAGLAM,
-                       gpu_memory_utilization=0.92, enable_prefix_caching=True, disable_custom_all_reduce=True)
+                       gpu_memory_utilization=0.92, enable_prefix_caching=True, disable_custom_all_reduce=True,
+                       attention_backend="TRITON_ATTN")  # T4'te (sm_75) FlashAttention yok, FlashInfer bozuk
         self.SamplingParams = SamplingParams
 
     def uret(self, mesajlar_listesi: list[list[dict]], araclar: list | None, sicaklik=0.7, max_token=700) -> list[str]:

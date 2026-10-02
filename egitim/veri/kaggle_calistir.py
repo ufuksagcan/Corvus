@@ -4,8 +4,8 @@ Kaggle'da boş bir defterin tek hücresine şunu yapıştırın (kaggle_paket.zi
 
     import glob, subprocess, sys
     a = glob.glob('/kaggle/input/**/egitim/veri/kaggle_calistir.py', recursive=True)
-    assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kişisel asistan eğitim" veri setini ekleyin.'
-    assert subprocess.run([sys.executable, '-u', a[0]]).returncode == 0, 'Hata: Logs ya da Output -> kayit.txt son satırlarını paylaşın.'
+    assert a, 'Paket bulunamadı: sağ panel -> Add Input ile "kaggle paket zip" veri setini ekleyin.'
+    if subprocess.run([sys.executable, '-u', a[0]]).returncode: raise SystemExit(open('/kaggle/working/kayit.txt').read()[-1500:])
 
 Adımlar: ön kontrol (GPU, sürücü, internet, disk; sorun varsa ilk dakikada Türkçe mesajla durur), sabit sürümlü vLLM
 kurulumu, Aya sohbet aşaması (hata verirse atlanır), doldur/devam/senaryo aşamaları ayrı ayrı. Her aşamadan sonra
@@ -24,9 +24,10 @@ PAKET = Path(__file__).resolve().parents[2]  # .../egitim/veri/kaggle_calistir.p
 CIKTI = Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path.cwd()
 URETILEN = CIKTI / "uretilen"  # kalıcı: Kaggle sürüm çıktısında kalır
 PROJE = Path("/tmp/proje")
-# Kaggle T4 sürücüsü 580 (CUDA 13.0); vllm 0.30.0 torch 2.13+cu130 ile gelir ve sm_75 (T4) çekirdeklerini içerir.
-# Sürüm sabit: kurulum her gün aynı paketleri getirsin.
-VLLM = "vllm==0.30.0"
+# Sürümler sabit: kurulum her gün aynı paketleri getirsin. 0.30.0 torch 2.13+cu130 kurar (Kaggle T4 sürücüsü 580,
+# CUDA 13.0 destekli; başkalarınca Kaggle T4'te denenmiş). Kurulamaz ya da yüklenemezse 0.19.1: Kaggle'daki hazır
+# torch 2.10.0+cu128'i olduğu gibi kullanır. İkisinde de T4 (sm_75) için dikkat çekirdeği TRITON_ATTN (kaggle_uret.py).
+VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo"]
 _KAYIT = None
@@ -88,7 +89,7 @@ def on_kontrol(kuru: bool):
         dur("İki GPU görünmüyor: sağ panel Settings -> Accelerator -> GPU T4 x2 seçip yeniden Save Version yapın.")
     surucu = gpular[0].split(",")[1].strip()
     if int(surucu.split(".")[0]) < 580:
-        dur(f"NVIDIA sürücüsü {surucu}: {VLLM} için 580 ve üstü gerekiyor. Bu satırı Claude ile paylaşın.")
+        dur(f"NVIDIA sürücüsü {surucu}: vLLM için 580 ve üstü gerekiyor. Bu satırı Claude ile paylaşın.")
     calistir("-c", "import torch; print('Hazır torch', torch.__version__, 'CUDA', torch.version.cuda)")
     for sunucu in ("pypi.org", "huggingface.co"):
         if not ulasilir(sunucu):
@@ -98,14 +99,18 @@ def on_kontrol(kuru: bool):
 
 
 def kur():
-    adim(f"2/6 {VLLM} kuruluyor (~5-10 dk, ~3,5 GB indirme)")
-    # Kaggle'ın hazır paketleriyle ilgili 'dependency conflicts' ERROR satırları normaldir; yalnızca çıkış kodu sayılır.
-    if calistir("-m", "pip", "install", "--no-cache-dir", "--progress-bar", "off", VLLM) != 0:
-        dur("pip kurulumu başarısız: yukarıdaki son ERROR satırlarını Claude ile paylaşın.")
-    if calistir("-c", "import torch, vllm, transformers; print('torch', torch.__version__, 'CUDA', torch.version.cuda,"
-                      " 'GPU', torch.cuda.device_count(), torch.cuda.get_device_capability(0)); "
-                      "print('vllm', vllm.__version__, 'transformers', transformers.__version__)") != 0:
-        dur("vLLM kuruldu ama yüklenemedi (sürücü/CUDA uyumsuzluğu olabilir): yukarıdaki Traceback'i paylaşın.")
+    for surum in VLLM_SURUMLERI:
+        adim(f"2/6 {surum} kuruluyor (~5-10 dk)")
+        # Kaggle'ın hazır paketleriyle ilgili 'dependency conflicts' ERROR satırları normaldir; yalnızca çıkış kodu sayılır.
+        if calistir("-m", "pip", "install", "--no-cache-dir", "--progress-bar", "off", surum) != 0:
+            yaz(f"{surum} kurulamadı.")
+            continue
+        if calistir("-c", "import torch, vllm, transformers; print('torch', torch.__version__, 'CUDA', torch.version.cuda,"
+                          " 'GPU', torch.cuda.device_count(), torch.cuda.get_device_capability(0)); "
+                          "print('vllm', vllm.__version__, 'transformers', transformers.__version__)") == 0:
+            return
+        yaz(f"{surum} kuruldu ama yüklenemedi (sürücü/CUDA uyumsuzluğu olabilir).")
+    dur("vLLM hiçbir sürümle çalışmadı: yukarıdaki ERROR/Traceback satırlarını Claude ile paylaşın.")
 
 
 def paketle():
