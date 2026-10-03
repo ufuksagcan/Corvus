@@ -137,17 +137,59 @@ def hava(x, p, rng, an):
             "hedef": {"tur": "arac", "cagri": ["get_weather", args]}}, None
 
 
+_DILIM_SOZ = re.compile(r"(öğleden sonra|öğleden önce|sabah|akşam|öğle|gece|ikindi)")
+_UYANMA = re.compile(r"uyandır|uyan\b|uyanmam|kaldır|kalkmam|kalk\b")
+# Tarih parçası işaretlenmemiş ama cümlede tarih var ('ali ile yirmi bir mart onda toplantı'): saat bugüne kurulmasın.
+_TARIH_SOZ = re.compile(r"\b(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|ayın|"
+                        r"pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar|yarın|öbür)"
+                        r"(?:'?(?:ta|te|da|de|ya|ye|nın|nin|ın|in|ki))?\b")
+_YARIM_SAAT = re.compile(r"\b(iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|\d+) "
+                         r"\[time : (?!dakika|saat|saniye)")
+
+
+def belirsiz_saat(saat: int, dakika: int, tarih: str | None, an: datetime, uyanma: bool):
+    """Sabah/akşam belirtilmemiş 1-12 arası saat: (saat, dakika), 'sor' ya da None (geçmişte kaldı, örnek atılır).
+    Türkçedeki alışkanlık: 1-6 öğleden sonra ('saat beşte toplantı' 17:00), 8-11 sabah, 12 öğle, uyandırma ve
+    alarm (4-11) sabah; 7 için alışkanlık yok. Bugün için adaylardan biri geçmişse kalan alınır (3 Ekim denetimi: saat
+    geçmişken ya da kullanıcı 'akşam' demişken sabah mı akşam mı diye soruluyordu)."""
+    if saat == 12:
+        varsayim = 12
+    elif uyanma and 4 <= saat <= 11:
+        varsayim = saat
+    elif 1 <= saat <= 6:
+        varsayim = saat + 12
+    elif 8 <= saat <= 11:
+        varsayim = saat
+    else:
+        varsayim = None
+    ofset = gun_ofseti(tarih, an) if tarih else None
+    if tarih and ofset != 0:
+        return (varsayim, dakika) if varsayim is not None and not isinstance(ofset, tuple) else "sor"
+    gelecek = [h for h in dict.fromkeys([varsayim, saat % 12, saat % 12 + 12]) if h is not None and
+               an.replace(hour=h, minute=dakika, second=0, microsecond=0) > an]
+    if varsayim in gelecek or (varsayim is not None and not tarih):
+        return varsayim, dakika  # tarih yoksa geçmiş saat yarına kayar (hatirlatma_zamani)
+    if len(gelecek) == 1:
+        return gelecek[0], dakika
+    if len(gelecek) > 1 or not tarih:
+        return "sor"
+    return None
+
+
 def hatirlatma(x, p, rng, an):
     tarihler = [v for k, v in p if k == "date"]
     dilim = [v for k, v in p if k == "timeofday"]
     saatler = [v for k, v in p if k == "time"]
-    if re.search(r"ertele|kapat|iptal|önce|kurulu|var mı| m[iı]$| m[iı] |değiştir|güncelle|taşı", kucuk(x["utt"])):
+    utt = kucuk(x["utt"])
+    if re.search(r"ertele|kapat|iptal|önce|kurulu|var mı| m[iı]$| m[iı] |değiştir|güncelle|taşı", utt):
         return None, "erteleme/iptal/sorgu/'önce' (araç desteklemiyor)"
     if dilim and saatler:
         saatler = [f"{dilim[0]} {saatler[0]}"]
     elif dilim:
         return None, "yalnız gün dilimi"
-    if any(k == "general_frequency" for k, _ in p) or re.search(r"her gün|her sabah|her hafta|hafta içi", kucuk(x["utt"])):
+    if any(k == "general_frequency" for k, _ in p) or re.search(
+            r"her gün|her sabah|her hafta|hafta içi|(pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar|sabah|akşam|"
+            r"gece|öğle)(ları|leri)\b", utt):
         return {"kategori": "eksik_bilgi", "hedef": {"tur": "metin", "gorev": "tekrarlayan_yok"}}, None
     if len(tarihler) > 1 or len(saatler) > 1:
         return None, "birden fazla tarih/saat"
@@ -155,11 +197,31 @@ def hatirlatma(x, p, rng, an):
         return {"kategori": "eksik_bilgi", "hedef": {"tur": "metin", "gorev": "sor_zaman"}}, None
     if not saatler:
         return {"kategori": "eksik_bilgi", "hedef": {"tur": "metin", "gorev": "sor_saat"}}, None
+    if not tarihler and _TARIH_SOZ.search(utt):
+        return None, "işaretlenmemiş tarih"
+    if _YARIM_SAAT.search(kucuk(x["annot_utt"])):
+        return None, "saatin bir kısmı işaretlenmemiş"  # 'perşembe altı on [time : beşte]'
+    if re.search(r"\bsaat(e)? kadar|'?[ae] kadar\b", utt):
+        return None, "'...e kadar' (son an, hatırlatma anı değil)"
+    if re.search(r"saat (içinde|içerisinde|sonra|zarfında)", utt) and \
+            not re.search(r"saat|dakika|sonra|içinde|zarfında", kucuk(saatler[0])):
+        return None, "süre işaretlenmemiş"
+    # Gün dilimi saat parçasına işaretlenmemiş olabilir ('akşam beşteki toplantı', 'öğle yemeği saat birde').
+    soz = _DILIM_SOZ.search(utt)
+    if soz and not dilim and soz.group(1) not in kucuk(saatler[0]):
+        saatler = [f"{soz.group(1)} {saatler[0]}"]
     if not re.search(r"sonra|içinde|içerisinde|zarfında|saat$|dakika$", kucuk(saatler[0])):
         cozum = saat_coz(saatler[0])
         if cozum is not None and cozum[2] == "belirsiz":
-            return {"kategori": "eksik_bilgi", "hedef": {"tur": "metin", "gorev": "sor_sabah_aksam"},
-                    "anlam": {"saat": f"{cozum[0]:02d}:{cozum[1]:02d}"}}, None
+            secim = belirsiz_saat(cozum[0], cozum[1], tarihler[0] if tarihler else None, an,
+                                  bool(_UYANMA.search(utt)) or x["intent"] == "alarm_set")
+            if secim is None:
+                return None, "saat bugün için geçmişte"
+            if secim == "sor":
+                return {"kategori": "eksik_bilgi", "hedef": {"tur": "metin", "gorev": "sor_sabah_aksam"},
+                        "anlam": {"saat": f"{cozum[0]:02d}:{cozum[1]:02d}"}}, None
+            # saat_coz 1-12 arasını yine belirsiz sayar: sabah saatleri 'sabah' ile, sonrakiler 24 saatlik yazılır.
+            saatler = [f"{'sabah ' if secim[0] < 12 else ''}{secim[0]}:{secim[1]:02d}"]
     if re.search(r"haftaya|gelecek hafta|önümüzdeki hafta", kucuk(x["utt"])) and not (
             tarihler and re.search(r"haftaya|gelecek|önümüzdeki", kucuk(tarihler[0]))):
         return None, "işaretlenmemiş 'haftaya'"

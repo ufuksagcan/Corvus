@@ -1,11 +1,11 @@
 # MASSIVE tr-TR dönüşüm raporu
 
-Kesin hedefli örnek: **1342** | cevap metni yazılacak örnek: **1760**
+Kesin hedefli örnek: **1381** | cevap metni yazılacak örnek: **1693**
 
 ## Kesin hedefli örnekler: kategori
 | Kategori | Adet |
 |---|---|
-| arguman | 799 |
+| arguman | 838 |
 | arac_secimi | 343 |
 | aracsiz | 104 |
 | uzun_baglam | 96 |
@@ -15,8 +15,8 @@ Kesin hedefli örnek: **1342** | cevap metni yazılacak örnek: **1760**
 |---|---|
 | open_application | 286 |
 | get_weather | 279 |
+| schedule_task | 276 |
 | search_web | 250 |
-| schedule_task | 237 |
 | (araçsız cevap) | 104 |
 | media_control | 93 |
 | get_exchange_rate | 93 |
@@ -33,19 +33,19 @@ Kesin hedefli örnek: **1342** | cevap metni yazılacak örnek: **1760**
 | sor_konum | 150 |
 | sor_saat | 100 |
 | satin_alma_onay | 80 |
-| sor_sabah_aksam | 70 |
 | tekrarlayan_yok | 60 |
+| sor_sabah_aksam | 3 |
 
 ## Niyet başına alınan / elenen
 | Niyet | Alınan | Elenen (en sık neden) |
 |---|---|---|
 | alarm_query | 14 | 169 (metin görevi sınırı doldu: 165, tekrar cümle: 4) |
 | alarm_remove | 13 | 100 (metin görevi sınırı doldu: 95, tekrar cümle: 5) |
-| alarm_set | 167 | 87 (metin görevi sınırı doldu: 26, zaman çözülemedi ya da geçmişte: 22, tekrar cümle: 15) |
+| alarm_set | 165 | 89 (metin görevi sınırı doldu: 26, zaman çözülemedi ya da geçmişte: 22, tekrar cümle: 15) |
 | audio_volume_down | 15 | 56 (tekrar cümle: 18, asistanın kendi sesi (medya değil): 14, ses isteği değil ya da süreli: 9) |
 | audio_volume_mute | 52 | 105 (ses isteği değil ya da süreli: 55, tekrar cümle: 32, asistanın kendi sesi (medya değil): 9) |
 | audio_volume_up | 26 | 109 (asistanın kendi sesi (medya değil): 31, ses isteği değil ya da süreli: 25, tekrar cümle: 22) |
-| calendar_set | 450 | 700 (metin görevi sınırı doldu: 406, erteleme/iptal/sorgu/'önce' (araç desteklemiyor): 97, zaman çözülemedi ya da geçmişte: 80) |
+| calendar_set | 424 | 726 (metin görevi sınırı doldu: 410, erteleme/iptal/sorgu/'önce' (araç desteklemiyor): 97, zaman çözülemedi ya da geçmişte: 84) |
 | cooking_recipe | 96 | 224 (metin görevi sınırı doldu: 221, tekrar cümle: 3) |
 | datetime_query | 81 | 421 (başka gün/saat dilimi (hesap gerekir): 306, tekrar cümle: 76, soru türü belirsiz: 37) |
 | email_query | 75 | 535 (metin görevi sınırı doldu: 512, tekrar cümle: 19, değerlendiriciler niyeti yanlış buldu: 4) |
