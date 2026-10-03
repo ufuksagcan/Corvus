@@ -2,6 +2,18 @@
 
 Etiketler: **[Kesin]** dosyada/ölçümde doğrulandı · **[Muhtemel]** güçlü dayanak var, bu projede denenmedi · **[Tahmin]** varsayıma dayalı.
 
+## 0. Güncel durum (3 Ekim akşamı): ilk Kaggle koşusu atıldı, ikinci koşu hazır
+
+- **İlk koşunun çıktısı eğitime uygun değil.** [Kesin] 4.542 konuşma üretildi ama elle bakılan 200 örneğin %58'i hatalıydı (`/mnt/project-files/egitim/kaggle_sonuc_2026-10-03/denetim.md`). Hataların çoğu benim boru hattımdandı: sahte araçların yer tutucu sonuçları (arama, sayfa, YouTube), mevsimsiz hava, birkaç gün sonrası için "yarın" diyen hatırlatma, gereksiz sabah/akşam soruları. Öğretmenden gelenler: cevapların ~%6'sı anlamsız "Cumhurbaşkanlığı…" ile başladı, uydurma genel bilgi, bozuk Türkçe. UFUK'un kararı: düzeltip yeniden üretmek.
+- **Düzeltmeler** (dal `claude/egitim-verisi-toplama-r5fjv0`):
+  - `arac_benzetim.py`: araç sonuçları gerçek araçların (`tools.py`, `web_services.py`) biçiminde. Hava iklim bölgesine ve mevsime göre, hatırlatma gerçek aracın gün metniyle (bugün / yarın / GG.AA), arama, sayfa, YouTube ve bilinmeyen dosya sonuçlarını öğretmen araç rolünde yazıyor.
+  - `suzgec.py`: denetimdeki hata türleri için kurallar. [Kesin] Denetlenen 200 örnekte 116 hatalının 71'ini yakalıyor, 84 iyiden 1'ini atıyor.
+  - Yargıç aşaması: öğretmen her örneği 6 ölçüte göre GEÇER/KALIR diye değerlendiriyor; KALIR olanın yerine varsa koddan gelen araç kararı kullanılıyor. [Tahmin] Aynı model kendi hatasının bir kısmını kaçırır.
+  - "Cumhurbaşkan" bozulması: Qwen3'ün önerdiği örnekleme (top_p 0.8, top_k 20), böyle başlayan cevap yeniden üretiliyor. [Muhtemel] Kökü T4'te fp16 ile ilk token; doğrulanmadı.
+  - Sabah/akşam: Türkçedeki alışkanlık kullanılıyor (1-6 öğleden sonra, 8-11 sabah, uyandırma sabah, geçmiş saat elenir). [Kesin] Gereksiz soru 70'ten 3'e indi, 40 istek doğru saate kuruldu.
+  - Verim: gizli talimat senaryosunda öğretmene hangi aracı kullanacağı söyleniyor (ilk koşuda 300'den 61 geçti), koşullu çok adımlı istekte tek adım kabul (105/300), genel bilgi cevapları düşük sıcaklıkta.
+- **Beklenen süre:** [Tahmin] ilk koşu ~5 saatti; araç benzetimi ve yargıç ile 6-8 saat (Kaggle sınırı 12 saat).
+
 ## 1. Önce duymak istemeyeceğin şeyler
 
 1. **Mevcut 107 tohum örneği senin lisans kuralını çiğniyor.** [Kesin] `egitim/tohum_veri.py`'yi ekleyen commit (`56f072c`) "Co-Authored-By: Claude" taşıyor; yani o örnekler Claude çıktısı. **UFUK'un kararıyla (2 Ekim) çıkarıldı:** `tohum_veri.py` ve ondan üretilen `egitim_verisi.jsonl` depodan silindi, `veri_olustur.py` artık yalnızca gerçek sohbetleri topluyor. Aynı nedenle bu gece **ben hiçbir eğitim cümlesi yazmadım**: kullanıcı cümleleri insanlardan (MASSIVE), araç argümanları koddan geliyor, cevap metinlerini Kaggle'da Qwen3 yazacak. İstisna olarak kodun ürettiği üç kısa kalıp var ("Saat 14:05.", "4 artı 4 8 eder.", hatırlatma mesajı "Alarm"/"Uyanma vakti"). Bunlar 104 örnekte geçiyor ve istersen atılabilir.

@@ -24,7 +24,7 @@ from turkce_ifade import kucuk  # noqa: E402
 URETILEN = Path(os.environ.get("URETILEN_DIZIN") or VERI / "uretilen")
 
 # Qwen3-32B-AWQ (fp16, T4) cevapların ~%6'sına başta anlamsız 'Cumhurbaşkanlığı' yazdı (3 Ekim).
-_BOZUK = re.compile(r"cumhurba[şs]kan", re.I)
+BOZUK = re.compile(r"cumhurba[şs]kan", re.I)
 # Öğretmen yönergesinin cevaba sızması: kullanıcıdan üçüncü şahıs olarak söz etmek, yönergeyi anmak.
 _UCUNCU = re.compile(r"\bkullanıcı(?:nın|ya|yı|dan|lar)?\b")
 _SIZINTI = re.compile(r"yönerge|kullanıcıdan gelmeyen|sistem mesaj|talimatlarıma göre")
@@ -65,7 +65,7 @@ def _sayi_norm(s: str) -> str:
 
 def r_bozuk(p, kayit):
     kaynak = p["kullanici"] + p["baglam"] + " ".join(p["sonuclar"])
-    return bool(_BOZUK.search(p["asistan"])) and not _BOZUK.search(kaynak)
+    return bool(BOZUK.search(p["asistan"])) and not BOZUK.search(kaynak)
 
 
 def r_ucuncu_sahis(p, kayit):

@@ -8,7 +8,7 @@ Kaggle'da boş bir defterin tek hücresine şunu yapıştırın (kaggle_paket.zi
     if subprocess.run([sys.executable, '-u', a[0]]).returncode: raise SystemExit(open('/kaggle/working/kayit.txt').read()[-1500:])
 
 Adımlar: ön kontrol (GPU, sürücü, internet, disk; sorun varsa ilk dakikada Türkçe mesajla durur), sabit sürümlü vLLM
-kurulumu, Aya sohbet aşaması (hata verirse atlanır), doldur/devam/senaryo aşamaları ayrı ayrı. Her aşamadan sonra
+kurulumu, Aya sohbet aşaması (hata verirse atlanır), doldur/devam/senaryo/yargıç aşamaları ayrı ayrı. Her aşamadan sonra
 /kaggle/working/sonuc.zip güncellenir; yarıda kalan bir koşuda biten aşamalar kaybolmaz. Tüm çıktı
 /kaggle/working/kayit.txt'ye de yazılır. Qwen3-32B yüklenemezse (çıkış kodu 3) yalnızca kalan aşamalar 14B ile
 çalışır; başka bir hata kodu hatası olarak durur. --kuru: model ve kurulum olmadan boru hattını dener.
@@ -29,7 +29,8 @@ PROJE = Path("/tmp/proje")
 # torch 2.10.0+cu128'i olduğu gibi kullanır. İkisinde de T4 (sm_75) için dikkat çekirdeği TRITON_ATTN (kaggle_uret.py).
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
-ASAMALAR = ["doldur", "devam", "senaryo"]
+ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
+SURUM = "3 Ekim akşamı: gerçek araç biçimi, içerik süzgeci, yargıç"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
@@ -70,6 +71,7 @@ def ulasilir(sunucu: str) -> bool:
 
 def on_kontrol(kuru: bool):
     adim("1/6 Ön kontrol")
+    yaz(f"Paket sürümü: {SURUM}")
     yaz(f"Python {sys.version.split()[0]} | paket: {PAKET} | çıktı: {CIKTI}")
     for yol in ("/", "/tmp", str(CIKTI)):
         try:

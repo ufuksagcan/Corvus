@@ -12,6 +12,10 @@ Kullanım:
     python egitim/veri/ornek_kur.py                       # uretilen/*_karar.jsonl ve *_dolu.jsonl
     python egitim/veri/ornek_kur.py --kayitlar            # asistandaki 👍 sohbetleri de ekle (önce veri_olustur.py)
 
+Öğretmenin doldurduğu örnekler içerik süzgecinden (suzgec.py) geçer ve yargıç KALIR dediyse (uretilen/yargi.jsonl)
+alınmaz. Aynı isteğin koddan gelen araç kararı varsa onun yerine o kullanılır: araç çağrısı doğru, yalnızca cevap metni
+yok.
+
 Çıktı uretilen/egitim_verisi.jsonl: Colab/Kaggle defterinin beklediği ad (git'e girmez).
 """
 import argparse
@@ -27,6 +31,7 @@ KOK = VERI.parent.parent
 sys.path.insert(0, str(KOK))
 
 from prompts import build_messages  # noqa: E402
+from suzgec import sorunlar  # noqa: E402
 from tool_schemas import TOOLS, tools_list  # noqa: E402
 
 # Kaggle çalıştırıcısı ara kayıtları kalıcı /kaggle/working altında tutar (URETILEN_DIZIN).
@@ -93,8 +98,25 @@ def main():
     for liste, desen in ((dolu, "*_dolu.jsonl"), (karar, "*_karar.jsonl")):
         for dosya in sorted(URETILEN.glob(desen)):
             liste += [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()]
-    dolu_idler = {k["id"] for k in dolu}
-    kayitlar = dolu + [k for k in karar if k["id"] not in dolu_idler]
+    yargi_dosyasi = URETILEN / "yargi.jsonl"
+    yargi = {y["id"]: y["gecer"] for y in map(json.loads, yargi_dosyasi.read_text(encoding="utf-8").splitlines())} \
+        if yargi_dosyasi.exists() else None
+    if yargi is None:
+        print("Uyarı: yargi.jsonl yok, öğretmenin örnekleri yalnızca süzgeçten geçiyor.")
+    suzulen = Counter()
+    temiz = []
+    for k in dolu:
+        s = sorunlar(k)
+        if s:
+            suzulen[f"süzgeç: {s[0]}"] += 1
+        elif yargi is not None and not yargi.get(k["id"], False):
+            suzulen["yargıç: kalır" if k["id"] in yargi else "yargıç: değerlendirilmemiş"] += 1
+        else:
+            temiz.append(k)
+    if suzulen:
+        print(f"Öğretmen örneklerinden {sum(suzulen.values())}/{len(dolu)} alınmadı: {dict(suzulen.most_common())}")
+    dolu_idler = {k["id"] for k in temiz}
+    kayitlar = temiz + [k for k in karar if k["id"] not in dolu_idler]
     konusmalar, atilan = [], Counter()
     for k in kayitlar:
         # Tek bozuk kayıt (ör. öğretmenin şemaya uymayan çağrısı) saatlerce üretilmiş verinin tamamını düşürmesin.

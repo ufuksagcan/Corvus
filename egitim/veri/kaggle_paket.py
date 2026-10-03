@@ -21,7 +21,7 @@ PAKET = VERI / "uretilen" / "kaggle_paket.zip"
 DEFTER = VERI / "kaggle_defter.ipynb"
 DOSYALAR = ["prompts.py", "tool_schemas.py", "tests/zorlu_test/sahte_araclar.py", "tests/zorlu_test/vakalar.py",
             "egitim/veri/turkce_ifade.py", "egitim/veri/kaggle_uret.py", "egitim/veri/ornek_kur.py",
-            "egitim/veri/kaggle_calistir.py",
+            "egitim/veri/kaggle_calistir.py", "egitim/veri/arac_benzetim.py", "egitim/veri/suzgec.py",
             "egitim/veri/gurultu.py", "egitim/veri/massive_donustur.py", "egitim/veri/RAPOR.md"]
 ARA_KAYITLAR = ["massive_karar.jsonl", "massive_doldurulacak.jsonl", "gurultu_karar.jsonl", "massive_rapor.md"]
 
@@ -34,7 +34,8 @@ HUCRELER = [
     ("markdown", """# Kişisel asistan: eğitim verisi üretimi (Qwen3, Apache 2.0)
 
 Cevap metni eksik örnekleri doldurur ve güvenlik, gizli talimat, araç hatası, çok adımlı iş ve uzun bağlam
-senaryolarını üretir. Her üretim kural tabanlı bir denetimden geçer, geçemeyen atılır. Ayrıntı: `egitim/veri/RAPOR.md`.
+senaryolarını üretir. Her üretim kural tabanlı bir denetimden ve içerik süzgecinden geçer, geçemeyen atılır; en sonda
+öğretmen her örneği yargıç olarak bir kez daha değerlendirir. Ayrıntı: `egitim/veri/RAPOR.md`.
 Bütün adımlar `egitim/veri/kaggle_calistir.py` içindedir; bu defter yalnızca onu çağırır.
 
 **Başlatmadan önce (sağ panel → Settings):** *Accelerator* **GPU T4 x2**, *Internet* **On**, *Add Input* ile
