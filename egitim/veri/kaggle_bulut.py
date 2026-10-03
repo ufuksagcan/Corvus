@@ -1,7 +1,8 @@
 """Kaggle üretimini tarayıcı olmadan, Kaggle API ile buluttan başlatır, izler ve sonucu indirir.
 
 Gerekenler (bir kez, Claude bulut ortamında):
-  1. Ağ erişimi: www.kaggle.com ve kaggle.com izinli alan adı olmalı (veri seti/defter yükleme ve çıktı indirme).
+  1. Ağ erişimi: kaggle.com, www.kaggle.com, api.kaggle.com, storage.googleapis.com izinli alan adı olmalı
+     (API; yükleme ve indirme imzalı Google Cloud Storage adresleriyle yapılır).
   2. KAGGLE_API_TOKEN ortam değişkeni: kaggle.com/settings/api -> "Generate New Token". Token sohbete yazılmaz.
      Bu token hesabın tamamına erişir (defter/veri seti oluşturma, GPU kotası); iş bitince aynı sayfadan silinebilir.
   3. pip install kaggle   (Kaggle CLI 2.x; KAGGLE_API_TOKEN'ı kendiliğinden okur)
