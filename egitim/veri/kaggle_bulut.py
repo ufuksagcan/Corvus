@@ -16,7 +16,9 @@ Kullanım:
         # www.googleapis.com'a gider; o alan adı kapalıysa yalnızca api.kaggle.com ile başlatılır
     python egitim/veri/kaggle_bulut.py baslat --onceki-defter ufuksacan/notebook06c3c83166
         # yarıda kalan bir defterin çıktısını girdi olarak bağlar; onun uretilen/ dosyaları (*.tamam, *.islenen)
-        # çalışma klasörüne kopyalanır, biten iş atlanır. Çıktıyı indirmeye gerek kalmaz.
+        # çalışma klasörüne kopyalanır, biten iş atlanır. Çıktıyı indirmeye gerek kalmaz. DİKKAT: Kaggle defterin
+        # son BAŞARILI sürümünün çıktısını bağlar; hata verip duran sürümünkini değil (4 Ekim'de bu yüzden 3 Ekim'in
+        # eski çıktısı geldi). Yalnızca son sürümü başarılı bitmiş bir defter için kullanın.
 
 Defter, Kaggle arayüzündeki hücreyle aynı işi yapar (kaggle_calistir.py). Yüklenen zip açılmamışsa defter onu kendisi
 açar. Kullanıcı adı KAGGLE_KULLANICI ortam değişkeninden, yoksa varsayılandan gelir.

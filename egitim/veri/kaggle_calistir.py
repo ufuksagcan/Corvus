@@ -30,7 +30,7 @@ PROJE = Path("/tmp/proje")
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
-SURUM = "4 Ekim: 3 Ekim akşamı paketi + OOM düzeltmesi, aşama tekrarı"  # kayıtta hangi paketin koştuğu görünsün
+SURUM = "4 Ekim öğleden sonra: OOM düzeltmesi, aşama tekrarı, torchaudio kaldırma"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
@@ -107,7 +107,12 @@ def kur():
         if calistir("-m", "pip", "install", "--no-cache-dir", "--progress-bar", "off", surum) != 0:
             yaz(f"{surum} kurulamadı.")
             continue
-        if calistir("-c", "import torch, vllm, transformers; print('torch', torch.__version__, 'CUDA', torch.version.cuda,"
+        # 4 Ekim (API ile başlatılan, Python 3.13 imajı): hazır torchaudio 2.11.0+cu128 vllm'in sürüm şartını karşıladığı
+        # için yerinde kaldı, torch ise cu130 oldu; transformers torchaudio'yu içe aktarınca model yüklenemedi. Metin
+        # üretiminde ses gerekmez: torchaudio kaldırılır, kontrol de LLM sınıfını (transformers dahil) içe aktarır.
+        calistir("-m", "pip", "uninstall", "-y", "torchaudio")
+        if calistir("-c", "import torch, vllm, transformers; from vllm import LLM; "
+                          "print('torch', torch.__version__, 'CUDA', torch.version.cuda,"
                           " 'GPU', torch.cuda.device_count(), torch.cuda.get_device_capability(0)); "
                           "print('vllm', vllm.__version__, 'transformers', transformers.__version__)") == 0:
             return
