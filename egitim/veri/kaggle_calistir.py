@@ -30,7 +30,7 @@ PROJE = Path("/tmp/proje")
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
-SURUM = "3 Ekim akşamı: gerçek araç biçimi, içerik süzgeci, yargıç"  # kayıtta hangi paketin koştuğu görünsün
+SURUM = "4 Ekim: 3 Ekim akşamı paketi + OOM düzeltmesi, aşama tekrarı"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
@@ -53,7 +53,7 @@ def calistir(*arg, betik=True) -> int:
     """Alt süreci çalıştırır, çıktısını hem ekrana hem kayit.txt'ye satır satır aktarır."""
     komut = [sys.executable, "-u", *arg] if betik else list(arg)
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "TOKENIZERS_PARALLELISM": "false",
-           "URETILEN_DIZIN": str(URETILEN)}
+           "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True", "URETILEN_DIZIN": str(URETILEN)}
     p = subprocess.Popen(komut, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
                          encoding="utf-8", errors="replace")
     for satir in p.stdout:
@@ -157,6 +157,10 @@ def main():
             if kod == 3 and model == MODELLER[0]:
                 model = MODELLER[1]
                 yaz(f"32B yüklenemedi; kalan aşamalar {model} ile çalışacak.")
+                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+            if kod not in (0, 3):
+                # Tek seferlik çökme (4 Ekim: CUDA OOM) bütün koşuyu bitirmesin: aşama kaldığı yerden bir kez daha.
+                yaz(f"{asama} aşaması {kod} koduyla bitti; kaldığı yerden bir kez daha deneniyor.")
                 kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
             if kod != 0:
                 dur(f"{asama} aşaması {kod} koduyla bitti: kayit.txt'deki ilk Traceback'i Claude ile paylaşın.")

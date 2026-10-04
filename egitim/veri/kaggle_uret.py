@@ -190,10 +190,12 @@ class Ogretmen:
         from transformers import AutoTokenizer
         from vllm import LLM, SamplingParams
         self.tok = AutoTokenizer.from_pretrained(model)
+        # 4 Ekim koşusu doldur aşamasında ~1 saat sonra CUDA OOM ile düştü (0.92'de çalışma anı tamponlarına ~150 MB
+        # kalıyordu): pay 0.85'e indirildi, bellek parçalanmasına karşı expandable_segments (kaggle_calistir.py).
         # T4 bf16 desteklemez (dtype=half). Sistem istemi + araç tanımları her istekte aynı: önek önbelleği
         # bu ~3.800 token'ı bir kez hesaplatır. T4'ler arasında NVLink yok: özel all-reduce kapalı, NCCL kullanılır.
         self.llm = LLM(model=model, tensor_parallel_size=2, dtype="half", max_model_len=self.BAGLAM,
-                       gpu_memory_utilization=0.92, enable_prefix_caching=True, disable_custom_all_reduce=True,
+                       gpu_memory_utilization=0.85, enable_prefix_caching=True, disable_custom_all_reduce=True,
                        attention_backend="TRITON_ATTN")  # T4'te (sm_75) FlashAttention yok, FlashInfer bozuk
         self.SamplingParams = SamplingParams
 
@@ -211,8 +213,11 @@ class Ogretmen:
         for deneme in range(3):
             if not bekleyen:
                 break
+            # 4 Ekim koşusunda aynı istemle yeniden üretmek bozuk başlangıcı ~%80 tekrarladı: tekrarlarda kelime yasak.
+            yasak = {"bad_words": ["Cumhurbaşkan", " Cumhurbaşkan", "Cumhurbaşkanlığı", " Cumhurbaşkanlığı"]} \
+                if deneme else {}
             cikti = self.llm.generate([istemler[i] for i in bekleyen], self.SamplingParams(
-                temperature=sicaklik, top_p=0.8, top_k=20, max_tokens=max_token))
+                temperature=sicaklik, top_p=0.8, top_k=20, max_tokens=max_token, **yasak))
             bozuk = []
             for i, c in zip(bekleyen, cikti):
                 cevaplar[i] = c.outputs[0].text
