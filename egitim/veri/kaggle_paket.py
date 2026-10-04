@@ -1,6 +1,8 @@
 """Kaggle'a yüklenecek tek dosyalık paketi ve defteri hazırlar (GitHub token'ı gerekmez).
 
     python egitim/veri/kaggle_paket.py
+    python egitim/veri/kaggle_paket.py --onceki yarim_kosu/   # yarıda kalan koşunun sonuc.zip içeriği: biten
+                                                             # aşamalar (*.tamam) yeni koşuda atlanır
 
 Çıktılar:
   egitim/veri/uretilen/kaggle_paket.zip   Kaggle'da 'Add Input -> Upload' ile veri seti olarak yüklenir
@@ -11,6 +13,7 @@ Paket yalnızca üretimin ihtiyaç duyduğu dosyaları içerir: istem ve araç t
 (teste benzeyen istekleri elemek için vakalar.py dahil), egitim/veri betikleri ve hazır ara kayıtlar.
 .env, hafıza ve sohbet kayıtları pakete girmez.
 """
+import argparse
 import json
 import zipfile
 from pathlib import Path
@@ -62,6 +65,9 @@ def defter() -> dict:
 
 
 def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--onceki", type=Path, help="yarıda kalan koşunun açılmış sonuc.zip klasörü")
+    args = p.parse_args()
     eksik = [a for a in ARA_KAYITLAR if not (VERI / "uretilen" / a).exists()]
     if eksik:
         raise SystemExit(f"Önce massive_donustur.py ve gurultu.py çalıştırın; eksik: {eksik}")
@@ -70,6 +76,14 @@ def main():
             z.write(KOK / d, d)
         for a in ARA_KAYITLAR:
             z.write(VERI / "uretilen" / a, f"egitim/veri/uretilen/{a}")
+        if args.onceki:
+            # kaggle_calistir.py paketteki uretilen/ dosyalarını çalışma klasörüne kopyalar; *.tamam işaretli aşama
+            # atlanır, doldur aşaması da massive_dolu.islenen'deki kayıtları atlar.
+            onceki = sorted(d for d in args.onceki.iterdir() if d.is_file() and d.name not in ARA_KAYITLAR
+                            and d.name != "egitim_verisi.jsonl")
+            for d in onceki:
+                z.write(d, f"egitim/veri/uretilen/{d.name}")
+            print("Önceki koşudan:", ", ".join(d.name for d in onceki))
     DEFTER.write_text(json.dumps(defter(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{PAKET} ({PAKET.stat().st_size / 1e6:.1f} MB)\n{DEFTER}")
 
