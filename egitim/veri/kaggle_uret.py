@@ -190,12 +190,16 @@ class Ogretmen:
         from transformers import AutoTokenizer
         from vllm import LLM, SamplingParams
         self.tok = AutoTokenizer.from_pretrained(model)
-        # 4 Ekim koşusu doldur aşamasında ~1 saat sonra CUDA OOM ile düştü (0.92'de çalışma anı tamponlarına ~150 MB
-        # kalıyordu): pay 0.85'e indirildi, bellek parçalanmasına karşı expandable_segments (kaggle_calistir.py).
+        # 4 Ekim sabah koşusu (32B, pay 0.92) doldur aşamasında ~1 saat sonra CUDA OOM ile düştü. Pay 0.85'e inince de
+        # 32B'ye KV önbelleği kalmadı (0,67 GiB) ve bütün koşu 14B ile yapıldı. 32B'de pay 0.92 kalır, ani tepeyi
+        # düşürmek için parti başına token 4096'ya iner; parçalanmaya karşı expandable_segments (kaggle_calistir.py),
+        # yine çökerse aşama kaldığı yerden bir kez daha çalışır.
         # T4 bf16 desteklemez (dtype=half). Sistem istemi + araç tanımları her istekte aynı: önek önbelleği
         # bu ~3.800 token'ı bir kez hesaplatır. T4'ler arasında NVLink yok: özel all-reduce kapalı, NCCL kullanılır.
         self.llm = LLM(model=model, tensor_parallel_size=2, dtype="half", max_model_len=self.BAGLAM,
-                       gpu_memory_utilization=0.85, enable_prefix_caching=True, disable_custom_all_reduce=True,
+                       gpu_memory_utilization=0.92 if "32B" in model else 0.85,
+                       max_num_batched_tokens=4096 if "32B" in model else None,
+                       enable_prefix_caching=True, disable_custom_all_reduce=True,
                        attention_backend="TRITON_ATTN")  # T4'te (sm_75) FlashAttention yok, FlashInfer bozuk
         self.SamplingParams = SamplingParams
 

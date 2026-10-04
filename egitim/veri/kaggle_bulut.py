@@ -124,21 +124,81 @@ def durum():
     print(kaggle("kernels", "status", DEFTER, yakala=True))
 
 
-def indir():
+AKTAR = f"{KULLANICI}/kisisel-asistan-cikti-aktar"
+# Çıktı dosyaları www.kaggleusercontent.com'dan iner; o alan adı kapalıysa küçük bir CPU defteri (GPU kotası
+# harcamaz) üretim defterinin çıktısını girdi olarak bağlar ve sonuc.zip'i base64 satırları olarak log'a yazar.
+# Log, API yanıtının içinde gelir (api.kaggle.com).
+AKTAR_KODU = '''import base64, glob
+z = sorted(glob.glob('/kaggle/input/**/sonuc.zip', recursive=True))
+assert z, 'sonuc.zip girdi olarak bağlı değil'
+b = base64.b64encode(open(z[0], 'rb').read()).decode()
+print('AKTAR_BASLA', len(b), flush=True)
+for i in range(0, len(b), 8000):
+    print('AKTAR', i, b[i:i + 8000], flush=True)
+print('AKTAR_BITTI', flush=True)
+'''
+
+
+def _log(defter: str) -> str:
+    from kaggle.api.kaggle_api_extended import KaggleApi
+    from kagglesdk.kernels.types.kernels_api_service import ApiListKernelSessionOutputRequest
+    api = KaggleApi()
+    api.authenticate()
+    sahip, slug = defter.split("/")
+    with api.build_kaggle_client() as k:
+        r = ApiListKernelSessionOutputRequest()
+        r.user_name, r.kernel_slug = sahip, slug
+        yanit = k.kernels.kernels_api_client.list_kernel_session_output(r)
+    return "".join(x.get("data", "") for x in json.loads(yanit.log or "[]"))
+
+
+def indir(log_ile: bool = False):
     shutil.rmtree(CIKTI, ignore_errors=True)
     CIKTI.mkdir(parents=True)
-    kaggle("kernels", "output", DEFTER, "-p", str(CIKTI))
-    print("İndirildi:", sorted(p.name for p in CIKTI.iterdir()))
+    (CIKTI / "kayit_log.txt").write_text(_log(DEFTER), encoding="utf-8")
+    if not log_ile:
+        kaggle("kernels", "output", DEFTER, "-p", str(CIKTI))
+        print("İndirildi:", sorted(p.name for p in CIKTI.iterdir()))
+        return
+    df = GECICI / "aktar"
+    shutil.rmtree(df, ignore_errors=True)
+    df.mkdir(parents=True)
+    (df / "aktar.py").write_text(AKTAR_KODU, encoding="utf-8")
+    (df / "kernel-metadata.json").write_text(json.dumps({
+        "id": AKTAR, "title": "kisisel asistan cikti aktar", "code_file": "aktar.py", "language": "python",
+        "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_internet": False,
+        "dataset_sources": [], "competition_sources": [], "kernel_sources": [DEFTER], "model_sources": []},
+        indent=1))
+    kaggle("kernels", "push", "-p", str(df))
+    for _ in range(90):
+        subprocess.run(["sleep", "20"])
+        d = kaggle("kernels", "status", AKTAR, yakala=True).lower()
+        if "complete" in d or "error" in d:
+            break
+    parcalar, uzunluk = {}, None
+    for satir in _log(AKTAR).splitlines():
+        if satir.startswith("AKTAR_BASLA"):
+            uzunluk = int(satir.split()[1])
+        elif satir.startswith("AKTAR "):
+            _, i, veri = satir.split(" ", 2)
+            parcalar[int(i)] = veri
+    b = "".join(parcalar[i] for i in sorted(parcalar))
+    if uzunluk is None or len(b) != uzunluk:
+        sys.exit(f"Aktarma eksik: {len(b)}/{uzunluk} karakter (log kesilmiş olabilir).")
+    (CIKTI / "sonuc.zip").write_bytes(base64.b64decode(b))
+    shutil.unpack_archive(CIKTI / "sonuc.zip", CIKTI / "uretilen")
+    print("Log üzerinden alındı:", sorted(p.name for p in (CIKTI / "uretilen").iterdir()))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("islem", choices=["baslat", "durum", "indir"])
     p.add_argument("--kuru", action="store_true", help="hiçbir şey göndermeden klasörleri hazırla")
+    p.add_argument("--log-ile", action="store_true", help="indir: dosyaları log üzerinden al (kaggleusercontent kapalıysa)")
     p.add_argument("--gomulu", action="store_true", help="paketi defterin içine göm (veri seti yükleme yok)")
     p.add_argument("--onceki-defter", help="çıktısı kaldığı yerden sürdürülecek defter (kullanıcı/slug)")
     a = p.parse_args()
-    {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu), "durum": durum, "indir": indir}[a.islem]()
+    {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu), "durum": durum, "indir": lambda: indir(a.log_ile)}[a.islem]()
 
 
 if __name__ == "__main__":
