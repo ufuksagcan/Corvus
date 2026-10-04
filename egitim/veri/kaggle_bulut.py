@@ -12,6 +12,8 @@ Kullanım:
     python egitim/veri/kaggle_bulut.py durum      # koşu durumu (queued/running/complete/error)
     python egitim/veri/kaggle_bulut.py indir      # sonuc.zip + kayit.txt -> egitim/veri/uretilen/kaggle_cikti/
     python egitim/veri/kaggle_bulut.py baslat --kuru   # hiçbir şey göndermeden yüklenecek klasörleri hazırlar
+    python egitim/veri/kaggle_bulut.py baslat --gomulu   # paketi veri seti yerine defterin içine gömer: yükleme
+        # www.googleapis.com'a gider; o alan adı kapalıysa yalnızca api.kaggle.com ile başlatılır
     python egitim/veri/kaggle_bulut.py baslat --onceki-defter ufuksacan/notebook06c3c83166
         # yarıda kalan bir defterin çıktısını girdi olarak bağlar; onun uretilen/ dosyaları (*.tamam, *.islenen)
         # çalışma klasörüne kopyalanır, biten iş atlanır. Çıktıyı indirmeye gerek kalmaz.
@@ -20,6 +22,7 @@ Defter, Kaggle arayüzündeki hücreyle aynı işi yapar (kaggle_calistir.py). Y
 açar. Kullanıcı adı KAGGLE_KULLANICI ortam değişkeninden, yoksa varsayılandan gelir.
 """
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -44,6 +47,10 @@ for d in glob.glob('/kaggle/input/**/uretilen', recursive=True):
         shutil.copytree(d, '/kaggle/working/uretilen')
         print('Önceki koşudan:', sorted(os.listdir(d)))
 a = glob.glob('/kaggle/input/**/egitim/veri/kaggle_calistir.py', recursive=True)
+if GOMULU:  # paket defterin içinde (veri seti yüklenemeyen ortamlar için)
+    import base64, io
+    zipfile.ZipFile(io.BytesIO(base64.b64decode(GOMULU))).extractall('/tmp/paket')
+    a = ['/tmp/paket/egitim/veri/kaggle_calistir.py']
 if not a:
     z = glob.glob('/kaggle/input/**/kaggle_paket.zip', recursive=True)
     assert z, 'Girdi bulunamadı: veri seti deftere bağlı değil.'
@@ -65,7 +72,7 @@ def kaggle(*arg, yakala=False):
     return r.stdout if yakala else ""
 
 
-def hazirla(onceki_defter: str | None = None):
+def hazirla(onceki_defter: str | None = None, gomulu: bool = False):
     subprocess.run([sys.executable, str(VERI / "kaggle_paket.py")], check=True)
     shutil.rmtree(GECICI, ignore_errors=True)
     vs, df = GECICI / "veri_seti", GECICI / "defter"
@@ -74,24 +81,29 @@ def hazirla(onceki_defter: str | None = None):
     shutil.copy2(VERI / "uretilen" / "kaggle_paket.zip", vs / "kaggle_paket.zip")
     (vs / "dataset-metadata.json").write_text(json.dumps({
         "title": "kaggle paket zip", "id": VERI_SETI, "licenses": [{"name": "CC-BY-4.0"}]}, indent=1))
-    (df / "calistir.py").write_text(DEFTER_KODU, encoding="utf-8")
+    paket = base64.b64encode((vs / "kaggle_paket.zip").read_bytes()).decode() if gomulu else ""
+    (df / "calistir.py").write_text(f"GOMULU = {paket!r}\n" + DEFTER_KODU, encoding="utf-8")
     (df / "kernel-metadata.json").write_text(json.dumps({
         "id": DEFTER, "title": "kisisel asistan veri uretimi", "code_file": "calistir.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4",  # Kaggle'da T4 x2
-        "dataset_sources": [VERI_SETI], "competition_sources": [],
+        "dataset_sources": [] if gomulu else [VERI_SETI], "competition_sources": [],
         "kernel_sources": [onceki_defter] if onceki_defter else [], "model_sources": []},
         indent=1))
     return vs, df
 
 
-def baslat(kuru: bool, onceki_defter: str | None = None):
-    vs, df = hazirla(onceki_defter)
+def baslat(kuru: bool, onceki_defter: str | None = None, gomulu: bool = False):
+    vs, df = hazirla(onceki_defter, gomulu)
     print(f"Hazır: {vs} ve {df}")
     if kuru:
         return
     if not os.environ.get("KAGGLE_API_TOKEN") and not (Path.home() / ".kaggle").exists():
         sys.exit("KAGGLE_API_TOKEN tanımlı değil (Claude bulut ortamının ortam değişkenlerine eklenmeli).")
+    if gomulu:
+        kaggle("kernels", "push", "-p", str(df))
+        print(f"Başlatıldı: https://www.kaggle.com/code/{DEFTER}  (durum: kaggle_bulut.py durum)")
+        return
     mevcut = subprocess.run(["kaggle", "datasets", "status", VERI_SETI], capture_output=True, text=True)
     if mevcut.returncode == 0 and "ready" in mevcut.stdout.lower():
         kaggle("datasets", "version", "-p", str(vs), "-m", "paket güncellendi")
@@ -121,9 +133,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("islem", choices=["baslat", "durum", "indir"])
     p.add_argument("--kuru", action="store_true", help="hiçbir şey göndermeden klasörleri hazırla")
+    p.add_argument("--gomulu", action="store_true", help="paketi defterin içine göm (veri seti yükleme yok)")
     p.add_argument("--onceki-defter", help="çıktısı kaldığı yerden sürdürülecek defter (kullanıcı/slug)")
     a = p.parse_args()
-    {"baslat": lambda: baslat(a.kuru, a.onceki_defter), "durum": durum, "indir": indir}[a.islem]()
+    {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu), "durum": durum, "indir": indir}[a.islem]()
 
 
 if __name__ == "__main__":
