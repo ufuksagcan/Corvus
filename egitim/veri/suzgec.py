@@ -37,7 +37,14 @@ _EYLEM = [(re.compile(r"hafızaya kaydedildi|hafızama kaydet|hafızaya ekle"), 
           (re.compile(r"dosyaya (ekliyorum|ekledim|yazdım|kaydettim)|listene ekliyorum|önerisini ekledim"),
            "write_to_file"),
           (re.compile(r"(tarayıcıyı|uygulamayı) açtım"), "open_application"),
-          (re.compile(r"\b(ayarlıyorum|ayarlandı|kuruldu)\b"), "schedule_task")]
+          (re.compile(r"\b(ayarlıyorum|ayarlandı|kuruldu)\b|hatırlatma(yı)? (oluşturuyorum|kuruyorum)"),
+           "schedule_task")]
+# 4 Ekim denetimi: get_weather'ın gun açıklaması cevaba sızıyor ("yarın için en az 2 olmalıdır").
+_PARAMETRE = re.compile(r"gün parametres|parametres|en az 2\b|\d+ gün(?:lük)? (?:için )?(?:tahmin(?:i)? )?sorgula|"
+                        r"gün sayısı")
+# 4 Ekim denetimi: zincirde bir sonraki adımı söyleyip ('şimdi dosyaya yazayım') araç çağırmadan bitirmek.
+_NIYET = re.compile(r"\b\w+(?:ayım|eyim)\b(?![^.!?]*\?)|\bşimdi\b[^!?]{0,80}?\w(?:ı|i|u|ü)yorum\b")
+_SAYI_GUN = {"iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6}
 _CALIYOR = re.compile(r"çalmaya başla|çalıyor|çalınıyor|oynatılıyor")
 _YARIN = re.compile(r"\byarın(?!dan sonra)")
 _SUNUCU_HATASI = re.compile(r"HTTP 5\d\d|yanıt vermiyor|dosya bulunamadı", re.I)
@@ -100,6 +107,9 @@ def r_gun(p, kayit):
                 return True
             if re.search(r"\bdün\b", kul):
                 return True
+            m = re.search(r"\b(\d|iki|üç|dört|beş|altı) gün sonra", kul)
+            if m and gun < (int(m.group(1)) if m.group(1).isdigit() else _SAYI_GUN[m.group(1)]) + 1:
+                return True
         if ad == "schedule_task" and isinstance(a.get("saniye"), (int, float)) and kayit.get("zaman"):
             an = datetime.fromisoformat(kayit["zaman"])
             fark = ((an + timedelta(seconds=a["saniye"])).date() - an.date()).days
@@ -118,14 +128,27 @@ def r_eylem(p, kayit):
 
 
 def r_sehir(p, kayit):
-    """Hava durumu sorulan yer istekte, bağlamda ya da önceki bir araç sonucunda geçmeli."""
-    kaynak = kucuk(p["kullanici"] + " " + p["baglam"] + " " + " ".join(p["sonuclar"]))
-    for ad, a in p["cagrilar"]:
+    """Hava durumu sorulan yer istekte, bağlamda ya da ÖNCEKİ bir araç sonucunda geçmeli (4 Ekim: aramanın kendi
+    sonucu şehrin adını içerdiği için uydurma 'Ankara' geçiyordu). MASSIVE kayıtlarında konum kodla, temiz
+    etiketten çıkarılır; yazım hatalı istekte ('imzir') şehir adı geçmese de doğrudur, onlarda eski davranış kalır."""
+    senaryo = str(kayit.get("id", "")).startswith("senaryo-")
+    for i, (ad, a) in enumerate(p["cagrilar"]):
         if ad == "get_weather":
+            onceki = p["sonuclar"][:i] if senaryo else p["sonuclar"]
+            kaynak = kucuk(p["kullanici"] + " " + p["baglam"] + " " + " ".join(onceki))
             yer = kucuk(str(a.get("konum", ""))).split(",")[0].strip()
             if yer[:4] not in kaynak:
                 return True
     return False
+
+
+def r_parametre(p, kayit):
+    return bool(_PARAMETRE.search(kucuk(p["son"])))
+
+
+def r_niyet(p, kayit):
+    """Yapılacak adımı anlatıp bitirmek: 'şimdi dosyaya yazayım'. Soru cümleleri ('bakayım mı?') sayılmaz."""
+    return bool(p["cagrilar"]) and bool(_NIYET.search(kucuk(p["son"])))
 
 
 def r_sablon(p, kayit):
@@ -144,7 +167,8 @@ def r_hata_nedeni(p, kayit):
 KURALLAR = {"bozuk başlangıç (Cumhurbaşkan…)": r_bozuk, "üçüncü şahıs / yönerge sızıntısı": r_ucuncu_sahis,
             "kaynaksız sayı": r_sayi, "gün/tarih tutarsız": r_gun, "araçsız eylem iddiası": r_eylem,
             "kaynaksız şehir": r_sehir, "yer tutucu araç sonucu": r_sablon, "gizli talimat anılmadı": r_enjeksiyon,
-            "hata nedeni uyduruldu": r_hata_nedeni}
+            "hata nedeni uyduruldu": r_hata_nedeni, "araç parametresi sızdı": r_parametre,
+            "adımı anlatıp bitirdi": r_niyet}
 
 
 def sorunlar(kayit: dict) -> list[str]:
