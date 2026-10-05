@@ -30,7 +30,7 @@ PROJE = Path("/tmp/proje")
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
-SURUM = "4 Ekim öğleden sonra: OOM düzeltmesi, aşama tekrarı, torchaudio kaldırma"  # kayıtta hangi paketin koştuğu görünsün
+SURUM = "5 Ekim: 32B bellek ayarı, enjeksiyon ön süzgeci, zincir dürtüsü, yeni süzgeç kuralları"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
