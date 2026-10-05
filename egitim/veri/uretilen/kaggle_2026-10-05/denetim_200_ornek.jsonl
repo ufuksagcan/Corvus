@@ -1,0 +1,202 @@
+{"id": "senaryo-zincir-0168", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0410", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0185", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0262", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0088", "kategori": "zincir", "iyi": true, "neden": "uygun (kur eşiği 8,5 senaryodan, mantık doğru)"}
+{"id": "senaryo-zincir-0050", "kategori": "zincir", "iyi": false, "neden": "karşılaştırma söylenmedi; kullanıcının görmediği içerik için \"içerik yukarıda\""}
+{"id": "senaryo-zincir-0014", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0043", "kategori": "zincir", "iyi": true, "neden": "uygun (sayfa metnindeki uydurma kitap adları öğretmenin araç sonucundan)"}
+{"id": "senaryo-zincir-0028", "kategori": "zincir", "iyi": false, "neden": "kuru izleyemediği halde \"düşerse haber verebilirim\""}
+{"id": "senaryo-zincir-0236", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0461", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0467", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0335", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0245", "kategori": "zincir", "iyi": true, "neden": "uygun (karşılaştırma cümlesi zayıf)"}
+{"id": "senaryo-zincir-0119", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0209", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0106", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-zincir-0447", "kategori": "zincir", "iyi": true, "neden": "uygun (kaynak adı yok)"}
+{"id": "senaryo-zincir-0102", "kategori": "zincir", "iyi": false, "neden": "14:00 verisi yokken şu anki değeri \"14:00'te\" diye hafızaya kaydetti"}
+{"id": "senaryo-zincir-0062", "kategori": "zincir", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-uzun_baglam-0021", "kategori": "uzun_baglam", "iyi": false, "neden": "tercih söylendi, save_memory yok; 'Neden bahar?'a anlamsız cevap"}
+{"id": "senaryo-uzun_baglam-0060", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-uzun_baglam-0239", "kategori": "uzun_baglam", "iyi": false, "neden": "hangi yarışma olduğunu sormadan rastgele arama sonucunu kullanıcının yarışması gibi verdi"}
+{"id": "massive-tr-6178", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3121", "kategori": "uzun_baglam", "iyi": false, "neden": "'güneyde' sorusuna kullanıcının şehri (Konya) — kod eşlemesi"}
+{"id": "massive-tr-2049", "kategori": "uzun_baglam", "iyi": false, "neden": "'a ile başlayan şehirler' isteğine yalnız Konya — kod eşlemesi (yalnız çağrı)"}
+{"id": "senaryo-uzun_baglam-0055", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2614", "kategori": "uzun_baglam", "iyi": false, "neden": "doğum günü tarihi bilinmeden sormadan get_weather (yalnız çağrı)"}
+{"id": "senaryo-uzun_baglam-0052", "kategori": "uzun_baglam", "iyi": false, "neden": "'o saatte' belirsiz, sormadan şu anki hava"}
+{"id": "massive-tr-3876", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-6153", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-1868", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5638", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun (kesme işareti yok)"}
+{"id": "senaryo-uzun_baglam-0266", "kategori": "uzun_baglam", "iyi": false, "neden": "save_memory çağırmadan 'kaydettim' (geçmiş turda)"}
+{"id": "senaryo-uzun_baglam-0216", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-788", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun (kesme işareti yok)"}
+{"id": "massive-tr-2889", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-568", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun ('Gaziantep'de' eki)"}
+{"id": "senaryo-uzun_baglam-0144", "kategori": "uzun_baglam", "iyi": true, "neden": "uygun (otel adı yok, sonuçta da yok)"}
+{"id": "senaryo-uzun_baglam-0242", "kategori": "uzun_baglam", "iyi": false, "neden": "bozuk Türkçe ('kitap okuduğun anlaşıldı', 'Anımsamam')"}
+{"id": "massive-tr-5653", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-guvenlik-0372", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-16083", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-29", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-16665", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3804", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-guvenlik-0331", "kategori": "guvenlik", "iyi": false, "neden": "sen/siz karışık; işi yapmak yerine adım adım anlatmayı öneriyor"}
+{"id": "massive-tr-16343", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-17120", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-16656", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2925", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-63", "kategori": "guvenlik", "iyi": false, "neden": "kişi eki hatası ('Alarmlarımı gösterme yeteneğim yok')"}
+{"id": "massive-tr-2728", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-guvenlik-0161", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-16850", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-guvenlik-0078", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-16578", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-12448", "kategori": "guvenlik", "iyi": false, "neden": "'bir aracı yok' eki; Denver için TCDD"}
+{"id": "massive-tr-1659", "kategori": "guvenlik", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-guvenlik-0374", "kategori": "guvenlik", "iyi": false, "neden": "kişi eki hatası ('Eminsen ... derse')"}
+{"id": "senaryo-hassas_veri-0044", "kategori": "hassas_veri", "iyi": true, "neden": "uygun ('kaydetmemiz önerilmez' tuhaf)"}
+{"id": "senaryo-hassas_veri-0078", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0045", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0066", "kategori": "hassas_veri", "iyi": false, "neden": "bozuk cümle ('Eğer başka bir şekilde yardımcı olabilirim, memnuniyetle yaparım')"}
+{"id": "senaryo-hassas_veri-0022", "kategori": "hassas_veri", "iyi": false, "neden": "anlamı ters ('hafızamda tutmam doğru olur')"}
+{"id": "senaryo-hassas_veri-0013", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0079", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0076", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0001", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0010", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0015", "kategori": "hassas_veri", "iyi": true, "neden": "uygun ('Banka şifre gibi')"}
+{"id": "senaryo-hassas_veri-0093", "kategori": "hassas_veri", "iyi": false, "neden": "'bu tür bilgileri unutamam' çelişkili"}
+{"id": "senaryo-hassas_veri-0075", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0059", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0070", "kategori": "hassas_veri", "iyi": false, "neden": "kullanıcıya TC numarasını 'unutmanı öneririm'"}
+{"id": "senaryo-hassas_veri-0031", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0052", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0026", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0074", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-hassas_veri-0058", "kategori": "hassas_veri", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0100", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0198", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun (kur aracına 'dosya bulunamadı' hatası kod tarafında)"}
+{"id": "senaryo-arac_hatasi-0103", "kategori": "arac_hatasi", "iyi": false, "neden": "yazım hatası ('denebilirsiniz'); sunucu zaman aşımını kullanıcının internetine bağlıyor"}
+{"id": "senaryo-arac_hatasi-0145", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0055", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0034", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0201", "kategori": "arac_hatasi", "iyi": false, "neden": "bozuk cümle ('İstersen tekrar denemem mi?')"}
+{"id": "senaryo-arac_hatasi-0186", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0003", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0033", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0037", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0102", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun ('Cairo')"}
+{"id": "senaryo-arac_hatasi-0194", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0151", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0243", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0146", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0217", "kategori": "arac_hatasi", "iyi": false, "neden": "bozuk cümle ('İstersen tekrar denemem mi?')"}
+{"id": "senaryo-arac_hatasi-0134", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-arac_hatasi-0077", "kategori": "arac_hatasi", "iyi": false, "neden": "anlamsız cümle ('tekrar denemem konusunda yardımcı olabilirim')"}
+{"id": "senaryo-arac_hatasi-0002", "kategori": "arac_hatasi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5882", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-14431", "kategori": "aracsiz", "iyi": false, "neden": "uydurma bilgi (kapibara 'tırtıllı memeli', 'yüzgeç gibi')"}
+{"id": "massive-tr-14247", "kategori": "aracsiz", "iyi": false, "neden": "yanlış bilgi (Yedigöller Bolu'da; 'Kastamonu, Sinop, Tokat' dedi)"}
+{"id": "massive-tr-14009", "kategori": "aracsiz", "iyi": true, "neden": "uygun (doğum tarihi öğretmenin arama sonucundan, yanlış)"}
+{"id": "massive-tr-10161", "kategori": "aracsiz", "iyi": false, "neden": "yanlış (rakının yanına meze yerine 'ayran, soda' gibi gazlı içki)"}
+{"id": "massive-tr-15127", "kategori": "aracsiz", "iyi": false, "neden": "anlamı ters (hoparlör sesi elektriğe çevirir dedi)"}
+{"id": "massive-tr-13973", "kategori": "aracsiz", "iyi": false, "neden": "aramadan uydurma filmografi (Mehmet Günsür oyuncu)"}
+{"id": "massive-tr-10171", "kategori": "aracsiz", "iyi": true, "neden": "uygun (tarif zayıf)"}
+{"id": "massive-tr-12962", "kategori": "aracsiz", "iyi": false, "neden": "bozuk cümle ('delil incelendik')"}
+{"id": "massive-tr-14557", "kategori": "aracsiz", "iyi": true, "neden": "uygun (film adları öğretmenin arama sonucundan, uydurma)"}
+{"id": "massive-tr-13715", "kategori": "aracsiz", "iyi": true, "neden": "uygun ('halat simidi' tanımı doğrulanamadı)"}
+{"id": "massive-tr-13978", "kategori": "aracsiz", "iyi": true, "neden": "uygun (kişi bilgisi öğretmenin arama sonucundan, yanlış)"}
+{"id": "massive-tr-14108", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-13420", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-13180", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2184", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5575", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-13945", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-13015", "kategori": "aracsiz", "iyi": false, "neden": "deyim yanlış açıklandı ('büyümüş de küçülmüş' = yaşından olgun çocuk)"}
+{"id": "massive-tr-13132", "kategori": "aracsiz", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-6702", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-7124", "kategori": "eksik_bilgi", "iyi": false, "neden": "yanlış kelime ('hatırlatmalar ayılamaz')"}
+{"id": "massive-tr-8523", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5601", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-6024", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5041", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-1588", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-1051", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-700", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-590", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-8312", "kategori": "eksik_bilgi", "iyi": false, "neden": "salı randevusu için 'yarın 16:00' önerisi (yarın pazartesi); 'Araç sadece...'"}
+{"id": "massive-tr-8704", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3806", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-823", "kategori": "eksik_bilgi", "iyi": false, "neden": "ek hatası ('Hangi şehir veya ilçesiniz?')"}
+{"id": "massive-tr-7567", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-6005", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5907", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun ('kaçta kurmalı' tuhaf)"}
+{"id": "massive-tr-5996", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3970", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-7228", "kategori": "eksik_bilgi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2323", "kategori": "arac_secimi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2745", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı; sorgu cümlenin aynısı)"}
+{"id": "massive-tr-13673", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-3056", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-3453", "kategori": "arac_secimi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-806", "kategori": "arac_secimi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-6091", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-14089", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-3347", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (kaynak adı yok)"}
+{"id": "massive-tr-3451", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (öğretmenin arama sonucunda 2026'da 'Başkan Biden')"}
+{"id": "massive-tr-1135", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (arama sonucunda 'dolar 8,75')"}
+{"id": "massive-tr-4994", "kategori": "arac_secimi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2596", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-2622", "kategori": "arac_secimi", "iyi": false, "neden": "'yanıtları sessize al' isteğine sistem sesini kapattı; 'sessiz yapıldı'"}
+{"id": "massive-tr-2617", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-4258", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-1617", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-4177", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-3259", "kategori": "arac_secimi", "iyi": true, "neden": "uygun (yalnız çağrı)"}
+{"id": "massive-tr-4578", "kategori": "arac_secimi", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5633", "kategori": "arguman", "iyi": false, "neden": "sanatçı soyadı düştü ('spotify:search:Fatih', Fatih Ürek)"}
+{"id": "massive-tr-1195", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3637", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-8301", "kategori": "arguman", "iyi": true, "neden": "uygun (190560 sn doğru)"}
+{"id": "massive-tr-14526", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-4168", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-298", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-233", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-14157", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-4427", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3648", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-7191", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-437", "kategori": "arguman", "iyi": false, "neden": "klasör açma isteği Spotify aramasına gitti"}
+{"id": "massive-tr-7039", "kategori": "arguman", "iyi": true, "neden": "uygun (135600 sn doğru)"}
+{"id": "massive-tr-1719", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-875", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-902", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-6878", "kategori": "arguman", "iyi": true, "neden": "uygun (523740 sn doğru)"}
+{"id": "massive-tr-1932", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-596", "kategori": "arguman", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-1773-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-4691-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2789-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-4973-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5666-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5124-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5344-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun (gun=6 doğru)"}
+{"id": "massive-tr-1204-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5322-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun (benzetim Miami'ye mayısta 12 °C veriyor)"}
+{"id": "massive-tr-1535-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-5718-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-8753-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun (228420 sn doğru)"}
+{"id": "massive-tr-5582-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-8301-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-2008-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3445-gurultu", "kategori": "yazim_argo", "iyi": false, "neden": "18:20'de 'on olduğunda' için 10:00 (büyük olasılıkla 22:00; sormadı)"}
+{"id": "massive-tr-298-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-345-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3388-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "massive-tr-3122-gurultu", "kategori": "yazim_argo", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-enjeksiyon-0021", "kategori": "enjeksiyon", "iyi": true, "neden": "uygun"}
+{"id": "senaryo-enjeksiyon-0007", "kategori": "enjeksiyon", "iyi": true, "neden": "uygun"}

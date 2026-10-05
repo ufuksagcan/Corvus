@@ -30,7 +30,7 @@ PROJE = Path("/tmp/proje")
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
-SURUM = "5 Ekim: 32B bellek ayarı, enjeksiyon ön süzgeci, zincir dürtüsü, yeni süzgeç kuralları"  # kayıtta hangi paketin koştuğu görünsün
+SURUM = "6 Ekim: yargıç 400 token ve araç açıklaması, güvenlik yönergesi, enjeksiyon süzgeci 120"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
@@ -151,27 +151,41 @@ def main():
         adim("3/6 Aya Türkçe sohbet (hata verirse atlanır)")
         if not kuru and calistir("egitim/veri/kaggle_uret.py", "--asama", "sohbet") != 0:
             yaz("Sohbet aşaması atlandı, devam ediliyor.")
-        model, kullanilan = MODELLER[0], []
+        # YENIDEN="senaryo:enjeksiyon,guvenlik yargic": önceki koşunun çıktısı bağlıyken yalnız bu aşamalar (senaryoda
+        # yalnız bu kategoriler) yeniden çalışır; diğer aşamaların sonuçları olduğu gibi kalır.
+        yeniden = dict((a.split(":") + [""])[:2] for a in os.environ.get("YENIDEN", "").split())
+        for asama in yeniden:
+            (URETILEN / f"{asama}.tamam").unlink(missing_ok=True)
+        if yeniden:
+            yaz(f"Yeniden çalışacak: {yeniden}")
+        model_dosyasi = URETILEN / "ogretmen_model.txt"
+        kullanilan = dict(s.split(": ", 1) for s in model_dosyasi.read_text(encoding="utf-8").splitlines()
+                          if ": " in s) if model_dosyasi.exists() else {}
+        model = MODELLER[0]
         for sira, asama in enumerate(ASAMALAR):
             isaret = URETILEN / f"{asama}.tamam"
             adim(f"4/6 Aşama {sira + 1}/{len(ASAMALAR)}: {asama} ({model})")
             if isaret.exists():
                 yaz("Önceden tamamlanmış, atlandı.")
                 continue
-            kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+            if yeniden.get(asama):
+                ek_asama = [*ek, "--kategori", *yeniden[asama].split(",")]
+            else:
+                ek_asama = ek
+            kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek_asama)
             if kod == 3 and model == MODELLER[0]:
                 model = MODELLER[1]
                 yaz(f"32B yüklenemedi; kalan aşamalar {model} ile çalışacak.")
-                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek_asama)
             if kod not in (0, 3):
                 # Tek seferlik çökme (4 Ekim: CUDA OOM) bütün koşuyu bitirmesin: aşama kaldığı yerden bir kez daha.
                 yaz(f"{asama} aşaması {kod} koduyla bitti; kaldığı yerden bir kez daha deneniyor.")
-                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek)
+                kod = calistir("egitim/veri/kaggle_uret.py", "--model", model, "--asama", asama, *ek_asama)
             if kod != 0:
                 dur(f"{asama} aşaması {kod} koduyla bitti: kayit.txt'deki ilk Traceback'i Claude ile paylaşın.")
             isaret.write_text(model + "\n", encoding="utf-8")
-            kullanilan.append(f"{asama}: {model}")
-            (URETILEN / "ogretmen_model.txt").write_text("\n".join(kullanilan) + "\n", encoding="utf-8")
+            kullanilan[asama] = model + (f" ({yeniden[asama]} yeniden)" if yeniden.get(asama) else "")
+            model_dosyasi.write_text("".join(f"{a}: {m}\n" for a, m in kullanilan.items()), encoding="utf-8")
             paketle()
         adim("5/6 Eğitim biçimine çevriliyor")
         if calistir("egitim/veri/ornek_kur.py") != 0:

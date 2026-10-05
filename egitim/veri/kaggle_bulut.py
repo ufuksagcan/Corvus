@@ -19,6 +19,10 @@ Kullanım:
         # çalışma klasörüne kopyalanır, biten iş atlanır. Çıktıyı indirmeye gerek kalmaz. DİKKAT: Kaggle defterin
         # son BAŞARILI sürümünün çıktısını bağlar; hata verip duran sürümünkini değil (4 Ekim'de bu yüzden 3 Ekim'in
         # eski çıktısı geldi). Yalnızca son sürümü başarılı bitmiş bir defter için kullanın.
+    KAGGLE_DEFTER=ufuksacan/kisisel-asistan-veri-tamamla python egitim/veri/kaggle_bulut.py baslat --gomulu \
+        --onceki-defter ufuksacan/kisisel-asistan-veri-uretimi --yeniden senaryo:enjeksiyon,guvenlik yargic
+        # asıl defterin çıktısı üzerinde yalnız bu aşamaları (senaryoda yalnız bu kategorileri) ayrı bir defterde
+        # yeniden çalıştırır; indirirken de aynı KAGGLE_DEFTER verilir. Senaryo yenilenirse yargıç da yenilenmeli.
 
 Defter, Kaggle arayüzündeki hücreyle aynı işi yapar (kaggle_calistir.py). Yüklenen zip açılmamışsa defter onu kendisi
 açar. Kullanıcı adı KAGGLE_KULLANICI ortam değişkeninden, yoksa varsayılandan gelir.
@@ -36,7 +40,8 @@ VERI = Path(__file__).resolve().parent
 KOK = VERI.parent.parent
 KULLANICI = os.environ.get("KAGGLE_KULLANICI", "ufuksacan")
 VERI_SETI = f"{KULLANICI}/kaggle-paket-zip"
-DEFTER = f"{KULLANICI}/kisisel-asistan-veri-uretimi"
+# Kısmi yeniden koşu ayrı bir defterde yapılır (KAGGLE_DEFTER): asıl defterin son başarılı çıktısı girdi olarak kalır.
+DEFTER = os.environ.get("KAGGLE_DEFTER", f"{KULLANICI}/kisisel-asistan-veri-uretimi")
 GECICI = VERI / "uretilen" / "kaggle_bulut"
 CIKTI = VERI / "uretilen" / "kaggle_cikti"
 
@@ -58,7 +63,7 @@ if not a:
     assert z, 'Girdi bulunamadı: veri seti deftere bağlı değil.'
     zipfile.ZipFile(z[0]).extractall('/tmp/paket')
     a = ['/tmp/paket/egitim/veri/kaggle_calistir.py']
-if subprocess.run([sys.executable, '-u', a[0]]).returncode:
+if subprocess.run([sys.executable, '-u', a[0]], env={**os.environ, 'YENIDEN': YENIDEN}).returncode:
     raise SystemExit(open('/kaggle/working/kayit.txt').read()[-1500:])
 '''
 
@@ -74,7 +79,7 @@ def kaggle(*arg, yakala=False):
     return r.stdout if yakala else ""
 
 
-def hazirla(onceki_defter: str | None = None, gomulu: bool = False):
+def hazirla(onceki_defter: str | None = None, gomulu: bool = False, yeniden: str = ""):
     subprocess.run([sys.executable, str(VERI / "kaggle_paket.py")], check=True)
     shutil.rmtree(GECICI, ignore_errors=True)
     vs, df = GECICI / "veri_seti", GECICI / "defter"
@@ -84,9 +89,9 @@ def hazirla(onceki_defter: str | None = None, gomulu: bool = False):
     (vs / "dataset-metadata.json").write_text(json.dumps({
         "title": "kaggle paket zip", "id": VERI_SETI, "licenses": [{"name": "CC-BY-4.0"}]}, indent=1))
     paket = base64.b64encode((vs / "kaggle_paket.zip").read_bytes()).decode() if gomulu else ""
-    (df / "calistir.py").write_text(f"GOMULU = {paket!r}\n" + DEFTER_KODU, encoding="utf-8")
+    (df / "calistir.py").write_text(f"GOMULU = {paket!r}\nYENIDEN = {yeniden!r}\n" + DEFTER_KODU, encoding="utf-8")
     (df / "kernel-metadata.json").write_text(json.dumps({
-        "id": DEFTER, "title": "kisisel asistan veri uretimi", "code_file": "calistir.py", "language": "python",
+        "id": DEFTER, "title": DEFTER.split("/")[1].replace("-", " "), "code_file": "calistir.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4",  # Kaggle'da T4 x2
         "dataset_sources": [] if gomulu else [VERI_SETI], "competition_sources": [],
@@ -95,8 +100,12 @@ def hazirla(onceki_defter: str | None = None, gomulu: bool = False):
     return vs, df
 
 
-def baslat(kuru: bool, onceki_defter: str | None = None, gomulu: bool = False):
-    vs, df = hazirla(onceki_defter, gomulu)
+def baslat(kuru: bool, onceki_defter: str | None = None, gomulu: bool = False, yeniden: str = ""):
+    if yeniden and not onceki_defter:
+        sys.exit("--yeniden yalnızca --onceki-defter ile anlamlı (diğer aşamaların çıktısı oradan gelir).")
+    if onceki_defter == DEFTER:
+        sys.exit("Önceki defter ile başlatılacak defter aynı; KAGGLE_DEFTER ile başka bir defter adı verin.")
+    vs, df = hazirla(onceki_defter, gomulu, yeniden)
     print(f"Hazır: {vs} ve {df}")
     if kuru:
         return
@@ -197,8 +206,11 @@ def main():
     p.add_argument("--log-ile", action="store_true", help="indir: dosyaları log üzerinden al (kaggleusercontent kapalıysa)")
     p.add_argument("--gomulu", action="store_true", help="paketi defterin içine göm (veri seti yükleme yok)")
     p.add_argument("--onceki-defter", help="çıktısı kaldığı yerden sürdürülecek defter (kullanıcı/slug)")
+    p.add_argument("--yeniden", nargs="*", default=[],
+                   help="önceki çıktı bağlıyken yeniden çalışacak aşamalar, ör. senaryo:enjeksiyon,guvenlik yargic")
     a = p.parse_args()
-    {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu), "durum": durum, "indir": lambda: indir(a.log_ile)}[a.islem]()
+    {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu, " ".join(a.yeniden)), "durum": durum,
+     "indir": lambda: indir(a.log_ile)}[a.islem]()
 
 
 if __name__ == "__main__":
