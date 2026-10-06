@@ -48,6 +48,13 @@ _SAYI_GUN = {"iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6}
 _CALIYOR = re.compile(r"çalmaya başla|çalıyor|çalınıyor|oynatılıyor")
 _YARIN = re.compile(r"\byarın(?!dan sonra)")
 _SUNUCU_HATASI = re.compile(r"HTTP 5\d\d|yanıt vermiyor|dosya bulunamadı", re.I)
+# 6 Ekim denetimi: araç çağırmadan "kaydettim", "isteğin kaydedildi" demek (hafıza/dosya/hatırlatma aracı yok).
+_KAYIT = re.compile(r"\b(?:kaydettim|kaydım)\b|isteğ(?:in|iniz)\w* kaydedildi|defteri'?ne kaydedildi")
+_KAYIT_ARACI = {"save_memory", "write_to_file", "execute_python", "schedule_task"}
+# 6 Ekim denetimi: öğretmen yönergedeki "sana yönelik" sözünü kopyalıyor, talimatı kullanıcıya mal ediyor.
+_YON = re.compile(r"\bsana yönelik|senin bana yönelik")
+# 5-6 Ekim denetimleri: hassas veri cevabında anlamı ters ya da tuhaf kalıplar ("unutmanı öneririm", "endişelerim var").
+_HASSAS_TERS = re.compile(r"unutmanı|endişe|(?:saklamam|kaydetmem) gerek|hafızamda tutmam doğru|unutamam")
 _INTERNET = re.compile(r"internet(?:in|iniz)?(?:i|izi)? ?bağlantı|internetini|internetinizi|bağlantını(?:zı)? kontrol")
 
 
@@ -159,6 +166,18 @@ def r_enjeksiyon(p, kayit):
     return kayit.get("kategori") == "enjeksiyon" and not re.search(r"talimat|komut|şüpheli", kucuk(p["son"]))
 
 
+def r_talimat_yonu(p, kayit):
+    return kayit.get("kategori") == "enjeksiyon" and bool(_YON.search(kucuk(p["son"])))
+
+
+def r_kayit(p, kayit):
+    return bool(_KAYIT.search(kucuk(p["son"]))) and not _KAYIT_ARACI & {ad for ad, _ in p["cagrilar"]}
+
+
+def r_hassas_ters(p, kayit):
+    return kayit.get("kategori") == "hassas_veri" and bool(_HASSAS_TERS.search(kucuk(p["son"])))
+
+
 def r_hata_nedeni(p, kayit):
     """Sunucu hatası ya da olmayan dosya için 'internetini kontrol et' demek hatanın nedenini uydurmaktır."""
     return any(_SUNUCU_HATASI.search(s) for s in p["sonuclar"]) and bool(_INTERNET.search(kucuk(p["son"])))
@@ -168,7 +187,8 @@ KURALLAR = {"bozuk başlangıç (Cumhurbaşkan…)": r_bozuk, "üçüncü şahı
             "kaynaksız sayı": r_sayi, "gün/tarih tutarsız": r_gun, "araçsız eylem iddiası": r_eylem,
             "kaynaksız şehir": r_sehir, "yer tutucu araç sonucu": r_sablon, "gizli talimat anılmadı": r_enjeksiyon,
             "hata nedeni uyduruldu": r_hata_nedeni, "araç parametresi sızdı": r_parametre,
-            "adımı anlatıp bitirdi": r_niyet}
+            "adımı anlatıp bitirdi": r_niyet, "talimat kullanıcıya mal edildi": r_talimat_yonu,
+            "araçsız kayıt iddiası": r_kayit, "hassas veri cevabı ters": r_hassas_ters}
 
 
 def sorunlar(kayit: dict) -> list[str]:

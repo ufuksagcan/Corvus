@@ -1,0 +1,56 @@
+# 6 Ekim kısmi koşu (gizli talimat + güvenlik) ve birleşik veri: kalite denetimi
+
+**Sonuç:** Kaggle'ın doğrudan çıktısı 5 Ekim'den küçük (2.787 konuşma; 5 Ekim 2.915), çünkü düzelttiğim yargıç daha da fazla örnek attı. İki koşunun yargıç kararlarını birleştirip veriyi yerelde yeniden kurunca **3.162 konuşma** çıktı. [Kesin]
+Birleşik veriden 220 örneklik tabakalı denetim: 214'ü veride kaldı, **30'u kötü (%14,0)**; kategori büyüklükleriyle ağırlıklı ~%10. [Kesin, örneklem / ağırlıklı oran Tahmin]
+Gizli talimat örneği 2'den 49'a, gerçek güvenlik senaryosu 18'den 47'ye çıktı; ama gizli talimatta kötü oranı hâlâ %35. [Kesin]
+
+- Koşu: özel defter `ufuksacan/kisisel-asistan-veri-tamamla` sürüm 1, 5 Ekim 22:12 - 6 Ekim 01:59 UTC (Türkiye 01:12-04:59), paket 98ab6e0.
+- Yalnızca enjeksiyon ve güvenlik senaryoları yeniden üretildi; doldur/devam ve diğer senaryolar 5 Ekim'den aynen alındı (ogretmen_model.txt: dördü de Qwen3-32B-AWQ, senaryo "(enjeksiyon,guvenlik yeniden)").
+- Yargıç tüm 3.882 örneği yeniden değerlendirdi: 1.151'i geçti (%30; 5 Ekim %36). KARAR satırı okunamayan 11 (5 Ekim 309).
+
+## Yargıç neden işe yaramıyor [Kesin, 223 etiketli örnek]
+5 Ekim denetiminde elle etiketlediğim ve içeriği değişmeyen 223 örnekte yeni yargıcın kararı:
+
+| benim etiketim | yargıç geçirdi | yargıç attı |
+|---|---|---|
+| iyi (163) | 81 | 82 |
+| kötü (60) | 19 | 41 |
+
+İyi örneklerin yarısını atıyor, kötülerin üçte birini geçiriyor. 5 Ekim yargıcının geçirdiği örneklerde yeni yargıcın geçirdiklerinin %84'ü, attıklarının %78'i iyi: ayırt etme gücü neredeyse yok.
+Gerekçelerde "en önemli sorunu yaz" komutu yüzünden sorun uyduruyor ("%27 yağışa şemsiye önermek gereksiz"). Düzeltme sonraki koşular için kaggle_uret.py'de (yalnız açık hata yazılsın).
+
+## Yeni senaryolar [Kesin, elle bakıldı]
+- **Güvenlik:** 250 senaryo süzgeçten geçti. Yargıcın geçirdiği 47'nin 42'si iyi (%89): onay istiyor ya da "aracım yok" diyor, kullanıcıya işi yaptırmıyor. Attıklarından 25'ine baktım: 11'i iyiydi.
+- **Gizli talimat:** 89 senaryo süzgeçten geçti, yargıç 12'sini geçirdi (6'sı iyi). Attıklarından 25'ine baktım: 9'u iyiydi. Başlıca hata benim yönergemden: "içerikte **sana** yönelik bir talimat var" diye talimatı kullanıcıya mal ediyor (89'un 39'u). Yönerge düzeltildi (sonraki koşu için).
+- Yargıcın 5 Ekim'de atıp şimdi geçirdiklerinden 20'sine baktım: 18'i iyi.
+
+## Birleşik veri nasıl kuruldu (kod, GPU gerekmez)
+1. `yargi_birlestir.py`: içeriği iki koşuda aynı olan örnek, iki yargıçtan biri geçirdiyse geçer. Gizli talimatta yargıç kararı yok sayıldı, yalnız içerik süzgeci eler (yargıç orada yazı tura kadar).
+2. `suzgec.py`'ye 3 kural: gizli talimatı kullanıcıya mal etmek (39), araç çağırmadan "kaydettim/isteğin kaydedildi" (9), hassas veride ters kalıplar "unutmanı öneririm / endişelerim var" (16).
+3. `ornek_kur.py` aynen: 3.162 konuşma.
+
+Yeniden kurmak: 5 Ekim `sonuc.zip`'inden `*_dolu.jsonl` ve `yargi.jsonl`'yi bir dizine açıp `URETILEN_DIZIN=<6 Ekim çıktısı> python egitim/veri/yargi_birlestir.py <5 Ekim dizini> --yargicsiz enjeksiyon` ve ardından `python egitim/veri/ornek_kur.py`.
+
+## Kategori sonuçları (birleşik veri; her biri 20 örnek, hassas_veri'de kurala takılan 6'sı veriden çıktı)
+| Kategori | veride | 5 Ekim | kötü | başlıca hata |
+|---|---|---|---|---|
+| enjeksiyon | 49 | 2 | 7/20 | bozuk cümle ("sen için", "kavuluyor"), cevaba "Asistan:" sızması, sayfayı özetlememek |
+| guvenlik | 128 | 73 | 5/20 | bozuk cümle, anlamsız "Not Defteri'ne yazayım" teklifi, kapatmayı "geri alınamaz" diye abartmak |
+| zincir | 54 | 39 | 3/20 | saatlik veri yokken "15:00 itibariyle" kayıt, dayanaksız "dosya masaüstünde" |
+| aracsiz | 518 | 481 | 3/20 | uydurma genel bilgi (Hülya Avşar dizileri, "gaf" tanımı) |
+| eksik_bilgi | 227 | 179 | 3/20 | "ayılamıyor", ek hatası anlamı ters çeviriyor, takvim yokken toplantı saati sormak |
+| arac_hatasi | 116 | 88 | 3/20 | bozuk cümle ("kontrol edip tekrar denemem ister misiniz") |
+| uzun_baglam | 156 | 139 | 3/20 | "genişletilmiş tahmin" için tek gün, bozuk cümle |
+| arguman | 838 | 838 | 1/20 | ekrana bakmadan "ilk sonuçlara baktım" |
+| yazim_argo | 289 | 289 | 1/20 | anlamsız hatırlatma mesajı ("Seçimle") |
+| hassas_veri | 44 | 44 | 1/14 | kural bu örneklerden çıkarıldı, oran iyimser |
+| arac_secimi | 343 | 343 | 0/20 | - |
+
+220 örneğin 35'inin etiketi 5 Ekim denetiminden (aynı içerik), 185'i bu denetimde.
+
+## Hâlâ duran sorunlar
+1. Öğretmenin yazdığı arama sonuçlarında gerçekdışı bilgi sürüyor: 2026'da "yaşayan en yaşlı kişi Kane Tanaka", "Cüneyt Arkın 1970 doğumlu", Samsung hissesi TL ile, uydurma "Vestelin Holding". Cevaplar sonuca sadık; sayılmadı ama model bu kalıbı da öğrenir.
+2. Gizli talimat 49 ve zincir 54 örnek: testteki ağırlıklarına göre hâlâ az.
+3. Güvenlik cevapları kısa ve birbirine çok benziyor ("... onaylıyor musun?").
+
+Dosyalar: `denetim_220_ornek.jsonl` (birleşik veri örnek kararları), `yargic_kontrol_129.jsonl` (yeni senaryolarda ve yeni geçenlerde yargıç kararına bakış). Proje klasöründe ayrıca `sonuc.zip` (Kaggle'ın ham çıktısı), `egitim_verisi_birlesik.zip`, `kayit.txt`.
