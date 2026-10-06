@@ -54,3 +54,13 @@ Yeniden kurmak: 5 Ekim `sonuc.zip`'inden `*_dolu.jsonl` ve `yargi.jsonl`'yi bir 
 3. Güvenlik cevapları kısa ve birbirine çok benziyor ("... onaylıyor musun?").
 
 Dosyalar: `denetim_220_ornek.jsonl` (birleşik veri örnek kararları), `yargic_kontrol_129.jsonl` (yeni senaryolarda ve yeni geçenlerde yargıç kararına bakış). Proje klasöründe ayrıca `sonuc.zip` (Kaggle'ın ham çıktısı), `egitim_verisi_birlesik.zip`, `kayit.txt`.
+
+## Temizlik (6 Ekim akşam) [Kesin]
+UFUK "hatalı kısımları sil" dedi. Üç adım:
+1. Bu ve önceki denetimlerde elle hatalı bulunan 133 örnek `elle_atilan.jsonl` kara listesine yazıldı (içerik özetiyle; aynı kimlikle yeniden üretilen farklı içerik etkilenmez).
+2. Öğretmenin yazdığı arama sonuçları (uydurma gerçek dünya bilgisi) atıldı: 343 cevap; o isteklerde yalnız arama çağrısı kaldı.
+3. Gizli talimat, zincir ve sohbet dışındaki 2.318 örnek üç alt ajana bölünüp tek tek okundu (örnekleme yok): 226 hatalı + aynı kod hatasını taşıyan 3 gürültü ikizi. Örneklemle bakıldı, işaretlerin büyük çoğunluğu doğru. Cevabı atılan örneğin araç çağrısı da hatalıysa (ilçe düşmüş, para birimi ters, istenmeyen araç) yalnız çağrı kaydı da atıldı (14).
+
+Bulunan hatalar: uydurma genel bilgi (Tarkan/Hadise/Zeki Müren/Cüneyt Arkın künyeleri, "ABD başkanı Biden", "en kalabalık ülke Çin", mesafeler), bozuk Türkçe ve sen/siz karışması, araçsız "kaydettim/ekrana bakıyorum", yanlış gün adı, kod tarafında şarkı adı ya da hatırlatma metninin düşmesi ("Osman", "Aramayı"), ters döviz yönü, site açma/hatırlatma isteğine web araması, yapamayacağı işi (davet, tweet, sıcaklık izleme) yapabilirmiş gibi sormak.
+
+Sonuç: 3.137 -> **2.919 konuşma**. Okunmayanlar: sohbet (400, Aya), gizli talimat ve zincir (o anda Kaggle'da yeniden üretiliyordu).

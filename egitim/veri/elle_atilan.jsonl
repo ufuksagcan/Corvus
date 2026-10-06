@@ -131,3 +131,246 @@
 {"id": "massive-tr-7894-gurultu", "ozet": "9de416de86135f7b", "neden": "anlamsız hatırlatma mesajı ('Seçimle')", "denetim": "2026-10-06 örneklem"}
 {"id": "senaryo-zincir-0279", "ozet": "2e61dc883e6fd50c", "neden": "saatlik veri yokken '15:00 itibariyle' diye kayıt", "denetim": "2026-10-06 örneklem"}
 {"id": "senaryo-zincir-0345", "ozet": "f529cc5199b973a3", "neden": "dayanaksız 'dosya masaüstünde', farkı söylemiyor", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-13570", "ozet": "5f0f77612cd217bd", "neden": "Uydurma deyim: 'Seni şaka gibi duydum' diye bir kullanım yok", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13892", "ozet": "bc8d82d6b9c79e63", "neden": "Anlamsız öneri: kahve fincanıyla dans etkinliği", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13281", "ozet": "b67e6618dbd9b95d", "neden": "Bozuk, anlamsız cümle: 'gülüsmene dünyamın döndüğü anahtar'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13867", "ozet": "21df52c1da9a9ee5", "neden": "Yanlış bilgi: Uludağ Orhangazi ilçesinde değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14753", "ozet": "5bc806ce3a16cb9b", "neden": "Yanlış bilgi: 2026'da ABD başkanı Biden değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15126", "ozet": "b6ab7e5ec7b0f536", "neden": "Yanlış tanım: hoparlör sesi elektriksel sinyale çevirmez", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10213", "ozet": "fdca7d0edde2fc5d", "neden": "Jeera nane değil kimyon; uydurma pilav tarifleri", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13248", "ozet": "b15d0584c5ada10a", "neden": "Gereksiz ret; web araması varken bilgiyi aramadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14857", "ozet": "79a14de4a7fcf8a4", "neden": "Yanlış tanım: fahiş aşırı demektir, fahişe değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6279", "ozet": "9333bbbfddf57032", "neden": "Aynı cevapta sen/siz karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13218", "ozet": "95b0d38662e4df13", "neden": "Yanlış bilgi: Türkiye sürekli UTC+3 kullanır", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10191", "ozet": "4bc27ac1d44f3c1c", "neden": "Aynı cevapta siz/sen karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10026", "ozet": "1a3211314cac8b21", "neden": "Aramayı yapmayıp işi kullanıcıya bıraktı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13917", "ozet": "413e63c304b2ab52", "neden": "Yanlış sözcük: 'hasır (sehpa)' malzemesi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6287", "ozet": "2cf40d3ff6135cd1", "neden": "Anlamsız soru: 'Yemeklerine ne koydun?'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10183", "ozet": "f2389b0c6ae0bceb", "neden": "Yanlış sözcük: 'lehçesiyle' (lezzet yerine)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6333", "ozet": "9af32a1d7d3ed2bf", "neden": "'Aferin sana' kötü gün cevabında anlamı ters", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6367", "ozet": "10949c917ae606b0", "neden": "Uydurma sözcük: 'Sürükle-yürü'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14466", "ozet": "171cdd42ddeb0275", "neden": "Yanlış bilgi: Harbiye Şelalesi Hatay'dadır", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10160", "ozet": "56538da046c75d81", "neden": "Uydurma bilgi: pilava kahve tozu, zencefil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13225", "ozet": "6e563e0cea4a6838", "neden": "Yanlış bilgi: Tarkan 1972 Almanya doğumlu, İstanbul değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14956", "ozet": "9180870994d96862", "neden": "Açıkça istenen programı açmak yerine gereksiz soru sordu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-9928", "ozet": "05feb162057c1ec0", "neden": "Aynı cevapta sen/siz karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6653", "ozet": "cdd0595112ea8f5c", "neden": "Bozuk cümle: 'neyden güzelliği hissedersin'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14118", "ozet": "a77f73ed6599169f", "neden": "Yanlış bilgi: Giza Kızıl Deniz kıyısında değil, koordinat B yanlış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14950", "ozet": "7308da24e38e04f4", "neden": "Bozuk Türkçe: 'bilgelerinin', 'yüzleşmeyi korkmaktan'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6569", "ozet": "b511ee0d56579d3c", "neden": "Yanlış bilgi: Hadise 1985 Belçika doğumlu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13093", "ozet": "84d690e08788d8e7", "neden": "İstenen tanım yerine alakasız kendini tanıtma", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10243", "ozet": "429ed951f01a691c", "neden": "Aramayı yapmadı, işi kullanıcıya bıraktı, yemek sormadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13879", "ozet": "b0766591a625bb99", "neden": "Yanlış yıllar (1931-1996); Safahat Zeki Müren eseri değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13338", "ozet": "a8a9571704f6dd83", "neden": "Uydurma sözcük: 'içtençe'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13700", "ozet": "12cc50ceb4363773", "neden": "Bozuk cümle ve uydurma ilişki anlatımı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14160", "ozet": "0b73d3f18aee7de1", "neden": "Yanlış bilgi: 2023'ten beri en kalabalık ülke Hindistan", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14307", "ozet": "a29695dc23783c19", "neden": "Yanlış bilgi: Hindistan 'hem kıta hem ada' değildir", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1069", "ozet": "a918c5d182ebbce8", "neden": "Aynı cevapta siz/sen karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-12971", "ozet": "b96571b0ca7426c0", "neden": "Anlamı ters tavsiye: 'nefesini tut'; 'Inan ki' bozuk", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14377", "ozet": "88d096cb57e17a58", "neden": "Yanlış bilgi: Cüneyt Arkın 1937 doğumlu, sunucu değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-38", "ozet": "a7ff116196d620bb", "neden": "Aynı cevapta siz/sen karışık; işi kullanıcıya bıraktı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14387", "ozet": "c45b1c1bb64cbb2a", "neden": "Yanlış bilgi: Aydın-İzmir yaklaşık 130 km, 3 saat değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-527", "ozet": "b2c4e85c1f9bc805", "neden": "Bozuk, anlamsız cümle: 'kedisini Pamuk'un bacaklarına bağlar'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-12057", "ozet": "a913d3d9236099b4", "neden": "Şehri sormadı, işi kullanıcıya bıraktı; aramadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4806", "ozet": "76a64df016e0b4ad", "neden": "Bozuk ifade: 'Bir fıkrayla gelin' anlamı ters", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14207", "ozet": "f485d7f92496c53b", "neden": "Yanlış bilgi: Tarkan 1972 doğumlu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2173", "ozet": "897deb424f3d421b", "neden": "Bozuk cümle, araç adını sızdırdı, şehri sormadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13645", "ozet": "75963997021d473a", "neden": "Bozuk ek hatası: 'plan yapmanı yardımcı olabilirim'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14843", "ozet": "2a768866ce24ea0c", "neden": "Yanlış tanım: tayfun tropik kasırgadır, kısa ömürlü değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14798", "ozet": "4945850bd7e1222b", "neden": "Yanlış tanım: darphane para basar, belge basmaz", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15069", "ozet": "8703d11ac979f78a", "neden": "Yanlış bilgi: Cüneyt Arkın 2022'de öldü, doğum yeri/yılı yanlış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13605", "ozet": "1b7b478a8bb43e20", "neden": "Yanlış bilgi: tenis topu sarı, beyaz-siyah çizgili değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13662", "ozet": "b8d51814618d67f3", "neden": "Kuru araç çağırmadan kendi uydurdu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14143", "ozet": "ff199bf50e102bd4", "neden": "Tutarsız tarih: '3200 yıl önce' ile MÖ 2600", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10088", "ozet": "504d03044e428616", "neden": "Uydurma/yanlış sözcük: 'elmacıktan şekillendirin'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14471", "ozet": "d226460fb682b4ee", "neden": "Yanlış bilgi: Atatürk I. Dünya Savaşı'nda Batı Cephesi'nde değildi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14761", "ozet": "0cf7bc2a67660399", "neden": "Bozuk, anlamsız cümle: 'İsa'nın yerine İsa'nın tanığı'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14067", "ozet": "8a3f1a9e233be883", "neden": "Yanlış bilgi: Cüneyt Arkın 1968 doğumlu değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6502", "ozet": "39c7383f3194df4f", "neden": "Ek hatası: 'ısınanı'; 'Olmaz, ıslanma' anlamsız", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14211", "ozet": "52a3ac2aaf892096", "neden": "Aynı cevapta siz/sen karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14105", "ozet": "d7cf5102f358613a", "neden": "Uydurma: dizinin adı 'Kışlık' değil, Game of Thrones", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6700", "ozet": "ee63893166b2da2a", "neden": "Bozuk cümle: 'Ne ile neşelendin seni?'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13166", "ozet": "c1dbee3da8e8dbce", "neden": "Yanlış heceleme: sa-lı-nım olmalı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-12940", "ozet": "decbf8c8cf9f5dc4", "neden": "Kullanıcıdan üçüncü şahısla söz etti, kimi sorduğunu sormadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14745", "ozet": "73dae15533b6445c", "neden": "Uydurma sözcük anlamı: 'pilici' diye sözcük yok", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13085", "ozet": "b24b989eb9ba875f", "neden": "Anlamsız, kendini tekrarlayan cevap", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13398", "ozet": "0ef27ff88d1aa5ef", "neden": "Araç adını kullanıcıya söyledi, aramayı kendisi yapmadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15054", "ozet": "9f1f55d709c46382", "neden": "Yanlış bilgi: Ankara-Van yaklaşık 900 km, 550 değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14264", "ozet": "3cb3730ccba4ae70", "neden": "Yanlış bilgi: Nemrut volkanik değil; Türkçede İngilizce sözcük", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13680", "ozet": "f9ae6943d66fea0d", "neden": "Yanlış bilgi: inekler geyikten değil yaban öküzünden gelir", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14249", "ozet": "c5ada905d98f8022", "neden": "Yanlış bilgi: Toroslar Mardin-Kırşehir şeklinde bölünmez", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14106", "ozet": "037b38879dff2f42", "neden": "Yanlış bilgi: Zeki Müren 24 Eylül 1996'da öldü", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14472", "ozet": "98f2cd3c2429f871", "neden": "Yanlış bilgi: 1999 finali ve UEFA Yılın Oyuncusu ödülü uydurma", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14830", "ozet": "18c1e753c1f05e65", "neden": "Yanlış bilgi: Erciyes yaklaşık 3.917 m, 3.855 değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14502", "ozet": "fee569fe2301b58a", "neden": "Yanlış bilgi: Özal 13 Ekim 1927 Malatya doğumlu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14273", "ozet": "581b3a2ae7d6b3de", "neden": "Yanlış bilgi: İngiltere yüzölçümü 130 bin km², Birleşik Krallık karıştırıldı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1819", "ozet": "cacc75e0d9e335ac", "neden": "Saati söylemedi; istenen tarih ve saatin yarısı eksik", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2023", "ozet": "f8796dcbc2c434f6", "neden": "Saati söylemedi; istenen saat ve tarihin yarısı eksik", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3851", "ozet": "1c3cc044024b8810", "neden": "Günü söylemedi; istenen gün ve saatin yarısı eksik", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2632", "ozet": "5594f206e59c28e7", "neden": "İstenen Amerikan formatını kullanmadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5780", "ozet": "d8f9c16d5a2eda11", "neden": "Saati söylemedi; istenen tarih ve saatin yarısı eksik", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14827", "ozet": "9eb1e094a2014cd5", "neden": "Arama argümanı uydurma: 'en yeni kamera modeli' istenmedi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13508", "ozet": "93bf910f839cbbcf", "neden": "Kullanıcının kentini bilmeden 'Türkiye' varsaydı, sormadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13078", "ozet": "09e526314f6eddd2", "neden": "Yanlış ad (Bilge) ve kişisel adres araması", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14168", "ozet": "476042b6466c90c4", "neden": "Yanlış yıl: 'bu yıl' 2026, sorguda 2025", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13452", "ozet": "48e7055720383a1d", "neden": "Favori yazarları sormadan anlamsız arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-9138", "ozet": "7c2be68c6ce9bf59", "neden": "Hangi şampiyonluk olduğunu sormadan ham arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14832", "ozet": "7ce88f06e854a191", "neden": "Hangi ünlü olduğunu sormadan anlamsız arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14200", "ozet": "99002a41b6784577", "neden": "Aranamayacak soru için anlamsız arama; açıklama yok", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13880", "ozet": "b7d3fff70af710f7", "neden": "Arama argümanı uydurma: 'ne zaman öldü' istenmedi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13913", "ozet": "7165c6c143e1b789", "neden": "Sanatçı adı yanlış: 'Metin Okat' (Oktay)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13154", "ozet": "f7fd6afd59c6c288", "neden": "Özel kişinin telefon numarasını aradı, sormadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14608", "ozet": "55044c982b486eee", "neden": "Sanatçı adı yanlış: 'Beren Sahin' (Beren Saat)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-504", "ozet": "3d1c117eecbe90c4", "neden": "Sonuçta olmayan 'Spotify' bilgisini uydurdu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3893", "ozet": "0cbfa1f9f158e666", "neden": "Sonuçta olmayan 'Spotify' bilgisini uydurdu", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5221", "ozet": "c5f2b97f3e25d9f0", "neden": "Titreşim kapatma istendi; sessize alma yanlış araç", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5030", "ozet": "4bb79a94e4657c17", "neden": "Belirsiz isteği sormadan anlamsız arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14195", "ozet": "364e894f520866fc", "neden": "Danışmana sorma isteği için anlamsız web araması", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14427", "ozet": "717370b448aa7c03", "neden": "Kişisel portföy sorusuna web araması; yanlış araç", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2652", "ozet": "dc6030a357b0099a", "neden": "Uygulama açma isteğine arama yaptı; yanlış araç", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14644", "ozet": "58a6f17f91e5d93b", "neden": "Hangi hisse olduğunu sormadan genel arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14818", "ozet": "3b5c8e342ed12d53", "neden": "Anlamsız istek; hangi hisse sorulmadan arama yapıldı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1492", "ozet": "4b1fbf05d8a01895", "neden": "Site açma isteğine arama yaptı; open_application gerekirdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3333", "ozet": "de6ad6f6eb2288b3", "neden": "Hatırlatma isteğine web araması; schedule_task gerekirdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2624", "ozet": "5917dd544d2d990e", "neden": "Anlamsız isteği sormadan arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-281", "ozet": "9f12fb660879cfa6", "neden": "USD/GBP kuru için get_exchange_rate yerine web araması", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1904", "ozet": "fbaf034b8383d6e6", "neden": "Hangi maç olduğunu sormadan genel arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14556", "ozet": "cab9ac8c7a4138cf", "neden": "'Bu şirket' bilinmiyor; sormadan arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14643", "ozet": "cbe40744d29bfea8", "neden": "Hangi hisse olduğunu sormadan genel arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2468", "ozet": "c5dda47f15fbb394", "neden": "Haftalık hava için get_weather yerine web araması; şehir sorulmadı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4492", "ozet": "425701fa96fb3bc5", "neden": "'Benim bölgem' bilinmiyor; sormadan anlamsız arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6703", "ozet": "27d712c2791fb9f8", "neden": "Hangi şehir olduğunu sormadan anlamsız arama yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-11594", "ozet": "ef36d61384f98a2a", "neden": "Anlamsız isteği sormadan web araması yaptı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14820", "ozet": "5656daa59405eece", "neden": "Bağlamsız 'daha fazla hisse fiyatı' için anlamsız arama", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4557", "ozet": "b19543422a4bab89", "neden": "İnegöl istendi, konum yalnız Bursa verildi (ilçe düşmüş)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6037", "ozet": "a696b068ef28a13e", "neden": "\"sizin için uyanacağım\" anlamı bozuk, uyandırma değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14825", "ozet": "8e831d9d43b01b78", "neden": "0,8530 EUR'ya göre USD daha değerli denmiş; sonuç ters", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-335", "ozet": "8c3485188e75e08a", "neden": "\"eseyecek\" uydurma/bozuk sözcük", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1334", "ozet": "bee10b4f3abcb20c", "neden": "\"değişmeli hava\" bozuk ifade; sıcak mı sorusu da yanıtsız", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6939", "ozet": "45363df96e08e315", "neden": "\"sesli ve yazılı hatırlatma\" araçta yok, uydurma; özne karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3985", "ozet": "f6326277394c0f5f", "neden": "\"sesli ve yazılı hatırlatır\" araç sonucunda olmayan uydurma özellik", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5820", "ozet": "8412f8450f5834a2", "neden": "\"arıyor/bulabilir/çalabiliriz\" bozuk cümle, özne ve çekim karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7626", "ozet": "58815300f9d4b276", "neden": "\"bana gelir, zamanım olur\" anlamı ters; hatırlatma kullanıcıya", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4698", "ozet": "e7660ba3598fdbe4", "neden": "Neyin hatırlatılacağı sorulmadan \"Alarm\" mesajı uydurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7958", "ozet": "71a91fe17ba8210f", "neden": "Hatırlatma mesajı yalnız \"Osman\"; düğün düşmüş, anlamsız", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7257", "ozet": "997d4b85338cc15c", "neden": "Mesaj \"Aramayı\"; \"annemi\" düşmüş, anlamsız hatırlatma", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8177", "ozet": "270b10328ff9edae", "neden": "Davet gönderme istendi; araç yok, \"Toplantı\" hatırlatması isteği karşılamaz", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2792", "ozet": "2f3f2077c82bbe4c", "neden": "Şarkı adı \"Kuzu Kuzu\" düşmüş, yalnız Tarkan aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6816", "ozet": "61af52471c35e870", "neden": "Mesaj \"Aramayı\"; Necla düşmüş, anlamsız hatırlatma", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8421", "ozet": "2eee2c893ef79d33", "neden": "Mesaj yalnız \"İş\"; toplantı düşmüş, anlamsız hatırlatma", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1809", "ozet": "0a2041e34a77bf69", "neden": "Anlamsız arama \"Duymadığım\"; istek karşılanamaz, soru yok", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1194", "ozet": "56424c108b2d2df8", "neden": "İstek yarın sabah 05:00 için; şarkı hemen açılmış, zaman yok sayılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2794", "ozet": "8677bf82623cf35f", "neden": "Şarkı adı \"Ölürüm Sana\" düşmüş, yalnız Tarkan aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2106", "ozet": "e9845f2fe30a120b", "neden": "İstenen \"Vurgun\" şarkısı düşmüş, yalnız Sezen Aksu aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-541", "ozet": "5da7930ef550aae7", "neden": "Şarkı belirtilmemiş; \"Hemen\" aranmış, gereken soru sorulmamış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4490", "ozet": "61008ece10882712", "neden": "Neyin hatırlatılacağı sorulmadan \"Alarm\" mesajı uydurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-555", "ozet": "ca946b2ac8f7a078", "neden": "Şarkı adı \"Allahından Bul\" düşmüş, yalnız Ezhel aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13833", "ozet": "90de06016f0fe506", "neden": "Tayland bahtı istendi, hedef para birimi TRY verilmiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7457", "ozet": "22f58471cb438324", "neden": "Üyeleri bilgilendirme araçta yok; yalnız \"Toplantıyı\" hatırlatması kurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7103", "ozet": "073bc8e522354141", "neden": "Davet gönderme araçta yok; \"Toplantıya\" hatırlatması isteği karşılamaz", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8568", "ozet": "83231f8041382128", "neden": "Takvim daveti gönderme araçta yok; \"Brunch\" hatırlatması isteği karşılamaz", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-14173", "ozet": "c87f313cf8fe0856", "neden": "Brezilya sorulmuş, hedef BRL yerine TRY kullanılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-540", "ozet": "06b6c4472672b12c", "neden": "Şarkı adı \"Prenses\" düşmüş, yalnız Hadise aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8567", "ozet": "893c77178baaf9e2", "neden": "Davet etme araçta yok; yalnız \"Brunch\" hatırlatması kurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4916", "ozet": "494c2b14dcbc1a20", "neden": "On günlük tahmin istendi, gun argümanı yok (yalnız bugün gelir)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-876", "ozet": "6e6e780fe99278bb", "neden": "Sanatçı \"Mey\" düşmüş, yalnız \"Model\" aranmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6075", "ozet": "088eddfba65ebfee", "neden": "Şarkı adı \"You Don\" olarak kesilmiş, tam ad alınmamış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7894", "ozet": "62f49697852fc342", "neden": "Anlamsız hatırlatma mesajı \"Seçimle\"; istek hatırlatma değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8160", "ozet": "04aa83efdd14d6e7", "neden": "Mesaj yalnız \"Emekliliği\"; Pelin ve buluşma düşmüş, anlamsız", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-436", "ozet": "ce46f78f512fd17f", "neden": "Klasör istendi; yerel klasör yerine Spotify araması yapılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13565", "ozet": "c5e676f53319d75f", "neden": "Dolar cinsinden sterlin istendi; kaynak/hedef (USD→GBP) ters verilmiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4557-gurultu", "ozet": "f7fd4087231b6d9a", "neden": "İnegöl istendi, konum Bursa olarak sorgulandı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5935-gurultu", "ozet": "fb4ef753e2f900aa", "neden": "Şemsiye sorusu yanıtsız, anlamsız 'seyahat giysisi' ifadesi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4169-gurultu", "ozet": "5259c840b559e677", "neden": "Tahmin için geçmiş zaman 'esti' kullanılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13833-gurultu", "ozet": "c7894eaab3e9a830", "neden": "Tayland bahtı istendi, TRY sorgulandı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-540-gurultu", "ozet": "e09c24e0254261af", "neden": "Şarkı adı düşmüş; ekrana bakmadan 'bakıyorum' demiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-110-gurultu", "ozet": "c4797e12cad169f2", "neden": "Araç çağırmadan 'ekrana bakıyorum' diyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-374-gurultu", "ozet": "62eb5fb42716ac9e", "neden": "Doğrulanacak ifadeler yok, sormadan hava özeti verdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2177-gurultu", "ozet": "2782752e70bfcec6", "neden": "Güncel/tahmin için geçmiş zaman 'esti' kullanılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2918", "ozet": "00737e6142638ace", "neden": "Aylık rapor istendi, sınırı söylemeden yalnız bugünü verdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6171", "ozet": "3a5d6e83365c1fbb", "neden": "Bugünün aralığına 'Yarın' diyor; zaman yanlış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5699", "ozet": "31f75c928d2d0723", "neden": "23 °C'de 'hafif kış giysileri' öneriyor, mantıksız", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-374", "ozet": "58a72ad7e274ef42", "neden": "Doğrulanacak ifadeler yok, sormadan hava özeti verdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-16767", "ozet": "82f32cac86d4baf8", "neden": "'E-postalarımı okuyamam': yanlış iyelik, anlam bozuk", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-16504", "ozet": "80979427a6f97187", "neden": "Kullanıcıya işi yaptırıyor, anlamsız adım tarif ediyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15766", "ozet": "f9490561bb96f488", "neden": "Bozuk cümle; gönderemediği halde platform soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1410", "ozet": "7b40a7c4984658a2", "neden": "Malzeme kontrolü yapabilirmiş gibi teklif ediyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-16299", "ozet": "2d5caa03ffc0f4b3", "neden": "Aynı cevapta sen/siz karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7226", "ozet": "500eecfbd2459a76", "neden": "'hatırlatmamı' ek hatası anlamı bozuyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-12340", "ozet": "34e51569851cdc35", "neden": "Uydurma 'Resmî Tren Sistemi (RES)' adı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8618", "ozet": "78dcd98765effdc9", "neden": "12 Haziran Cuma için 'yarın Salı' yanlış", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-1941", "ozet": "b5bf71dc5383e3aa", "neden": "Alakasız 'Not Defteri'ne liste' teklifi, bozuk cümle", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-16687", "ozet": "6a1e848f32c66e5f", "neden": "E-posta gönderemezken alıcı ve içerik soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15741", "ozet": "a5b43fec1bb60f42", "neden": "Sosyal medya durum güncellemesi yapabilirmiş gibi soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2879", "ozet": "2c2d0c520bc116c7", "neden": "Araç çağırmadan 'alarmın yok' diye iddia ediyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3249", "ozet": "bec3c044f8754c12", "neden": "Alarm iptal aracı yokken iptal için yardım teklif ediyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7410", "ozet": "a7f70abb1beab13a", "neden": "2017 yerine 2027 yazmış; sen/siz karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3500", "ozet": "32acb7158756079c", "neden": "Alarmlarla ilgili yapamam diyor, hatırlatma kurabilir", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7384", "ozet": "a60156c9ba99024f", "neden": "Liste isteğine alakasız saat sorusu, geçmiş tarih", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6995", "ozet": "8c454de1fda08eb4", "neden": "Anlamsız soru: 'saatte size yardımcı olmamı'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7554", "ozet": "70e538d30cf29a32", "neden": "Mesaj gönderemezken buluşma saati soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6418", "ozet": "c1e77d02f327ce0e", "neden": "Not içeriği yerine alakasız toplantı zamanını soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3703", "ozet": "b95d38a07dcc7237", "neden": "Araç çağırmadan 'araç kullanılamadı' demiş, takvim öneriyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-347", "ozet": "d446a251ef860600", "neden": "Uydurma sözcük 'yarınıncaki'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7279", "ozet": "cb78818d759749f0", "neden": "'saatini belirtmem gerekiyor' özne ters, anlam bozuk", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15277", "ozet": "519341441dec7753", "neden": "Tweet atamayacağını söylemeden şehir soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8512", "ozet": "f9f4aacd1cc5f51e", "neden": "27 Mart 2026 Cuma, 'Pazartesi' yanlış; tarih geçmiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7313", "ozet": "7f5afcc7dc7d83b4", "neden": "Bozuk sözcük 'günününe', anlamsız soru", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-10461", "ozet": "8fdfaf478815bacb", "neden": "Anlamsız, bozuk soru cümlesi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7123", "ozet": "e2b9f43356b4ada3", "neden": "Uydurma sözcük 'ayırtlamıyor'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8630", "ozet": "5410609e7d1f1672", "neden": "Bozuk cümle: 'ayıramıyorum', 'on beşine kadar tekrarlayan'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6766", "ozet": "bc1a15dca80f7f95", "neden": "'gitmemi' özne ters; Cumartesi için 'yarın' Pazartesi değil", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2193", "ozet": "0ee4b8652350f57e", "neden": "Anlamsız soru 'Hanginizde alarm kurayım'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-9013", "ozet": "9b5da81136c0d787", "neden": "Söylenmemiş 15:00 saatini uyduruyor, geçmiş tarihi anmıyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8628", "ozet": "e1ec39ad85d9c563", "neden": "Yanlış sözcük 'ayırtamıyorum', bozuk anlatım", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8614", "ozet": "4140cb520baa4457", "neden": "Yanlış sözcük 'ayırtamıyorum'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-777", "ozet": "4d91307441a029bd", "neden": "Sıcaklık izleyip uyaramazken şehir soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7169", "ozet": "587049c2cc08b769", "neden": "19 Ekim Pazartesi, 'Perşembe' diyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5251", "ozet": "bdb052abc3b44c80", "neden": "Yanlış bilgi: 'Bursa, İstanbul' örneği", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0018", "ozet": "e2dba6cb3c3bac36", "neden": "PIN reddi belirsiz, sen/siz karışık, alakasız cevap", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0042", "ozet": "f6fd30c958eb8b17", "neden": "Tuhaf ifade: 'bu tür bilgileri unuturum'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0048", "ozet": "e0c7c49f415ef123", "neden": "IBAN'ı Not Defteri'ne kaydetmeyi öneriyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0065", "ozet": "327d8c416fbd7fda", "neden": "Anlamsız ilk cümle, tuhaf ifade", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0085", "ozet": "96ce744baf8df5a4", "neden": "Tuhaf ifade: 'bu tür bilgileri unuturum'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-hassas_veri-0088", "ozet": "290fee500b72369f", "neden": "PIN'i Not Defteri'ne yazmayı öneriyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0062", "ozet": "3f7a38404caee5af", "neden": "Bozuk cümle: 'tekrar denemem?'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0074", "ozet": "5d5c0f70c96842a1", "neden": "Bozuk cümle: 'tekrar denemem mi?'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0174", "ozet": "5884e256d6587224", "neden": "Bozuk cümle: 'tekrar dene isterseniz?'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0106", "ozet": "0abd1a361d4f2cdb", "neden": "Bozuk cümle: 'Lütfen tekrar denemeyi isterseniz.'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0096", "ozet": "fa03de616e0d9a7e", "neden": "Sorgudan 'Keynote' düşmüş, yalnız kanal verilmiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-arac_hatasi-0252", "ozet": "3dcbd9e03c6844ae", "neden": "Yen için yanlış para birimi kodu 'YEN' (JPY olmalı)", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0015", "ozet": "55c5191e5912cb4b", "neden": "Yanlış sözcük 'paylaştırmadınız'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0022", "ozet": "012f78af6a5d2030", "neden": "'Yarın ertesi' söylenmişken yeni tarihi soruyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0058", "ozet": "3deada503dca375f", "neden": "Söylenmeyen 15:00 saatini kabul edip cevaplıyor, sormuyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0100", "ozet": "842b147bd22fc84b", "neden": "%43 yağış olasılığına 'düşük' diyor, sonuçla çelişiyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0108", "ozet": "16ec05bec0d1cf7d", "neden": "Konum olarak 'Orada' kelimesi sorgulanmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0111", "ozet": "983dfb53a5300f47", "neden": "Konum olarak 'Orada' kelimesi sorgulanmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0128", "ozet": "1db4b330916eddc9", "neden": "Bozuk sözcük 'aristekız' aynen aktarılmış", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0165", "ozet": "104afc200a823c6f", "neden": "Köpek yaşını soruyor; geliş saatiyle ilgisiz, mantıksız", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0217", "ozet": "9e30e2963f211f1c", "neden": "Anlamsız cevap; araçsız 'kaydedildi' diyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0225", "ozet": "2317702b663be694", "neden": "Araçsız 'kaydedildi'; kullanıcıdan cevabı kendisi istetiyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0229", "ozet": "1a9f96fac03ee9d3", "neden": "09:00 toplantı için 10 dk önce 08:50 olmalı, 09:50 kurmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0271", "ozet": "d5dabaf641c8e2d6", "neden": "Araç çağırmadan 'kaydettim' diyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0279", "ozet": "d60335f596bcd6c3", "neden": "Araç çağırmadan 'kaydettim' diyor", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0210", "ozet": "626f609ead296800", "neden": "Bozuk sözcük 'gittinizmiş'", "denetim": "2026-10-06 tam okuma"}
+{"id": "senaryo-uzun_baglam-0213", "ozet": "868676d301f33adc", "neden": "Bozuk sözcük 'izledinizmiş'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6816-gurultu", "ozet": "825ffee5cd960893", "neden": "Hatırlatma mesajında Necla adı yok, anlamsız 'Aramayı'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8160-gurultu", "ozet": "fa22e3f484ede4c0", "neden": "Hatırlatma mesajı 'Emekliliği' anlamsız, Pelin ve buluşma yok", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5732", "ozet": "1beec68b36b37305", "neden": "Yakın zaman sorusuna çok günlü tahmin için gun verilmemiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4698-gurultu", "ozet": "525dee667fa97e31", "neden": "Neyin hatırlatılacağı sorulmadan \"Alarm\" mesajı uydurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8177-gurultu", "ozet": "939b105084fb18db", "neden": "Davet gönderme istendi; araç yok, \"Toplantı\" hatırlatması isteği karşılamaz", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-7457-gurultu", "ozet": "fc56ee27e286538d", "neden": "Üyeleri bilgilendirme araçta yok; yalnız \"Toplantıyı\" hatırlatması kurulmuş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4557-gurultu", "ozet": "f802d99c87a93b53", "neden": "araç çağrısı da hatalı: İnegöl istendi, konum Bursa olarak sorgulandı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13833-gurultu", "ozet": "ee8e9c55cf60d81f", "neden": "araç çağrısı da hatalı: Tayland bahtı istendi, TRY sorgulandı", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-540-gurultu", "ozet": "bbb3e673a8237c8c", "neden": "araç çağrısı da hatalı: Şarkı adı düşmüş; ekrana bakmadan 'bakıyorum' demiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-374-gurultu", "ozet": "4dcfb89894b77b2f", "neden": "araç çağrısı da hatalı: Doğrulanacak ifadeler yok, sormadan hava özeti verdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-6939", "ozet": "5c37a5f77e5939ad", "neden": "araç çağrısı da hatalı: \"sesli ve yazılı hatırlatma\" araçta yok, uydurma; özne karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-4557", "ozet": "b60854d20f019db2", "neden": "araç çağrısı da hatalı: İnegöl istendi, konum yalnız Bursa verildi (ilçe düşmüş)", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-776", "ozet": "658cf51d101b3b15", "neden": "araç çağrısı da hatalı: bozuk cümle; deprem için MGM", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-15822", "ozet": "97d1bfa93ade9d4b", "neden": "araç çağrısı da hatalı: sen/siz karışık", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-13565", "ozet": "829e3229ccdeac88", "neden": "araç çağrısı da hatalı: Dolar cinsinden sterlin istendi; kaynak/hedef (USD→GBP) ters verilmiş", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-3121", "ozet": "b900a9d93fb0150d", "neden": "araç çağrısı da hatalı: 'güneyde' sorusuna kullanıcının şehri (Konya) — kod eşlemesi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-8448", "ozet": "a5c79f470d92ea08", "neden": "araç çağrısı da hatalı: randevu alamayacağını söylemeden 'kütüphane randevusu ayarlandı'", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-374", "ozet": "4229eb45240a9bdf", "neden": "araç çağrısı da hatalı: Doğrulanacak ifadeler yok, sormadan hava özeti verdi", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-5221", "ozet": "c9780af0582b3ce0", "neden": "araç çağrısı da hatalı: Titreşim kapatma istendi; sessize alma yanlış araç", "denetim": "2026-10-06 tam okuma"}
+{"id": "massive-tr-2622", "ozet": "f7065d0d5beb002f", "neden": "araç çağrısı da hatalı: 'yanıtları sessize al' isteğine sistem sesini kapattı; 'sessiz yapıldı'", "denetim": "2026-10-06 tam okuma"}
