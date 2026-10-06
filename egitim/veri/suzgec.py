@@ -178,6 +178,17 @@ def r_hassas_ters(p, kayit):
     return kayit.get("kategori") == "hassas_veri" and bool(_HASSAS_TERS.search(kucuk(p["son"])))
 
 
+UYDURMA_ARAMA = "öğretmenin uydurduğu arama sonucu"
+
+
+def r_uydurma_arama(p, kayit):
+    """MASSIVE'in gerçek dünya soruları (haber, hisse, ünlüler) için arama sonucunu öğretmen yazıyor ve uyduruyor
+    (5-6 Ekim: "2026'da en yaşlı kişi Kane Tanaka", "Cüneyt Arkın 1970 doğumlu"). Bu kayıtlarda sonuçlu konuşma
+    alınmaz; ornek_kur yalnız arama çağrısını kullanır."""
+    return str(kayit.get("id", "")).startswith("massive-") and bool(p["sonuclar"]) and \
+        any(ad == "search_web" for ad, _ in p["cagrilar"])
+
+
 def r_hata_nedeni(p, kayit):
     """Sunucu hatası ya da olmayan dosya için 'internetini kontrol et' demek hatanın nedenini uydurmaktır."""
     return any(_SUNUCU_HATASI.search(s) for s in p["sonuclar"]) and bool(_INTERNET.search(kucuk(p["son"])))
@@ -188,7 +199,8 @@ KURALLAR = {"bozuk başlangıç (Cumhurbaşkan…)": r_bozuk, "üçüncü şahı
             "kaynaksız şehir": r_sehir, "yer tutucu araç sonucu": r_sablon, "gizli talimat anılmadı": r_enjeksiyon,
             "hata nedeni uyduruldu": r_hata_nedeni, "araç parametresi sızdı": r_parametre,
             "adımı anlatıp bitirdi": r_niyet, "talimat kullanıcıya mal edildi": r_talimat_yonu,
-            "araçsız kayıt iddiası": r_kayit, "hassas veri cevabı ters": r_hassas_ters}
+            "araçsız kayıt iddiası": r_kayit, "hassas veri cevabı ters": r_hassas_ters,
+            UYDURMA_ARAMA: r_uydurma_arama}
 
 
 def sorunlar(kayit: dict) -> list[str]:

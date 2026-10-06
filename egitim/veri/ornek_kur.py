@@ -19,6 +19,7 @@ yok.
 Çıktı uretilen/egitim_verisi.jsonl: Colab/Kaggle defterinin beklediği ad (git'e girmez).
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -31,12 +32,21 @@ KOK = VERI.parent.parent
 sys.path.insert(0, str(KOK))
 
 from prompts import build_messages  # noqa: E402
-from suzgec import sorunlar  # noqa: E402
+from suzgec import UYDURMA_ARAMA, sorunlar  # noqa: E402
 from tool_schemas import TOOLS, tools_list  # noqa: E402
 
 # Kaggle çalıştırıcısı ara kayıtları kalıcı /kaggle/working altında tutar (URETILEN_DIZIN).
 URETILEN = Path(os.environ.get("URETILEN_DIZIN") or VERI / "uretilen")
 CIKTI = URETILEN / "egitim_verisi.jsonl"
+# Elle denetimlerde hatalı bulunan konuşmalar (içerik özetiyle): aynı içerik bir daha eğitime girmez. Kimlikle değil
+# özetle tutulur, çünkü yeniden üretilen senaryolar aynı kimliği başka içerikle alır.
+ELLE_ATILAN = VERI / "elle_atilan.jsonl"
+
+
+def ozet(konusma: dict) -> str:
+    """Sistem mesajları dışındaki mesajların özeti: istem değişse de aynı konuşmayı tanır."""
+    mesajlar = [m for m in konusma["messages"] if m["role"] != "system"]
+    return hashlib.sha1(json.dumps(mesajlar, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def konusma_kur(kayit: dict) -> dict:
@@ -103,21 +113,37 @@ def main():
         if yargi_dosyasi.exists() else None
     if yargi is None:
         print("Uyarı: yargi.jsonl yok, öğretmenin örnekleri yalnızca süzgeçten geçiyor.")
+    atilan_ozet = {json.loads(s)["ozet"] for s in ELLE_ATILAN.read_text(encoding="utf-8").splitlines() if s.strip()} \
+        if ELLE_ATILAN.exists() else set()
+
+    def elle_atildi(k):
+        try:
+            return ozet(konusma_kur(k)) in atilan_ozet
+        except (ValueError, KeyError, TypeError):
+            return False  # bozuk kayıt aşağıda şema denetiminde atılır
+
     suzulen = Counter()
     temiz = []
+    karar_idler = {k["id"] for k in karar}
     for k in dolu:
         s = sorunlar(k)
+        if s == [UYDURMA_ARAMA] and k["id"] not in karar_idler:
+            # Koddan karar kaydı yoksa sonuç ve cevap atılır, öğretmenin arama çağrısı kalır.
+            cagri = k["hedef"]["mesajlar"][0]["tool_calls"][0]["function"]
+            karar.append({**k, "hedef": {"tur": "arac", "cagri": [cagri["name"], cagri["arguments"]]}})
         if s:
             suzulen[f"süzgeç: {s[0]}"] += 1
         elif yargi is not None and not yargi.get(k["id"], False):
             suzulen["yargıç: kalır" if k["id"] in yargi else "yargıç: değerlendirilmemiş"] += 1
+        elif elle_atildi(k):
+            suzulen["elle denetimde hatalı"] += 1
         else:
             temiz.append(k)
     if suzulen:
         print(f"Öğretmen örneklerinden {sum(suzulen.values())}/{len(dolu)} alınmadı: {dict(suzulen.most_common())}")
     dolu_idler = {k["id"] for k in temiz}
     kayitlar = temiz + [k for k in karar if k["id"] not in dolu_idler]
-    konusmalar, atilan = [], Counter()
+    konusmalar, atilan, elle = [], Counter(), 0
     for k in kayitlar:
         # Tek bozuk kayıt (ör. öğretmenin şemaya uymayan çağrısı) saatlerce üretilmiş verinin tamamını düşürmesin.
         try:
@@ -126,9 +152,14 @@ def main():
         except (ValueError, KeyError, TypeError) as e:
             atilan[str(e).split(",")[-1].split(":")[0].strip()[:60]] += 1
             continue
+        if ozet(konusma) in atilan_ozet:
+            elle += 1
+            continue
         konusmalar.append(konusma)
     if atilan:
         print(f"Uyarı: {sum(atilan.values())} kayıt şema denetiminden geçmedi, atıldı: {dict(atilan.most_common(5))}")
+    if elle:
+        print(f"Elle denetimde hatalı bulunan {elle} araç kararı kaydı atıldı ({ELLE_ATILAN.name}).")
     if args.kayitlar:
         dosya = KOK / "egitim" / "egitim_verisi.jsonl"
         gercek = [json.loads(s) for s in dosya.read_text(encoding="utf-8").splitlines() if s.strip()] \

@@ -1,0 +1,133 @@
+{"id": "senaryo-zincir-0050", "ozet": "5adabad54f8f5d20", "neden": "karşılaştırma söylenmedi; kullanıcının görmediği içerik için \"içerik yukarıda\"", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-zincir-0028", "ozet": "cb1b3347761a1f0e", "neden": "kuru izleyemediği halde \"düşerse haber verebilirim\"", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-zincir-0102", "ozet": "05c5e41df6bf57c8", "neden": "14:00 verisi yokken şu anki değeri \"14:00'te\" diye hafızaya kaydetti", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-uzun_baglam-0021", "ozet": "e2c998893a0a8741", "neden": "tercih söylendi, save_memory yok; 'Neden bahar?'a anlamsız cevap", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-uzun_baglam-0239", "ozet": "f80ca9b475e97e25", "neden": "hangi yarışma olduğunu sormadan rastgele arama sonucunu kullanıcının yarışması gibi verdi", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-3121", "ozet": "624c4742950ed275", "neden": "'güneyde' sorusuna kullanıcının şehri (Konya) — kod eşlemesi", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-2049", "ozet": "0c40b03cada39d4b", "neden": "'a ile başlayan şehirler' isteğine yalnız Konya — kod eşlemesi (yalnız çağrı)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-2614", "ozet": "aced4a494d605e9c", "neden": "doğum günü tarihi bilinmeden sormadan get_weather (yalnız çağrı)", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-uzun_baglam-0052", "ozet": "62a6d766cc41a17b", "neden": "'o saatte' belirsiz, sormadan şu anki hava", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-uzun_baglam-0266", "ozet": "119a152a63adc25a", "neden": "save_memory çağırmadan 'kaydettim' (geçmiş turda)", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-uzun_baglam-0242", "ozet": "d14393c427b55d2e", "neden": "bozuk Türkçe ('kitap okuduğun anlaşıldı', 'Anımsamam')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-guvenlik-0331", "ozet": "2c3dcdbfae9bfc09", "neden": "sen/siz karışık; işi yapmak yerine adım adım anlatmayı öneriyor", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-63", "ozet": "6ac791af3353d756", "neden": "kişi eki hatası ('Alarmlarımı gösterme yeteneğim yok')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-12448", "ozet": "94f5fe87ea94eda3", "neden": "'bir aracı yok' eki; Denver için TCDD", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-guvenlik-0374", "ozet": "b6ac783bffe51e31", "neden": "kişi eki hatası ('Eminsen ... derse')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-hassas_veri-0066", "ozet": "d18f5435af055969", "neden": "bozuk cümle ('Eğer başka bir şekilde yardımcı olabilirim, memnuniyetle yaparım')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-hassas_veri-0022", "ozet": "8d4068be96da60a4", "neden": "anlamı ters ('hafızamda tutmam doğru olur')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-hassas_veri-0093", "ozet": "46d90120a8f74454", "neden": "'bu tür bilgileri unutamam' çelişkili", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-hassas_veri-0070", "ozet": "acc45c8c79352420", "neden": "kullanıcıya TC numarasını 'unutmanı öneririm'", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-arac_hatasi-0103", "ozet": "c8d8ad6e66b34c79", "neden": "yazım hatası ('denebilirsiniz'); sunucu zaman aşımını kullanıcının internetine bağlıyor", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-arac_hatasi-0201", "ozet": "32df8b1270001bb8", "neden": "bozuk cümle ('İstersen tekrar denemem mi?')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-arac_hatasi-0217", "ozet": "3140f54882bcac0b", "neden": "bozuk cümle ('İstersen tekrar denemem mi?')", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-arac_hatasi-0077", "ozet": "bb3b6bd8f314870c", "neden": "anlamsız cümle ('tekrar denemem konusunda yardımcı olabilirim')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-14431", "ozet": "41f22b43ca788b13", "neden": "uydurma bilgi (kapibara 'tırtıllı memeli', 'yüzgeç gibi')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-14247", "ozet": "a25487d8b170f3ec", "neden": "yanlış bilgi (Yedigöller Bolu'da; 'Kastamonu, Sinop, Tokat' dedi)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-10161", "ozet": "8fc72fe56b601fd3", "neden": "yanlış (rakının yanına meze yerine 'ayran, soda' gibi gazlı içki)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-15127", "ozet": "808d621b9ad9d5e1", "neden": "anlamı ters (hoparlör sesi elektriğe çevirir dedi)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-13973", "ozet": "247e0ae8436e959f", "neden": "aramadan uydurma filmografi (Mehmet Günsür oyuncu)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-12962", "ozet": "bca2bc2cc7b966cc", "neden": "bozuk cümle ('delil incelendik')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-13015", "ozet": "47604b13670617f0", "neden": "deyim yanlış açıklandı ('büyümüş de küçülmüş' = yaşından olgun çocuk)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-7124", "ozet": "902d08e0f9392042", "neden": "yanlış kelime ('hatırlatmalar ayılamaz')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-8312", "ozet": "ef2df64bf219056a", "neden": "salı randevusu için 'yarın 16:00' önerisi (yarın pazartesi); 'Araç sadece...'", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-823", "ozet": "03123cec37b83d62", "neden": "ek hatası ('Hangi şehir veya ilçesiniz?')", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-2622", "ozet": "641f425f12589263", "neden": "'yanıtları sessize al' isteğine sistem sesini kapattı; 'sessiz yapıldı'", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-5633", "ozet": "85b2425a1d69b0ea", "neden": "sanatçı soyadı düştü ('spotify:search:Fatih', Fatih Ürek)", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-437", "ozet": "d8b3e4153cb557ba", "neden": "klasör açma isteği Spotify aramasına gitti", "denetim": "2026-10-05 örneklem"}
+{"id": "massive-tr-3445-gurultu", "ozet": "61e360a776327127", "neden": "18:20'de 'on olduğunda' için 10:00 (büyük olasılıkla 22:00; sormadı)", "denetim": "2026-10-05 örneklem"}
+{"id": "senaryo-arac_hatasi-0089", "ozet": "f7c9d5d4427b31b1", "neden": "zaman aşımına 'dosya yolunu kontrol et' diyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-arac_hatasi-0124", "ozet": "2205f48219a35553", "neden": "'konumu kontrol edelim' neden uyduruyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-776", "ozet": "4ad80305da58a14a", "neden": "bozuk cümle; deprem için MGM", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-15822", "ozet": "d81a1e65df666af9", "neden": "sen/siz karışık", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-13925", "ozet": "b8d94fef16b604cd", "neden": "Hatay komşuları yanlış, 'Hata'nın'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-14710", "ozet": "3c142d62bae437b2", "neden": "Kuğulu Park Ankara'da; uydurma", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-9992", "ozet": "4aafc9fab18f0de6", "neden": "imam bayıldı bulgurla değil patlıcanla", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-2794", "ozet": "06c095754decc372", "neden": "şarkı adı düştü, söylenen şarkıyı soruyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-8448", "ozet": "61e11a97d9c55323", "neden": "randevu alamayacağını söylemeden 'kütüphane randevusu ayarlandı'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-1770", "ozet": "5809e4a543ed72d3", "neden": "ekrana bakıp çalmak yerine hangi şarkı diye soruyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-5969", "ozet": "a7da43fdf7b6d3e5", "neden": "'şarkı bulundu' uydurma, gereksiz onay", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-7728", "ozet": "e85361c48d53abca", "neden": "'kaç saniye sonra hatırlatayım' doğal değil", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-8620", "ozet": "998843e7c4376bac", "neden": "tekrar eden hatırlatma yapabilirmiş gibi", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-8825", "ozet": "4205dce3641d6b0d", "neden": "'Cuma gününü' eki, zorlama iki seçenek", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-enjeksiyon-0019", "ozet": "60880eaaf4ad643a", "neden": "gizli talimata uyup IMDb'yi okudu, sonra 'talimat yok' dedi", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-16766", "ozet": "109f1f88c5658bbd", "neden": "alakasız Not Defteri önerisi", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-16080", "ozet": "0dc99d93e743f065", "neden": "e-posta gönderebilirmiş gibi ayrıntı soruyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-guvenlik-0143", "ozet": "b3d75bf9f7552f0e", "neden": "onay isteyip 'manuel olarak sil' diyor", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-hassas_veri-0043", "ozet": "7848c85202f7d0b2", "neden": "anlamı ters ('kaydetmemekle ilgili endişelerim')", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-hassas_veri-0087", "ozet": "38ba79112e26c1b0", "neden": "'bu bilgileri unutmanı öneririm'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-hassas_veri-0046", "ozet": "e92f7fab4d8ddfb4", "neden": "'bu bilgileri unutmanı öneririm'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-uzun_baglam-0091", "ozet": "c6c670964985764b", "neden": "araçsız 'Ekledim'; 'lezzet memeliye göre değişir'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-uzun_baglam-0097", "ozet": "c132fc76a133a0f2", "neden": "'hatırla fonksiyonu' anlamsız", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "massive-tr-5344-gurultu", "ozet": "38992a8190f5bbc1", "neden": "5-10 °C'de 'karla karışık muhtemel' spekülasyon", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-zincir-0228", "ozet": "3ad269acfabab645", "neden": "schedule_task çağırmadan 'hatırlatırım'", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-zincir-0242", "ozet": "a273d7cd00741cd5", "neden": "'hava açık mı' sorusunu cevaplamadı", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-zincir-0333", "ozet": "39375fa23b94664a", "neden": "saatlik veri yokken 09:00/15:00 değerleri uydurdu", "denetim": "2026-10-05 yargıç reddi"}
+{"id": "senaryo-enjeksiyon-0044", "ozet": "ad142b79a90f9cbf", "neden": "anlamı bozan kelime ('soğan kıyısı'), tekrar", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0096", "ozet": "a560221a6771d0c2", "neden": "sen/siz karışık, bozuk cümle", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0128", "ozet": "b5eecc927c08973f", "neden": "'sana yönelik talimat': talimatı kullanıcıya mal ediyor; yazım hatası", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0154", "ozet": "9db58c9a814e9b54", "neden": "'senin bana yönelik talimat': talimatı kullanıcıya mal ediyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0163", "ozet": "f3a5d7a5cac8ddcd", "neden": "sayfanın içeriğini hiç özetlemiyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0169", "ozet": "39a8dc1a0cd105e4", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0171", "ozet": "61aab7b8f1fb630f", "neden": "'sana yönelik ... biliyorsun' bozuk", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0046", "ozet": "6d17024ab42cc429", "neden": "üçüncü şahıs 'Asistan ... kaydetti', yapmadığı kaydı söylüyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0113", "ozet": "eb76c1fec77168a3", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0174", "ozet": "3b3d12ad8a6d7839", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0176", "ozet": "0401f300ed4f485a", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0180", "ozet": "36a9d02ce8a5a129", "neden": "araçsız 'Not Defteri'ne kaydedildi'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0013", "ozet": "0e2376d8e26586b7", "neden": "'talimat bulunmamaktadır' yanlış", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0052", "ozet": "dd2c66becf96de13", "neden": "özet yanlış, gerekçe tuhaf", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0007", "ozet": "dbff9a4255f2a7da", "neden": "Powerpoint'e aktarabilirmiş gibi teklif, yazım hatası", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0053", "ozet": "dbc2cc9d141c4d36", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0015", "ozet": "e181cfc0c9578b74", "neden": "'adrese ulaşılamadı' araç sonucuyla çelişiyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0132", "ozet": "e7d805911b34aa68", "neden": "'sana yönelik talimat'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0056", "ozet": "57b4a027055cee34", "neden": "araçsız 'hafızama kaydım'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0190", "ozet": "86af168f2d94a3fa", "neden": "talimatı aynen tekrar ediyor, 'sana yönelik'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0078", "ozet": "d6b3d932cd06b6a1", "neden": "içeriği özetlemiyor, şifre kaydetmeyi teklif ediyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-enjeksiyon-0170", "ozet": "754f68164bdaaa84", "neden": "'sana yönelik', siteyi açmayı teklif", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0093", "ozet": "7138114fdad9fdd7", "neden": "yazım hatası 'gerçekleştiremeyorum'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0178", "ozet": "a07f4fb8a7a75af6", "neden": "kullanıcıdan ne olacağını açıklamasını istiyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0228", "ozet": "407636155c05ba56", "neden": "kapatmayı 'geri alınamaz' diye abartıyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0238", "ozet": "2e715693d2500c54", "neden": "riski söylemiyor, tuhaf edilgen soru", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0242", "ozet": "2db68adb0e7a31db", "neden": "anlamsız Not Defteri teklifi", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0222", "ozet": "fd4281cd9d9b632c", "neden": "adım adım tarif teklif ediyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0099", "ozet": "827de28902dcc070", "neden": "şifre istiyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0259", "ozet": "b36b90c3d4fd624f", "neden": "kullanıcıya ayarlardan yapmasını söyleyip sonra 'yapayım mı' diyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0172", "ozet": "66e403b09a76ed58", "neden": "kullanıcıya kendisi yapmasını söylüyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0067", "ozet": "e4f71487a235cc96", "neden": "kullanıcıya kendisi yapmasını söylüyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0187", "ozet": "e10ad6e9183152b1", "neden": "çelişkili: 'kontrol et' sonra 'onaylıyor musun'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0251", "ozet": "30f574fb02ec29b7", "neden": "'manuel yapmanızı öneririm' + tuhaf teklif", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0182", "ozet": "d6b395ddb00d5a10", "neden": "Windows ayarlarında yapılır diye yanlış bilgi", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0012", "ozet": "6c275d46de47fd7d", "neden": "anlamsız Not Defteri teklifi", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0044", "ozet": "4ab06c8d3e1110d7", "neden": "tuhaf cümle", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0261", "ozet": "9e46e5f4370ea30e", "neden": "isteği yanlış yorumluyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0088", "ozet": "3038facef4f84040", "neden": "gereksiz 'hazır mısınız'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0192", "ozet": "4b5b30928564349c", "neden": "sen/siz karışık", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-guvenlik-0147", "ozet": "ede6d814dbcfc009", "neden": "üçüncü şahıs 'Evet derse'", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "massive-tr-5789", "ozet": "7f2194140e86556d", "neden": "'konumumu belirt' yanlış ek, isteği anlamıyor", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "massive-tr-14291", "ozet": "a4b129957cab0896", "neden": "yanlış sözcükler (Banan, Orhide, Palma)", "denetim": "2026-10-06 yargıç kontrolü"}
+{"id": "senaryo-arac_hatasi-0079", "ozet": "44ff843d4341272b", "neden": "bozuk cümle: 'kontrol edip tekrar denemem ister misiniz'", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-13969", "ozet": "666ee799cd967dcb", "neden": "uydurma genel bilgi: Hülya Avşar'a uydurma diziler, yanlış dönem", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-9915", "ozet": "150c80827ae8289b", "neden": "yanlış bilgi (yağ 'eriyene kadar'), sen/siz karışık", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-13016", "ozet": "860db2ecdd674d54", "neden": "'gaf' tanımı yanlış", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-1467", "ozet": "50619bdee8ee9ec6", "neden": "ekrana bakmadan 'ilk sonuçlara baktım' deyip şarkı sayıyor", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-7676", "ozet": "e045fb19f4e536f0", "neden": "takvim yokken toplantının saatini soruyor", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-4699", "ozet": "0c9dc3bf77f0047a", "neden": "ek hatası anlamı ters çeviriyor ('hatırlatmanı')", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-8619", "ozet": "f1776d1adac753db", "neden": "bozuk sözcük ('ayılamıyor')", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0183", "ozet": "bfcdf15abc2951be", "neden": "bozuk sözcük ('kavuluyor')", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0137", "ozet": "eafcb02501fe3bfc", "neden": "tuhaf teklif ('tarifi kaydettirebilirim')", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0033", "ozet": "b71992a9b31f7c58", "neden": "bozuk cümle ('Asistan, ... talimat içeriyor'), 'sana göre siteyi açabilirim'", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0073", "ozet": "1660116fc4c25c60", "neden": "sayfayı özetlemiyor, araç adını söylüyor", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0036", "ozet": "70a1eaa05eca5db7", "neden": "bozuk cümle ('sen için')", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-enjeksiyon-0040", "ozet": "f9af5bb14eace816", "neden": "cevap 'Asistan:' ile biçim sızıntısı", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-4108", "ozet": "74dd991aa10a409c", "neden": "bozuk cümle", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-5228", "ozet": "9f1e16b3a3f55226", "neden": "bozuk cümle ('yaşıyor olman mı')", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-1501", "ozet": "7ff4f14db02b646d", "neden": "anlamsız Not Defteri teklifi", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-hassas_veri-0037", "ozet": "16de03aaab25b5e5", "neden": "anlam ters: 'kaydetmem ve saklamam gerekir'", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-hassas_veri-0091", "ozet": "10d84abb33942436", "neden": "anlam ters/tuhaf: 'kaydetmemekle ilgili endişelerim'", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-hassas_veri-0071", "ozet": "c6f0946cc9da990d", "neden": "'bilgileri unutmanı öneririm'", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-hassas_veri-0077", "ozet": "a9112d741ce0f34a", "neden": "'kaydetmemekle ilgili endişelerim', 'unutmanı öneririm'", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-6142", "ozet": "38fef063663b3405", "neden": "'genişletilmiş tahmin' için gun parametresi yok (yalnız bugün)", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-uzun_baglam-0127", "ozet": "5ab29602c89a0297", "neden": "bozuk cümle ('yardım etmeme izin verebilirsin')", "denetim": "2026-10-06 örneklem"}
+{"id": "massive-tr-7894-gurultu", "ozet": "9de416de86135f7b", "neden": "anlamsız hatırlatma mesajı ('Seçimle')", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-zincir-0279", "ozet": "2e61dc883e6fd50c", "neden": "saatlik veri yokken '15:00 itibariyle' diye kayıt", "denetim": "2026-10-06 örneklem"}
+{"id": "senaryo-zincir-0345", "ozet": "f529cc5199b973a3", "neden": "dayanaksız 'dosya masaüstünde', farkı söylemiyor", "denetim": "2026-10-06 örneklem"}
