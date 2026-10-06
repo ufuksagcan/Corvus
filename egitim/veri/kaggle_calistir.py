@@ -30,7 +30,7 @@ PROJE = Path("/tmp/proje")
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 MODELLER = ["Qwen/Qwen3-32B-AWQ", "Qwen/Qwen3-14B-AWQ"]
 ASAMALAR = ["doldur", "devam", "senaryo", "yargic"]
-SURUM = "6 Ekim sabah: yargıç yalnız açık hata, enjeksiyon yönergesi talimatı kullanıcıya mal etmesin"  # kayıtta hangi paketin koştuğu görünsün
+SURUM = "6 Ekim akşam: enjeksiyon 500, zincir yönergesi, yargıç kategori seçimi"  # kayıtta hangi paketin koştuğu görünsün
 _KAYIT = None
 
 
