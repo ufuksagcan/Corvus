@@ -63,4 +63,8 @@ UFUK "hatalı kısımları sil" dedi. Üç adım:
 
 Bulunan hatalar: uydurma genel bilgi (Tarkan/Hadise/Zeki Müren/Cüneyt Arkın künyeleri, "ABD başkanı Biden", "en kalabalık ülke Çin", mesafeler), bozuk Türkçe ve sen/siz karışması, araçsız "kaydettim/ekrana bakıyorum", yanlış gün adı, kod tarafında şarkı adı ya da hatırlatma metninin düşmesi ("Osman", "Aramayı"), ters döviz yönü, site açma/hatırlatma isteğine web araması, yapamayacağı işi (davet, tweet, sıcaklık izleme) yapabilirmiş gibi sormak.
 
-Sonuç: 3.137 -> **2.919 konuşma**. Okunmayanlar: sohbet (400, Aya), gizli talimat ve zincir (o anda Kaggle'da yeniden üretiliyordu).
+Sonuç: 3.137 -> 2.919 konuşma.
+
+4. Sohbet (Aya, insan yazımı, 400 örnek) tek tek okundu: **153'ü hatalı (%38)**. Aya'nın Türkçe kısmı büyük ölçüde web arama özetlerinden kopyalanmış: bitişik başlıklar ("Baran isminin karakter özellikleriÇevresi..."), "Kaynak: www...", "... on Instagram", kesik cümleler, 2022-2023'e ait fiyat ve tarihler, soruyla ilgisiz cevaplar (Sütçü İmam sorusuna Abdülmecit), reklam ve ürün listeleri, yanlış bilgi (Akdeniz illerinde Kahramanmaraş yok, palamut "yaz ayları", bebeği yüz üstü yatırma önerisi). Kural tabanlı süzgeç denendi: 150 hatalının 82'sini yakalıyor ama 31 iyi örneği de atıyor, bu yüzden yerine Aya'dan otomatik seçim yapılmadı.
+
+Sonuç: **2.766 konuşma**. Okunmayanlar: gizli talimat ve zincir (o anda Kaggle'da yeniden üretiliyordu).
