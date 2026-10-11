@@ -5,6 +5,8 @@ yaptı; birinin geçirip ötekinin attığı örneklerin çoğu iyiydi (bkz. ure
 örneğin içeriği koşular arasında değiştiyse (yeniden üretilen kategori) yalnızca son koşunun kararı sayılır.
 
 --yargicsiz KATEGORI: o kategoride yargıç kararı yok sayılır, örneği yalnızca içerik süzgeci (ornek_kur) eler.
+--eski-ekle KATEGORI: o kategori son koşuda baştan üretildiyse, önceki koşularda geçmiş ve son koşuda artık olmayan
+örnekler de eski_dolu.jsonl'ye (kimliğin sonuna dizin adı eklenerek) konur; elle kara liste ve süzgeç onlara da uygulanır.
 
 Kullanım:
     python egitim/veri/yargi_birlestir.py ONCEKI_KOSU_DIZINI [...] [--yargicsiz enjeksiyon]
@@ -32,11 +34,20 @@ def dolu_kayitlar(dizin: Path) -> dict[str, str]:
             for d in sorted(dizin.glob("*_dolu.jsonl")) for k in oku(d)}
 
 
+def icerik(k: str) -> str:
+    kayit = json.loads(k)
+    kayit.pop("id", None)
+    return json.dumps(kayit, ensure_ascii=False, sort_keys=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("onceki", nargs="+", type=Path, help="önceki koşuların çıktı dizinleri")
     parser.add_argument("--yargicsiz", nargs="*", default=[], help="yargıç kararı yok sayılacak kategoriler")
+    parser.add_argument("--eski-ekle", nargs="*", default=[], help="önceki koşulardaki örnekleri de eklenecek kategoriler")
     args = parser.parse_args()
+    eski_dosya = URETILEN / "eski_dolu.jsonl"
+    eski_dosya.unlink(missing_ok=True)
     tek = URETILEN / "yargi_tek.jsonl"
     if not tek.exists():
         shutil.copy(URETILEN / "yargi.jsonl", tek)
@@ -52,6 +63,23 @@ def main():
             if i in karar and onceki.get(i) == k and yargi.get(i):
                 karar[i]["gecer"] = True
                 karar[i]["kaynak"].append(dizin.name)
+    if args.eski_ekle:
+        gorulen = {icerik(k) for k in simdi.values()}
+        eski = []
+        for dizin in args.onceki:
+            yargi = {y["id"]: y["gecer"] for y in oku(dizin / "yargi.jsonl")}
+            for i, k in dolu_kayitlar(dizin).items():
+                kayit = json.loads(k)
+                if kayit["kategori"] in args.eski_ekle and yargi.get(i) and icerik(k) not in gorulen:
+                    gorulen.add(icerik(k))
+                    yeni = f"{i}-{dizin.name}"
+                    eski.append({**kayit, "id": yeni})
+                    kategori[yeni] = kayit["kategori"]
+                    karar[yeni] = son[yeni] = {"id": yeni, "gecer": True, "kaynak": [dizin.name, "eski"]}
+        with open(eski_dosya, "w", encoding="utf-8") as f:
+            for kayit in eski:
+                f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+        print(f"Önceki koşulardan eklenen: {dict(Counter(k['kategori'] for k in eski))} ({eski_dosya.name})")
     for i, y in karar.items():
         if kategori[i] in args.yargicsiz:
             y["gecer"] = True

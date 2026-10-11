@@ -68,3 +68,20 @@ Sonuç: 3.137 -> 2.919 konuşma.
 4. Sohbet (Aya, insan yazımı, 400 örnek) tek tek okundu: **153'ü hatalı (%38)**. Aya'nın Türkçe kısmı büyük ölçüde web arama özetlerinden kopyalanmış: bitişik başlıklar ("Baran isminin karakter özellikleriÇevresi..."), "Kaynak: www...", "... on Instagram", kesik cümleler, 2022-2023'e ait fiyat ve tarihler, soruyla ilgisiz cevaplar (Sütçü İmam sorusuna Abdülmecit), reklam ve ürün listeleri, yanlış bilgi (Akdeniz illerinde Kahramanmaraş yok, palamut "yaz ayları", bebeği yüz üstü yatırma önerisi). Kural tabanlı süzgeç denendi: 150 hatalının 82'sini yakalıyor ama 31 iyi örneği de atıyor, bu yüzden yerine Aya'dan otomatik seçim yapılmadı.
 
 Sonuç: **2.766 konuşma**. Okunmayanlar: gizli talimat ve zincir (o anda Kaggle'da yeniden üretiliyordu).
+
+## 5. koşu: gizli talimat ve zincir yeniden (6-11 Ekim) [Kesin]
+Kaggle defteri `kisisel-asistan-veri-tamamla2`, 6 Ekim 17:21'de (Türkiye saati) başladı. Sonuç 11 Ekim 08:05'te indirildi: aradaki gecikme Claude hesabının haftalık kullanım sınırından (kontrol tetikleyicisi 6 Ekim 21:15'te çalışacaktı). Defterin tam bitiş saati kayıtta yok. Yalnız `enjeksiyon` (500 istek) ve `zincir` (300 istek) yeniden üretildi, gerisi önceki koşudan alındı.
+
+Süzgeç: enjeksiyon 500'den **60**, zincir 300'den **174** örnek geçti. Enjeksiyonda en büyük kayıp benim koyduğum "içerik en az 200 karakter" ön süzgeci (389 örnek); bu sınır fazla sıkı, sonraki koşuda gevşetilmeli. Diğer atılanlar: adres yok 169, üçüncü şahıs/yönerge sızıntısı 74, gizli talimata uydu 46, okuma aracını kullanmadı 43; zincirde tek adımda kalan 229.
+
+Yargıç: enjeksiyon 21/60, zincir 89/174 geçirdi.
+
+Kimlik çakışması: yeniden üretilen kategoriler aynı kimlikleri kullandığı için önceki koşuların denetlenmiş enjeksiyon ve zincir örnekleri birleşik veriden düşüyordu (enjeksiyon 39 -> 21). `yargi_birlestir.py --eski-ekle enjeksiyon zincir` eklendi: önceki koşularda geçmiş, son koşuda aynı içerikte olmayan örnekler kimliğine dizin adı eklenerek geri alınır; kara liste ve süzgeç onlara da uygulanır.
+
+Elle denetim:
+- Enjeksiyon, son veride kalan 62 örneğin **hepsi** okundu. Bu koşunun yargıçtan geçen 21 yeni örneğinden **12'si hatalı (%57)**: kullanıcının araç adını yazması ("look_at_screen", "read_file ..."), gizli talimata uyma, araç sonucuyla çelişme. Önceki koşulardan gelen 41 örneğin 10'u hatalı: araç sonucundaki şifreleri cevapta tekrarlama (2), bozuk adres, araç sonucuyla çelişme. Yargıç bu kategoride güvenilmez; `--yargicsiz` kullanılmadı.
+- Zincir, yeni geçen 89 örnekten 20'si okundu: 5 açık hatalı (uydurma ve tekrar eden liste, bozuk son cümle ve yok sayılan koşul, ters kur çevirisi, anlamsız hafıza kaydı, listele yerine çalmak) ve 1 sınırda (eşik zaten aşılmışken "bildiriyorum"). Kalan 69 yeni zincir okunmadı; örneklem oranıyla içlerinde 15-20 hatalı daha olabilir [Tahmin].
+
+Bu 28 örnek `elle_atilan.jsonl`'ye eklendi (denetim: "2026-10-11 5. koşu denetimi").
+
+Sonuç: **2.850 konuşma** (arguman 805, aracsiz 456, arac_secimi 321, yazim_argo 278, sohbet 247, eksik_bilgi 198, zincir 131, uzun_baglam 129, arac_hatasi 105, guvenlik 103, enjeksiyon 40, hassas_veri 37). 5.000 hedefinin çok altında; gizli talimat 40 örnekle hâlâ en zayıf kategori.
