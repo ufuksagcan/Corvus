@@ -19,6 +19,8 @@ Colab'ın ücretsiz T4 GPU'sunda (16 GB) yapılır, çıkan küçük adaptör (~
    👍/👎 vermediğiniz sohbetleri de eklemek için `veri_olustur.py --degerlendirilmemis` (önce `kayitlar/` içinde
    göz atın; kötü cevapları eğitime katmak modeli kötüleştirir).
 
+2. **Kaggle'da eğit** (Claude bulut ortamından, tarayıcısız): `python egitim/kaggle_egitim.py baslat --veri ...`. Aynı eğitim kodu; veri defterin içine gömülür, en fazla 2 epoch, 10,5 saatte ara kaydı yazıp durur ve `--onceki-defter` ile kaldığı yerden sürer. Ayrıntı dosyanın başında. Ya da:
+
 2. **Colab'da eğit**: [colab.research.google.com](https://colab.research.google.com) → *Dosya → Not defteri yükle*
    → `egitim/qwen3_asistan_egitimi.ipynb`. *Çalışma zamanı → Çalışma zamanı türünü değiştir → T4 GPU*, sonra
    hücreleri sırayla çalıştırın. Defter `egitim_verisi.jsonl` dosyasını sizden ister.
