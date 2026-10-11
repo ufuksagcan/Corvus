@@ -7,7 +7,9 @@ Defterden farkları:
   bağlayıp kaldığı adımdan sürer (--onceki-defter).
 - Epoch üst sınırı 2: 2.850 konuşma ~3.800 eğitim adımı ve epoch başına ~15 milyon token ediyor (her örnekte ~3.800
   token'lık istem tekrarlanıyor); 6 epoch Kaggle GPU kotasına sığmaz. Doğrulama kaybı yine her epoch sonunda ölçülür,
-  en iyi epoch saklanır.
+  en iyi epoch saklanır. 11 Ekim denemesi: tek T4'te ~270 token/sn, örnek başına ~15 sn; tam veride epoch ~13-14 saat,
+  yani epoch başına iki Kaggle oturumu.
+- lora_dropout 0 (Unsloth'un birleşik LoRA çekirdekleri ancak böyle çalışır), doğrulama payı 0.06.
 
 Kullanım (Claude bulut ortamında, KAGGLE_API_TOKEN tanımlı):
     python egitim/kaggle_egitim.py baslat --veri egitim/veri/uretilen/kaggle_cikti/uretilen/egitim_verisi.jsonl
@@ -49,6 +51,7 @@ EN_FAZLA_EPOCH = 2        # kota sınırı; bkz. kaggle_egitim.py
 SABIR = 2
 OGRENME_ORANI = 1e-4
 LORA_R = 16
+DOGRULAMA_ORANI = 0.06  # Colab defterinde 0.12; az veride eğitime daha çok konuşma kalsın
 CIKTI = "qwen3-asistan-lora"
 SURE_SINIRI_SAAT = 10.5   # Kaggle oturumu 12 saatte kesilir; epoch sonu doğrulaması ve kaydetme için pay
 ARA_KAYIT_ADIM = 5 if DENEME else 50  # bu kadar optimizer adımında bir ara kayıt (çökme olursa kayıp sınırlı kalsın)
@@ -97,7 +100,7 @@ devam = any(d.startswith("checkpoint-") for d in os.listdir(KAYIT_DIZINI))
 print("Önceki ara kayıttan sürüyor" if devam else "Baştan başlıyor", flush=True)
 
 tokenizer = AutoTokenizer.from_pretrained(TOKENIZER)
-egitim, dogrulama, atlanan = veri_setini_hazirla(konusmalar, tokenizer, MAX_UZUNLUK)
+egitim, dogrulama, atlanan = veri_setini_hazirla(konusmalar, tokenizer, MAX_UZUNLUK, DOGRULAMA_ORANI)
 if DENEME:
     dogrulama = dogrulama[:16]
 uzunluk = [len(o["input_ids"]) for o in egitim]
@@ -109,7 +112,7 @@ if UNSLOTH:
     model, _ = FastLanguageModel.from_pretrained(model_name=TABAN_MODEL, max_seq_length=MAX_UZUNLUK,
                                                  load_in_4bit=True, dtype=None)
     model = FastLanguageModel.get_peft_model(
-        model, r=LORA_R, lora_alpha=2 * LORA_R, lora_dropout=0.05, target_modules=HEDEF_MODULLER,
+        model, r=LORA_R, lora_alpha=2 * LORA_R, lora_dropout=0, target_modules=HEDEF_MODULLER,
         bias="none", use_gradient_checkpointing="unsloth", random_state=3407)
 else:
     from transformers import AutoModelForCausalLM
@@ -159,6 +162,7 @@ args = TrainingArguments(
     save_total_limit=3,
     load_best_model_at_end=True,
     metric_for_best_model="eval_loss",
+    prediction_loss_only=True,  # doğrulamada 151 bin x 4 bin logit toplanmasın (denemede örnek başına 11 sn)
     greater_is_better=False,
     bf16=bf16,
     fp16=gpu and not bf16,
