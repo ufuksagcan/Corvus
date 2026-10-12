@@ -136,6 +136,10 @@ class SureSiniri(TrainerCallback):
             control.should_save = control.should_training_stop = True
             self.durdu = True
 
+    def on_epoch_end(self, args, state, control, **kw):
+        if self.durdu:  # süre dolunca durmak epoch sonu sayılıp doğrulama koşmasın (11 Ekim'de 33 dk sürdü)
+            control.should_evaluate = False
+
     def on_log(self, args, state, control, logs=None, **kw):
         print(f"[{gecen()}] adım {state.global_step}/{state.max_steps} epoch {state.epoch or 0:.2f} {logs}", flush=True)
 
@@ -182,7 +186,7 @@ trainer = Trainer(
 )
 trainer.train(resume_from_checkpoint=devam)
 gecmis = trainer.state.log_history
-dogrulama_kaybi = {round(h["epoch"]): h["eval_loss"] for h in gecmis if "eval_loss" in h}
+dogrulama_kaybi = {round(h["epoch"], 2): h["eval_loss"] for h in gecmis if "eval_loss" in h}
 print("Doğrulama kaybı (epoch: kayıp):", dogrulama_kaybi, "| geçen", gecen(), flush=True)
 
 if sure.durdu:
