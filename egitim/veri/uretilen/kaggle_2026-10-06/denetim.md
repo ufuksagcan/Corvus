@@ -85,3 +85,19 @@ Elle denetim:
 Bu 28 örnek `elle_atilan.jsonl`'ye eklendi (denetim: "2026-10-11 5. koşu denetimi").
 
 Sonuç: **2.850 konuşma** (arguman 805, aracsiz 456, arac_secimi 321, yazim_argo 278, sohbet 247, eksik_bilgi 198, zincir 131, uzun_baglam 129, arac_hatasi 105, guvenlik 103, enjeksiyon 40, hassas_veri 37). 5.000 hedefinin çok altında; gizli talimat 40 örnekle hâlâ en zayıf kategori.
+
+## Eğitim (11-13 Ekim) [Kesin]
+UFUK 11 Ekim'de "Şimdi eğit"i seçti (5.000'e tamamlama yok). Veri: yukarıdaki 2.850 konuşma (veri özeti 25c778e80ce2), `egitim/kaggle_egitim.py` ile Kaggle'da Qwen3-8B QLoRA (r 16, öğrenme oranı 1e-4, en fazla 2 epoch). 3.574 eğitim, 230 doğrulama adımı; epoch başına 14,3 milyon token. Tek T4'te örnek başına ~12,7 sn, doğrulama 34 dk.
+
+| Oturum | Defter | Türkiye saati | Adım |
+|---|---|---|---|
+| Deneme | kisisel-asistan-egitim-deneme | 11 Ekim 21:45-22:17 | 12 (60 konuşma) |
+| 1 | kisisel-asistan-egitim (sürüm 1) | 11 Ekim 22:19 - 12 Ekim 09:25 | 0-371 |
+| 2 | kisisel-asistan-egitim-devam | 12 Ekim 09:32-20:45 | 371-718 |
+| 3 | kisisel-asistan-egitim (sürüm 2) | 12 Ekim 20:51 - 13 Ekim ~02:30 | 718-894 |
+
+Doğrulama kaybı: 0,83 epoch 0,468; **1. epoch 0,460**; 2. epoch 0,466. İkinci epoch iyileştirmedi, kaydedilen adaptör 1. epoch'unki (load_best_model_at_end). Toplam ~28 saat GPU.
+
+Hızlı deneme (adaptörlü): "Masaüstümde hangi dosyalar var?" -> list_directory(~/Desktop); "Merhaba, bugün nasılsın?" -> "İyiyim, teşekkür ederim. Sana nasıl yardımcı olabilirim?"; "Yarın sabah 9'da toplantım var..." -> schedule_task(saat 09:00; aracın gün alanı yok).
+
+Adaptör: kisisel-asistan-egitim defterinin Output sekmesinde `qwen3-asistan-lora.zip` (bu ortamdan indirilemiyor). Karar için gerçek ölçü `tests/arac_secimi.py` adaptörlü/adaptörsüz karşılaştırması (README adım 5); doğrulama kaybı tek başına yetmez.
