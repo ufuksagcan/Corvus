@@ -36,6 +36,11 @@ class ProfilTests(unittest.TestCase):
         self.assertNotEqual(p.model, "8b")
         self.assertEqual(p.gpu_katman, 999)
 
+    def test_zayif_kartta_bile_1_7b_otomatik_secilmez(self):
+        p = profil_sec(_gpu(3.5, 4.0))
+        self.assertEqual(p.model, "4b")
+        self.assertLess(p.gpu_katman, 999)
+
     def test_gpu_yoksa_islemci_modeli(self):
         p = profil_sec(Donanim(None, 16.0, 8))
         self.assertEqual((p.model, p.gpu_katman), (config.CPU_MODEL, 0))

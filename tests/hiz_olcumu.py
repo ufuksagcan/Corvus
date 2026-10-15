@@ -35,7 +35,8 @@ DURUMLAR = [
     ("kisa_sohbet", "Merhaba, nasılsın?", False, 64),
     ("uzun_cevap", "Bana fotosentezi bir lise öğrencisine anlatır gibi ayrıntılı açıkla.", False, 400),
 ]
-# Bağlam doldukça hızın nasıl düştüğünü görmek için sohbet geçmişi bu kadar token'a şişirilir.
+# Bağlam doldukça hızın nasıl düştüğünü görmek için sohbet geçmişi bu kadar token'a şişirilir
+# (sistem istemi ve araç tanımları hariç).
 UZUN_BAGLAM_TOKEN = 5000
 
 
@@ -52,13 +53,14 @@ def donanim_bilgisi() -> dict:
     }
 
 
-def _dolgu_gecmisi(llm: LLMManager, hedef_token: int) -> list[dict]:
+def _dolgu_gecmisi(llm: LLMManager, araclar, hedef_token: int) -> list[dict]:
     paragraf = ("Dün akşam markete gittim, sonra arkadaşımla buluşup uzun uzun sohbet ettik. "
                 "Konu işten okula, tatil planlarından yeni çıkan filmlere kadar geldi. ") * 10
+    sistem = [{"role": "system", "content": SISTEM_ISTEMI}]
     gecmis = []
-    while llm.count_tokens(gecmis + [{"role": "user", "content": "x"}]) < hedef_token:
+    while llm.count_tokens(sistem + gecmis + [{"role": "user", "content": "x"}], araclar) < hedef_token:
         gecmis += [{"role": "user", "content": paragraf}, {"role": "assistant", "content": "Anladım, devam et."}]
-    return gecmis
+    return gecmis[:-2] if gecmis else gecmis  # hedefi aşan son çift atılır
 
 
 def olc(llm: LLMManager, mesajlar: list[dict], araclar, max_token: int) -> dict:
@@ -102,7 +104,9 @@ def main():
     araclar = tools_list(config.DANGEROUS_TOOLS_ENABLED)
     durumlar = [(ad, [{"role": "system", "content": SISTEM_ISTEMI}, {"role": "user", "content": mesaj}],
                  araclar if arac_var else None, max_token) for ad, mesaj, arac_var, max_token in DURUMLAR]
-    gecmis = _dolgu_gecmisi(llm, UZUN_BAGLAM_TOKEN)
+    # Bağlamın cevaba ayrılan kısmı dışında kalanın çoğu doldurulur (küçük bağlamlı ayarlarda daha az).
+    hedef = min(UZUN_BAGLAM_TOKEN + 2800, llm.context_tokens - config.ANSWER_RESERVE_TOKENS)
+    gecmis = _dolgu_gecmisi(llm, araclar, hedef)
     durumlar.append(("uzun_baglam", [{"role": "system", "content": SISTEM_ISTEMI}, *gecmis,
                                      {"role": "user", "content": "Az önce ne anlattım, bir cümleyle özetle."}],
                      araclar, 64))

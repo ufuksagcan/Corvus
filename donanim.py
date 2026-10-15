@@ -92,7 +92,8 @@ def profil_sec(d: Donanim) -> Profil:
         # bulamazsa işlemcide çalışır.
         arka_uc = "cuda" if d.gpu else ("vulkan" if os.name == "nt" else "cpu")
 
-    adaylar = [config.LLM_MODEL] if config.LLM_MODEL != "auto" else list(config.LLM_MODELLER)
+    adaylar = ([config.LLM_MODEL] if config.LLM_MODEL != "auto"
+               else [ad for ad, m in config.LLM_MODELLER.items() if m.get("otomatik", True)])
     sabit_baglam = config.MAX_CONTEXT_TOKENS
 
     # 1) GPU'ya tamamen sığan en büyük model, sığan en uzun bağlamla.

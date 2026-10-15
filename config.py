@@ -21,10 +21,12 @@ class Config:
                "boyut_gb": 4.7, "kv_mb_1k": 144, "katman": 36},
         "4b": {"ad": "Qwen3-4B Q4_K_M", "repo": "Qwen/Qwen3-4B-GGUF", "dosya": "Qwen3-4B-Q4_K_M.gguf",
                "boyut_gb": 2.4, "kv_mb_1k": 144, "katman": 36},
+        # Otomatik seçilmez: Kaggle ölçümünde araç seçimi %65'te kaldı (4B: %92). Yalnızca elle seçilirse.
         "1.7b": {"ad": "Qwen3-1.7B Q8_0", "repo": "Qwen/Qwen3-1.7B-GGUF", "dosya": "Qwen3-1.7B-Q8_0.gguf",
-                 "boyut_gb": 1.7, "kv_mb_1k": 112, "katman": 28},
+                 "boyut_gb": 1.7, "kv_mb_1k": 112, "katman": 28, "otomatik": False},
     }
-    # GPU'suz bilgisayarda kullanılan model (işlemcide 8B çok yavaş kalır).
+    # GPU'suz bilgisayarda kullanılan model. Kaggle'ın 4 çekirdekli işlemcisinde 8B 3,3 token/sn, 4B 6,2 token/sn
+    # üretti (llama-bench); 4B araç seçiminde 37 isteğin 34'ünü doğru yaptı.
     CPU_MODEL = "4b"
     # "auto", "cuda", "vulkan" ya da "cpu".
     LLM_ARKA_UC = "auto"
