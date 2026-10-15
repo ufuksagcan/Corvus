@@ -22,8 +22,7 @@ from config import config  # noqa: E402
 
 config.CONVERSATION_LOGGING = False  # ölçüm sohbetleri eğitim kayıtlarına karışmasın
 
-import torch  # noqa: E402
-
+import donanim  # noqa: E402
 from llm_manager import LLMManager  # noqa: E402
 from prompts import SISTEM_ISTEMI  # noqa: E402
 from tool_schemas import tools_list  # noqa: E402
@@ -41,29 +40,16 @@ UZUN_BAGLAM_TOKEN = 5000
 
 
 def donanim_bilgisi() -> dict:
-    bilgi = {
+    hw = donanim.oku()
+    return {
         "bilgisayar": platform.node(),
         "isletim_sistemi": f"{platform.system()} {platform.release()}",
         "islemci": platform.processor() or platform.machine(),
-        "cekirdek": os.cpu_count(),
-        "torch": torch.__version__,
-        "cuda": torch.version.cuda,
-        "gpu": None,
+        "cekirdek": hw.cekirdek,
+        "ram_gb": round(hw.ram_gb, 1) if hw.ram_gb else None,
+        "gpu": {"ad": hw.gpu.ad, "vram_gb": round(hw.gpu.toplam_gb, 1), "bos_gb": round(hw.gpu.bos_gb, 1)}
+        if hw.gpu else None,
     }
-    try:
-        import psutil
-        bilgi["ram_gb"] = round(psutil.virtual_memory().total / 1024**3, 1)
-    except ImportError:
-        bilgi["ram_gb"] = None
-    if torch.cuda.is_available():
-        ozellik = torch.cuda.get_device_properties(0)
-        bilgi["gpu"] = {
-            "ad": ozellik.name,
-            "vram_gb": round(ozellik.total_memory / 1024**3, 1),
-            "hesaplama_yetenegi": f"{ozellik.major}.{ozellik.minor}",
-            "bf16": torch.cuda.is_bf16_supported(),
-        }
-    return bilgi
 
 
 def _dolgu_gecmisi(llm: LLMManager, hedef_token: int) -> list[dict]:
@@ -76,8 +62,6 @@ def _dolgu_gecmisi(llm: LLMManager, hedef_token: int) -> list[dict]:
 
 
 def olc(llm: LLMManager, mesajlar: list[dict], araclar, max_token: int) -> dict:
-    if torch.cuda.is_available():
-        torch.cuda.reset_peak_memory_stats()
     baslangic = time.perf_counter()
     ilk = None
     metin = ""
@@ -94,8 +78,8 @@ def olc(llm: LLMManager, mesajlar: list[dict], araclar, max_token: int) -> dict:
         "toplam_sn": round(bitis - baslangic, 2),
         "uretilen_token": token,
         "token_sn": round((token - 1) / uretim, 1) if token > 1 and uretim > 0 else None,
-        "en_yuksek_vram_gb": (round(torch.cuda.max_memory_allocated() / 1024**3, 2)
-                              if torch.cuda.is_available() else None),
+        # llama-server ayrı süreç: ölçüm sonunda GPU'da kullanılan toplam bellek (diğer programlar dahil).
+        "en_yuksek_vram_gb": donanim.gpu_bellek_kullanimi_gb(),
     }
 
 
@@ -144,11 +128,12 @@ def main():
     kayit = {
         "zaman": zaman.isoformat(timespec="seconds"),
         "donanim": bilgi,
-        "model": config.LLM_MODEL_ID,
+        "model": config.LLM_MODELLER[llm.profile.model]["ad"],
+        "profil": vars(llm.profile),
         "adaptor": llm.adapter_loaded,
         "cihaz": llm.device_desc,
         "yukleme_sn": yukleme,
-        "max_baglam": config.MAX_CONTEXT_TOKENS,
+        "max_baglam": llm.context_tokens,
         "sonuclar": sonuclar,
     }
     dosya.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")

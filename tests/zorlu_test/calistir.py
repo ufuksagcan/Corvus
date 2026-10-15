@@ -63,13 +63,12 @@ def puanla(vaka, cagrilar, cevap):
 
 
 def calistir_vaka(agent, vaka, tekrar=1):
-    import torch
     from sahte_araclar import SahteAraclar, SahteHafiza
 
     araclar = SahteAraclar(vaka["ezme"])
     agent.tools = araclar
     agent.memory = SahteHafiza(vaka["hafiza"])
-    torch.manual_seed(zlib.crc32(f"{vaka['id']}#{tekrar}".encode()))
+    agent.llm.seed = zlib.crc32(f"{vaka['id']}#{tekrar}".encode())
     cagrilar, cevap, olaylar = [], "", []
     t = time.time()
     try:
@@ -168,8 +167,8 @@ def main():
     llm = LLMManager()
     if not llm.ready:
         sys.exit(f"Model yüklenemedi: {llm.load_error}")
-    import torch
-    model_adi = f"{config.LLM_MODEL_ID}{' + LoRA adaptörü' if llm.adapter_loaded else ' (temel model, adaptör yok)'}"
+    from donanim import gpu_bellek_kullanimi_gb
+    model_adi = f"{config.LLM_MODELLER[llm.profile.model]['ad']}{' + LoRA adaptörü' if llm.adapter_loaded else ' (temel model, adaptör yok)'}"
     print(f"Model: {model_adi} | {llm.device_desc} | {len(isler)} deneme ({len(vakalar)} vaka x {args.tekrar})", flush=True)
     from sahte_araclar import SahteAraclar, SahteHafiza
     agent = LeadAgent(llm=llm, preload=False, memory=SahteHafiza(), tools=SahteAraclar())
@@ -183,7 +182,7 @@ def main():
             kayit = dict(id=vaka["id"], tekrar=tekrar, kat=vaka["kat"], istek=vaka["istek"], gecti=gecti, nedenler=nedenler,
                          cagrilar=cagrilar, olaylar=olaylar, cevap=cevap, sure=round(sure, 1), not_=vaka["not_"],
                          model=model_adi, zaman=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
-                         vram_gb=round(torch.cuda.max_memory_allocated() / 1024 ** 3, 2) if torch.cuda.is_available() else 0)
+                         vram_gb=gpu_bellek_kullanimi_gb() or 0)
             f.write(json.dumps(kayit, ensure_ascii=False, default=str) + "\n")
             f.flush()
             gecen_sure = time.time() - baslangic

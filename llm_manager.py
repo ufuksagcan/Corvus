@@ -1,21 +1,9 @@
-import copy
 import json
 import os
 import re
 import threading
-from pathlib import Path
 
-import torch
-import torch.nn.functional as F
-from transformers import (
-    AutoConfig,
-    AutoModelForCausalLM,
-    AutoTokenizer,
-    BitsAndBytesConfig,
-    StoppingCriteria,
-    StoppingCriteriaList,
-    TextIteratorStreamer,
-)
+import requests
 
 from config import config
 
@@ -129,12 +117,12 @@ def visible_stream_text(text: str) -> str:
     return text.strip()
 
 
-def disable_power_throttling():
-    """Windows'un bu süreci güç tasarrufu için kısmasını engeller.
+def disable_power_throttling(pid: int | None = None):
+    """Windows'un bu süreci (ya da pid verilen süreci) güç tasarrufu için kısmasını engeller.
 
     Windows, odaktaki pencereye ait olmayan süreçleri Intel hibrit işlemcilerde yavaş verimlilik
-    çekirdeklerine iter. Asistan tarayıcıdan kullanıldığı için Python süreci hep arka planda sayılır.
-    Ölçümde token başına işlemci süresi bu yüzden ~3 kat uzuyordu (GPU 25 ms, işlemci ~210 ms).
+    çekirdeklerine iter. Asistan tarayıcıdan kullanıldığı için Python süreci ve llama-server hep arka
+    planda sayılır. Ölçümde token başına işlemci süresi bu yüzden ~3 kat uzuyordu.
     """
     if os.name != "nt":
         return
@@ -146,130 +134,89 @@ def disable_power_throttling():
 
     kernel32 = ctypes.WinDLL("kernel32")
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     kernel32.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-    process = kernel32.GetCurrentProcess()
+    # PROCESS_SET_INFORMATION
+    process = kernel32.GetCurrentProcess() if pid is None else kernel32.OpenProcess(0x0200, False, pid)
+    if not process:
+        return
     # ControlMask: EXECUTION_SPEED | IGNORE_TIMER_RESOLUTION, StateMask 0 = ikisi de kapalı.
     state = _ThrottlingState(1, 0x1 | 0x4, 0)
     kernel32.SetProcessInformation(process, 4, ctypes.byref(state), ctypes.sizeof(state))  # ProcessPowerThrottling
     kernel32.SetPriorityClass(process, 0x8000)  # ABOVE_NORMAL_PRIORITY_CLASS
-
-
-class _StopOnEvent(StoppingCriteria):
-    def __init__(self, event: threading.Event):
-        self.event = event
-
-    def __call__(self, input_ids, scores, **kwargs):
-        return self.event.is_set()
-
-
-class _CpuEmbedding(torch.nn.Module):
-    """Kelime tablosunu (151.936 x 4.096, ~1,2 GB) GPU yerine RAM'de tutar.
-
-    Her adımda tablodan yalnızca birkaç satır okunduğu için hız değişmez; açılan VRAM daha uzun
-    sohbetlere yer bırakır. Tablo parametre olarak kaydedilmez: kaydedilseydi model.device "cpu"
-    görünür ve transformers konum bilgilerini yanlış cihazda üretirdi.
-    """
-
-    def __init__(self, embedding: torch.nn.Embedding):
-        super().__init__()
-        self.weight_cpu = embedding.weight.detach().to("cpu")
-
-    def forward(self, input_ids):
-        return F.embedding(input_ids.to("cpu"), self.weight_cpu).to(input_ids.device)
+    if pid is not None:
+        kernel32.CloseHandle(process)
 
 
 class LLMManager:
+    """Dil modelini llama.cpp (llama-server) ile çalıştırır.
+
+    İstem, eğitimdekiyle birebir aynı olsun diye resmi Qwen sohbet şablonuyla burada kurulur ve sunucuya
+    token olarak verilir. Sunucu, bir önceki istemle ortak başlangıcı (sistem istemi + araç tanımları)
+    yeniden hesaplamaz (cache_prompt)."""
+
     def __init__(self):
-        self.model = None
         self.tokenizer = None
         self.load_error = None
         self.adapter_loaded = False
         self.device_desc = ""
-        self._lock = threading.Lock()  # tek GPU: aynı anda tek üretim
-        # Sabit istem öneki (sistem istemi + araç tanımları) -> (token'lar, KV önbelleği)
-        self._prefix_cache: dict[str, tuple[torch.Tensor, object]] = {}
+        self.profile = None
+        self.context_tokens = config.MAX_CONTEXT_TOKENS or 8192
+        self.seed = None  # testlerde tekrarlanabilirlik için verilebilir
+        self._server = None
+        self._lock = threading.Lock()  # tek sohbet yuvası: aynı anda tek üretim
         self._load()
 
     def _load(self):
         disable_power_throttling()
-        cuda = torch.cuda.is_available()
-        if not cuda:
-            print("UYARI: PyTorch CUDA görmüyor, model CPU'da çok yavaş çalışır. "
-                  "requirements.txt içindeki GPU kurulum komutunu çalıştırın.")
         try:
+            import donanim
+            import llama_sunucu
+            from transformers import AutoTokenizer
+
+            hw = donanim.oku()
+            self.profile = donanim.profil_sec(hw)
+            print(f"Donanım: {hw.ozet()}\nSeçilen ayar: {self.profile.aciklama} ({self.profile.arka_uc})")
             self.tokenizer = AutoTokenizer.from_pretrained(config.LLM_TOKENIZER_ID, token=config.HF_TOKEN)
-            kwargs = {"dtype": torch.bfloat16, "device_map": {"": 0} if cuda else "cpu", "token": config.HF_TOKEN}
-            model_cfg = AutoConfig.from_pretrained(config.LLM_MODEL_ID, token=config.HF_TOKEN)
-            if getattr(model_cfg, "quantization_config", None) is None:
-                kwargs["quantization_config"] = BitsAndBytesConfig(
-                    load_in_4bit=True,
-                    bnb_4bit_quant_type="nf4",
-                    bnb_4bit_use_double_quant=True,
-                    bnb_4bit_compute_dtype=torch.bfloat16,
-                )
-            model = AutoModelForCausalLM.from_pretrained(config.LLM_MODEL_ID, **kwargs)
-            if cuda and config.EMBEDDINGS_ON_CPU:
-                model.model.embed_tokens = _CpuEmbedding(model.model.embed_tokens)
-                torch.cuda.empty_cache()
-
-            adapter_dir = Path(config.LORA_ADAPTER_DIR)
-            if (adapter_dir / "adapter_config.json").exists():
-                from peft import PeftModel
-                model = PeftModel.from_pretrained(model, str(adapter_dir))
-                self.adapter_loaded = True
-                print(f"LoRA adaptörü yüklendi: {adapter_dir}")
-
-            model.eval()
-            self.model = model
-            if cuda:
-                self._warmup()
-                used = torch.cuda.memory_allocated() / 1024**3
-                self.device_desc = f"{torch.cuda.get_device_name(0)} ({used:.1f} GB VRAM)"
-            else:
-                self.device_desc = "CPU"
-            print(f"Dil modeli yüklendi: {config.LLM_MODEL_ID} -> {self.device_desc}")
+            model_path = llama_sunucu.model_yolu(self.profile.model)
+            program = llama_sunucu.program_yolu(self.profile.arka_uc)
+            lora = config.LORA_ADAPTER_GGUF
+            lora = lora if self.profile.model == config.LORA_ADAPTER_MODEL and lora.exists() else None
+            self._server = llama_sunucu.LlamaSunucu(program, model_path, self.profile.baglam,
+                                                    self.profile.gpu_katman, lora)
+            self._server.baslat()
+            self.adapter_loaded = lora is not None
+            if self.adapter_loaded:
+                print(f"LoRA adaptörü yüklendi: {lora}")
+            self.context_tokens = self.profile.baglam
+            device = hw.gpu.ad if hw.gpu and self.profile.gpu_katman else "İşlemci"
+            self.device_desc = f"{device} · {self.profile.aciklama}"
+            self._warmup()
+            print(f"Dil modeli hazır: {self.device_desc}")
         except Exception as e:
             self.load_error = f"{type(e).__name__}: {e}"
-            if isinstance(e, OSError):
-                self.load_error = ("Model dosyaları bulunamadı veya eksik indirilmiş. İnternete bağlıyken "
+            if isinstance(e, OSError):  # requests hataları da OSError
+                self.load_error = ("Model ya da llama.cpp dosyaları indirilemedi veya eksik. İnternete bağlıyken "
                                    f"`python data_fetcher.py` çalıştırın. (Ayrıntı: {e})")
             print(f"Dil modeli yüklenemedi: {self.load_error}")
+            if self._server:
+                self._server.durdur()
+                self._server = None
 
     def _warmup(self):
-        """GPU çekirdekleri ilk kullanımda hazırlanır (~15-20 sn) ve asistanın sabit istemi önbelleğe
-        alınır. Bunlar kullanıcının ilk mesajında değil yükleme sırasında olsun diye kısa bir üretim yapılır."""
+        """Asistanın sabit istemi (~2.800 token) kullanıcının ilk mesajında değil yükleme sırasında
+        hesaplansın diye kısa bir üretim yapılır."""
         from prompts import SISTEM_ISTEMI
         from tool_schemas import tools_list
 
         messages = [{"role": "system", "content": SISTEM_ISTEMI}, {"role": "user", "content": "Merhaba"}]
-        self.generate(messages, tools_list(config.DANGEROUS_TOOLS_ENABLED), max_new_tokens=4)
-        torch.cuda.empty_cache()  # ısınmada ayrılan geçici belleği diğer programlara geri ver
-
-    def _cached_prefix(self, messages: list[dict], tools: list[dict] | None, input_ids: torch.Tensor):
-        """İstem, önbellekteki sabit önekle başlıyorsa önekin KV önbelleğinin bir kopyasını döndürür.
-        Böylece ~2.800 token'lık sistem istemi ve araç tanımları her istekte yeniden hesaplanmaz."""
-        if not messages or messages[0]["role"] != "system" or not torch.cuda.is_available():
-            return None
-        prefix_text = self.tokenizer.apply_chat_template(messages[:1], tools=tools or None, tokenize=False)
-        entry = self._prefix_cache.get(prefix_text)
-        if entry is None:
-            prefix_ids = self.tokenizer(prefix_text, return_tensors="pt", add_special_tokens=False).input_ids
-            prefix_ids = prefix_ids.to(self.model.device)
-            with torch.inference_mode():
-                cache = self.model(prefix_ids, use_cache=True, logits_to_keep=1).past_key_values
-            if len(self._prefix_cache) >= 2:  # araçlı ve araçsız (son adım) önek yeterli
-                self._prefix_cache.clear()
-            entry = self._prefix_cache[prefix_text] = (prefix_ids, cache)
-        prefix_ids, cache = entry
-        n = prefix_ids.shape[1]
-        if input_ids.shape[1] <= n or not torch.equal(input_ids[0, :n], prefix_ids[0]):
-            return None
-        return copy.deepcopy(cache)
+        self.generate(messages, tools_list(config.DANGEROUS_TOOLS_ENABLED), max_new_tokens=1)
 
     @property
     def ready(self) -> bool:
-        return self.model is not None
+        return self._server is not None and self.load_error is None
 
     def build_prompt(self, messages: list[dict], tools: list[dict] | None = None, thinking: bool | None = None) -> str:
         return self.tokenizer.apply_chat_template(
@@ -293,51 +240,42 @@ class LLMManager:
 
         thinking = config.THINKING if thinking is None else thinking
         prompt = self.build_prompt(messages, tools, thinking) + assistant_prefix
-        inputs = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(self.model.device)
-        streamer = TextIteratorStreamer(self.tokenizer, skip_prompt=True, skip_special_tokens=True, timeout=600)
-        stop_event = threading.Event()
-        eos_ids = {self.tokenizer.convert_tokens_to_ids("<|im_end|>"),
-                   self.tokenizer.convert_tokens_to_ids("<|endoftext|>"), self.tokenizer.eos_token_id}
-        # Cevap uzunluğunu model belirler (bitince kendisi durur); üst sınır yalnızca GPU belleğidir.
-        room = config.MAX_CONTEXT_TOKENS - inputs["input_ids"].shape[1]
-        gen_kwargs = dict(
-            **inputs,
-            streamer=streamer,
-            max_new_tokens=max_new_tokens or max(config.ANSWER_RESERVE_TOKENS, room),
-            do_sample=True,
-            # Düşünme modunda Qwen düşük sıcaklıkta tekrar döngüsüne girebilir; önerilen değerler kullanılır.
-            **{**_SAMPLING[thinking], **({"temperature": temperature} if temperature and not thinking else {})},
-            eos_token_id=[i for i in eos_ids if i is not None],
-            pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
-            stopping_criteria=StoppingCriteriaList([_StopOnEvent(stop_event)]),
-        )
-        errors = []
-
-        def _run():
-            try:
-                with torch.inference_mode():
-                    self.model.generate(**gen_kwargs)
-            except Exception as e:  # hata akışı kilitlemesin
-                errors.append(e)
-                streamer.end()
+        prompt_ids = self.tokenizer(prompt, add_special_tokens=False)["input_ids"]
+        # Cevap uzunluğunu model belirler (bitince kendisi durur); üst sınır bağlamda kalan yerdir.
+        room = self.context_tokens - len(prompt_ids)
+        if room <= 0:
+            raise RuntimeError(f"İstem bağlama sığmıyor ({len(prompt_ids)} > {self.context_tokens} token).")
+        sampling = {**_SAMPLING[thinking], **({"temperature": temperature} if temperature and not thinking else {})}
+        payload = {
+            "prompt": prompt_ids,
+            "n_predict": min(max_new_tokens or room, room),
+            "stream": True,
+            "cache_prompt": True,
+            "stop": ["<|im_end|>", "<|endoftext|>"],
+            **sampling,
+        }
+        if self.seed is not None:
+            payload["seed"] = self.seed
 
         with self._lock:
-            cache = self._cached_prefix(messages, tools, inputs["input_ids"])
-            if cache is not None:
-                gen_kwargs["past_key_values"] = cache
-            thread = threading.Thread(target=_run, daemon=True)
-            thread.start()
-            text = assistant_prefix
+            response = requests.post(f"{self._server.adres}/completion", json=payload, stream=True,
+                                     timeout=(10, 600))
             try:
-                for chunk in streamer:
-                    text += chunk
-                    yield text
+                if response.status_code != 200:
+                    raise RuntimeError(f"llama-server hata verdi ({response.status_code}): {response.text[:500]}")
+                text = assistant_prefix
+                for line in response.iter_lines():
+                    if not line.startswith(b"data: "):
+                        continue
+                    chunk = json.loads(line[6:])
+                    if chunk.get("content"):
+                        text += chunk["content"]
+                        yield text
+                    if chunk.get("stop"):
+                        break
             finally:
-                # Arayüzde "durdur"a basılırsa üretim de durur.
-                stop_event.set()
-                thread.join()
-        if errors:
-            raise errors[0]
+                # Arayüzde "durdur"a basılırsa bağlantı kapanır, sunucu da üretimi bırakır.
+                response.close()
 
     def generate(self, messages: list[dict], tools: list[dict] | None = None, max_new_tokens: int | None = None,
                  assistant_prefix: str = "", thinking: bool | None = None, temperature: float | None = None) -> str:
