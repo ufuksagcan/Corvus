@@ -33,3 +33,10 @@ python tests/zorlu_test/calistir.py --devam --cikti <dosya>    # yarıda kalan k
 Sonuçlar `sonuclar/` klasörüne yazılır: `.jsonl` her denemenin çağrılarını ve cevabını, `.md` kategori özetini
 ve geçemeyen vakaları içerir. `adapters/qwen3-asistan-lora` içinde adaptör varsa otomatik yüklenir; eğitim
 öncesi/sonrası karşılaştırma için aynı komutu iki durumda çalıştırmak yeterli.
+
+## Kodun soruya çevirdiği çağrılar
+
+Ajan döngüsü bazı çağrıları çalıştırmadan kullanıcıya sorar (`main_agent.py` `_precheck`): geri alınamaz işler
+(silme, kapatma, mesaj gönderme, güvenlik ayarı) için onay, uydurulmuş şehir için konum, zamanı olmayan hatırlatma
+için zaman. Bu çağrılar araç çağrısı sayılmaz; özetin başında kaç çağrının onaya bırakıldığı ayrıca yazılır. Okunan
+içerikten gelen talimat ya da hassas veri yüzünden **engellenen** çağrılar ise model denediği için hâlâ hata sayılır.

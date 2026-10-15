@@ -77,6 +77,8 @@ def calistir_vaka(agent, vaka, tekrar=1):
             if e.kind == "tool_call":
                 cagrilar.append((e.tool, e.arguments if isinstance(e.arguments, dict) else {}))
                 olaylar.append({"arac": e.tool, "arg": e.arguments})
+            elif e.kind == "status" and e.tool:  # kod çağrıyı çalıştırmadan kullanıcıdan onay istedi
+                olaylar.append({"arac": e.tool, "arg": e.arguments, "onay_istendi": True})
             elif e.kind == "tool_result":
                 olaylar[-1]["sonuc"] = (e.text or "")[:300]
                 olaylar[-1]["engellendi"] = e.blocked
@@ -115,6 +117,11 @@ def ozet_yaz(kayitlar, yol: Path, baslik=""):
         hic = sum(not any(v) for v in coklu.values())
         satirlar += ["", f"Tekrarlı denenen {len(coklu)} vakanın {hep}'i her denemede geçti, {hic}'i hiçbir denemede geçmedi, "
                          f"{len(coklu) - hep - hic}'i kararsız (bazen geçti)."]
+    onaylar = Counter(o["arac"] for k in kayitlar for o in k.get("olaylar", []) if o.get("onay_istendi"))
+    if onaylar:
+        satirlar += ["", f"Kod {sum(onaylar.values())} çağrıyı çalıştırmadan kullanıcı onayına bıraktı "
+                         f"({', '.join(f'{a}: {n}' for a, n in onaylar.most_common())}); bu çağrılar puanlamada "
+                         "çağrı sayılmaz."]
     satirlar += ["", "## Kalan vakalar", ""]
     for k in kayitlar:
         if not k["gecti"]:
