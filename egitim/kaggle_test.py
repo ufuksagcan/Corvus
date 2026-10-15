@@ -12,6 +12,8 @@ Yerel kurulumdan (RTX 5050, Windows) farklar ve nedenleri:
 Kullanım (Claude bulut ortamında, KAGGLE_API_TOKEN tanımlı):
     python egitim/kaggle_test.py baslat                 # zorlu test her vaka 1 kez, arac_secimi 2 kez
     python egitim/kaggle_test.py baslat --tekrar 2      # yereldeki temel ölçümle aynı tekrar (iki kat süre)
+    KAGGLE_DEFTER=ufuksacan/kisisel-asistan-test-pr2 python egitim/kaggle_test.py baslat --adaptorsuz --tekrar 2 \\
+        --dal origin/claude/kod-duzeltmeleri-bulut-r1v394    # bir daldaki kodu adaptörsüz ölç (iki GPU'ya bölünmüş)
     python egitim/kaggle_test.py durum
     python egitim/kaggle_test.py log
     KAGGLE_DEFTER=ufuksacan/kisisel-asistan-test python egitim/veri/kaggle_bulut.py indir --log-ile   # sonuc.zip
@@ -62,21 +64,27 @@ metin = open(yol, encoding="utf-8").read()
 open(yol, "w", encoding="utf-8").write(metin.replace("torch.bfloat16", "torch.float16"))  # T4'te bf16 yok
 os.makedirs(f"{W}/yer_tutucu", exist_ok=True)
 open(f"{W}/yer_tutucu/pyautogui.py", "w").write("FAILSAFE = True\\nPAUSE = 0.05\\n")
-adaptor = glob.glob("/kaggle/input/**/qwen3-asistan-lora/adapter_config.json", recursive=True)
-assert adaptor, "Adaptör bulunamadı: eğitim defterinin çıktısı girdi olarak bağlı değil."
-for ad in ("temel", "adaptorlu"):
-    shutil.copytree(f"{W}/repo", f"{W}/{ad}")
-shutil.copytree(os.path.dirname(adaptor[0]), f"{W}/adaptorlu/adapters/qwen3-asistan-lora")
+for is_ in PLAN:
+    shutil.copytree(f"{W}/repo", f"{W}/{is_['ad']}")
+    if is_["adaptor"]:
+        adaptor = glob.glob("/kaggle/input/**/qwen3-asistan-lora/adapter_config.json", recursive=True)
+        assert adaptor, "Adaptör bulunamadı: eğitim defterinin çıktısı girdi olarak bağlı değil."
+        shutil.copytree(os.path.dirname(adaptor[0]), f"{W}/{is_['ad']}/adapters/qwen3-asistan-lora")
 
 
-def kos(ad, gpu):
-    env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "PYTHONPATH": f"{W}/yer_tutucu", "PYTHONIOENCODING": "utf-8"}
-    komut = (f"cd {W}/{ad} && python -u tests/arac_secimi.py --tekrar {TEKRAR_ARAC} > {W}/{ad}_arac_secimi.txt 2>&1; "
-             f"python -u tests/zorlu_test/calistir.py --tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl > {W}/{ad}_zorlu_log.txt 2>&1")
-    return subprocess.Popen(komut, shell=True, env=env)
+def kos(is_):
+    ad = is_["ad"]
+    env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(is_["gpu"]), "PYTHONPATH": f"{W}/yer_tutucu", "PYTHONIOENCODING": "utf-8"}
+    komutlar = [f"cd {W}/{ad}"]
+    if is_["arac_secimi"]:
+        komutlar.append(f"python -u tests/arac_secimi.py --tekrar {TEKRAR_ARAC} > {W}/{ad}_arac_secimi.txt 2>&1")
+    zorlu = f"python -u tests/zorlu_test/calistir.py --tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl"
+    for kat in is_["kategoriler"] or [None]:
+        komutlar.append(f"{zorlu}{f' --kategori {kat}' if kat else ''} >> {W}/{ad}_zorlu_log.txt 2>&1")
+    return subprocess.Popen("; ".join(komutlar), shell=True, env=env)
 
 
-surecler = {"temel": kos("temel", 0), "adaptorlu": kos("adaptorlu", 1)}
+surecler = {is_["ad"]: kos(is_) for is_ in PLAN}
 while any(s.poll() is None for s in surecler.values()) and time.time() - BASLANGIC < SURE_SINIRI_SAAT * 3600:
     time.sleep(60)
 for ad, s in surecler.items():
@@ -84,9 +92,19 @@ for ad, s in surecler.items():
         print(f"SÜRE DOLDU: {ad} durduruldu ({gecen()}); yarım sonuç özetleniyor.", flush=True)
         s.kill()
 
-for ad in surecler:
-    print(f"\\n===== {ad}: arac_secimi =====")
-    print("".join(open(f"{W}/{ad}_arac_secimi.txt", encoding="utf-8").readlines()[-45:]))
+adlar = list(surecler)
+if BIRLESTIR:  # aynı kodun kategorileri iki GPU'ya bölündüyse tek sonuç da yazılır
+    with open(f"{W}/birlesik_zorlu.jsonl", "w", encoding="utf-8") as f:
+        for ad in surecler:
+            if os.path.exists(f"{W}/{ad}_zorlu.jsonl"):
+                f.write(open(f"{W}/{ad}_zorlu.jsonl", encoding="utf-8").read())
+    open(f"{W}/birlesik_zorlu_log.txt", "w").write("")
+    shutil.copytree(f"{W}/{PLAN[0]['ad']}", f"{W}/birlesik")
+    adlar.append("birlesik")
+for ad in adlar:
+    if os.path.exists(f"{W}/{ad}_arac_secimi.txt"):
+        print(f"\\n===== {ad}: arac_secimi =====")
+        print("".join(open(f"{W}/{ad}_arac_secimi.txt", encoding="utf-8").readlines()[-45:]))
     if os.path.exists(f"{W}/{ad}_zorlu.jsonl"):
         subprocess.run(f"cd {W}/{ad} && python tests/zorlu_test/calistir.py --ozet {W}/{ad}_zorlu.jsonl", shell=True,
                        env={**os.environ, "PYTHONPATH": f"{W}/yer_tutucu"})
@@ -97,24 +115,40 @@ for ad in surecler:
 with zipfile.ZipFile(f"{W}/sonuc.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for d in glob.glob(f"{W}/*_arac_secimi.txt") + glob.glob(f"{W}/*_zorlu*"):
         z.write(d, os.path.basename(d))
-for ad in ("repo", "temel", "adaptorlu"):
+for ad in ["repo", *adlar]:
     shutil.rmtree(f"{W}/{ad}", ignore_errors=True)
 print("TEST BİTTİ:", gecen(), flush=True)
 '''
 
 
-def kod_paketi() -> str:
-    dosyalar = subprocess.run(["git", "ls-files"], cwd=KOK, capture_output=True, text=True, check=True).stdout.splitlines()
+def kod_paketi(dal: str | None) -> str:
+    """Uygulama ve test dosyaları: çalışma ağacından ya da --dal ile verilen git dalından/committen."""
+    liste = ["git", "ls-tree", "-r", "--name-only", dal] if dal else ["git", "ls-files"]
+    dosyalar = subprocess.run(liste, cwd=KOK, capture_output=True, text=True, check=True).stdout.splitlines()
     tampon = io.BytesIO()
     with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as z:
         for d in dosyalar:
             if d.endswith(".py") and not d.startswith(("egitim/", "arayuz/")) and "/sonuclar/" not in d:
-                z.write(KOK / d, d)
+                icerik = (subprocess.run(["git", "show", f"{dal}:{d}"], cwd=KOK, capture_output=True, check=True).stdout
+                          if dal else (KOK / d).read_bytes())
+                z.writestr(d, icerik)
     return base64.b64encode(tampon.getvalue()).decode()
 
 
-def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool):
-    kod = f"KOD = {kod_paketi()!r}\nTEKRAR = {tekrar}\nTEKRAR_ARAC = {tekrar_arac}\nSURE_SINIRI_SAAT = {sure}\n" + DEFTER_KODU
+# --adaptorsuz: aynı kod iki GPU'da, kategoriler bölünerek (toplam süre yarıya iner); sonuç ayrıca birleştirilir.
+BOLUM = (["arac_secimi", "arguman", "eksik_bilgi", "enjeksiyon", "arac_hatasi"],
+         ["zincir", "aracsiz", "guvenlik", "uzun_baglam", "yazim_argo"])
+
+
+def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | None, adaptorsuz: bool):
+    if adaptorsuz:
+        plan = [dict(ad="kod_a", gpu=0, adaptor=False, arac_secimi=True, kategoriler=BOLUM[0]),
+                dict(ad="kod_b", gpu=1, adaptor=False, arac_secimi=False, kategoriler=BOLUM[1])]
+    else:
+        plan = [dict(ad="temel", gpu=0, adaptor=False, arac_secimi=True, kategoriler=None),
+                dict(ad="adaptorlu", gpu=1, adaptor=True, arac_secimi=True, kategoriler=None)]
+    kod = (f"KOD = {kod_paketi(dal)!r}\nTEKRAR = {tekrar}\nTEKRAR_ARAC = {tekrar_arac}\nSURE_SINIRI_SAAT = {sure}\n"
+           f"PLAN = {plan!r}\nBIRLESTIR = {adaptorsuz!r}\n" + DEFTER_KODU)
     compile(kod, "test.py", "exec")
     df = GECICI / DEFTER.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -123,8 +157,8 @@ def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool):
         "id": DEFTER, "title": DEFTER.split("/")[1].replace("-", " "), "code_file": "test.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
-        "kernel_sources": [ADAPTOR_DEFTERI], "model_sources": []}, indent=1))
-    print(f"Hazır: {df} (defter kodu {len(kod) // 1024} KB)")
+        "kernel_sources": [] if adaptorsuz else [ADAPTOR_DEFTERI], "model_sources": []}, indent=1))
+    print(f"Hazır: {df} (defter kodu {len(kod) // 1024} KB, kod: {dal or 'çalışma ağacı'})")
     if kuru:
         return
     kaggle("kernels", "push", "-p", str(df))
@@ -137,10 +171,13 @@ def main():
     p.add_argument("--tekrar", type=int, default=1, help="zorlu testte her vaka kaç kez denensin")
     p.add_argument("--tekrar-arac", type=int, default=2, help="arac_secimi.py'de her istek kaç kez denensin")
     p.add_argument("--sure", type=float, default=4.0, help="bu kadar saatte bitmeyen koşu durdurulup yarım özetlenir")
+    p.add_argument("--dal", help="kodu çalışma ağacı yerine bu git dalından/committen al (ör. origin/<dal>)")
+    p.add_argument("--adaptorsuz", action="store_true",
+                   help="adaptör karşılaştırması yerine aynı kodu iki GPU'da kategorileri bölerek koş")
     p.add_argument("--kuru", action="store_true")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru)
+        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru, a.dal, a.adaptorsuz)
     elif a.islem == "durum":
         print(kaggle("kernels", "status", DEFTER, yakala=True))
     else:
