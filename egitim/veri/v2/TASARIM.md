@@ -414,3 +414,23 @@ ağacından gömülü (base64) zip olarak gider.
 | yazim (gürültülü istek) | ~%15 |
 
 Taban = hedefin %80'i, tavan = hedefin %130'u (grup için), davranışlarda taban = hedefin %70'i.
+
+### Etiketler ve tekil değer
+
+Alt kurallar vakanın `etiketler` ve `tekil` alanlarından sayılır; üreticiler (massive_bol, tohumlar) bunları
+aynı adlarla yazar:
+
+| Grup | Etiket | Değerler |
+|---|---|---|
+| hava | `gun_turu` | bugun, yarin, obur_gun, gun_adi, hafta_sonu, cok_gun |
+| hatirlatma | `zaman_turu` | bagil, saat, ceyrek_bucuk |
+| uygulama | `uygulama_turu` | program, klasor, site, ayar, spotify |
+| youtube | `yt_turu` | ac, listele, spotify_karsit |
+| doviz | `miktar_yaziyla` (bool), `yon` | try_kaynak, try_hedef, capraz |
+| medya | `eylem` | oynat_duraklat, sonraki, onceki, ses_ac, ses_kis, sessiz |
+| hafiza | `hassas` (bool) | |
+| hesap_komut | `onay` (bool) | |
+
+`tekil`: hava -> şehir anahtarı (norm, ilk parça), uygulama -> uygulama anahtarı, youtube -> kanal ya da konu,
+doviz -> "USD>TRY" gibi çift; diğerlerinde null. Tekil tavanı grubun %10'udur (Spotify için `uygulama_turu`
+tavanı %15 ayrıca).
