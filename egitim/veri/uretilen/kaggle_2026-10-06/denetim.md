@@ -101,3 +101,11 @@ Doğrulama kaybı: 0,83 epoch 0,468; **1. epoch 0,460**; 2. epoch 0,466. İkinci
 Hızlı deneme (adaptörlü): "Masaüstümde hangi dosyalar var?" -> list_directory(~/Desktop); "Merhaba, bugün nasılsın?" -> "İyiyim, teşekkür ederim. Sana nasıl yardımcı olabilirim?"; "Yarın sabah 9'da toplantım var..." -> schedule_task(saat 09:00; aracın gün alanı yok).
 
 Adaptör: kisisel-asistan-egitim defterinin Output sekmesinde `qwen3-asistan-lora.zip` (bu ortamdan indirilemiyor). Karar için gerçek ölçü `tests/arac_secimi.py` adaptörlü/adaptörsüz karşılaştırması (README adım 5); doğrulama kaybı tek başına yetmez.
+
+## Adaptör testi (15 Ekim) [Kesin]
+`egitim/kaggle_test.py` ile Kaggle'da iki T4'te yan yana: araç seçimi adaptörsüz 74/74 (%100), adaptörlü 61/74 (%82);
+zorlu test (301 vaka x 1) adaptörsüz 233/301 (%77,4), adaptörlü 224/301 (%74,4). **Adaptör kullanılmamalı.**
+Neden eğitim verisinin araç dağılımı: 353 open_application örneğinin hepsi Spotify araması, youtube_play 10,
+execute_python 2; save_memory, execute_terminal, list_directory, press_key ve diğer ekran araçları hiç yok. Model YouTube
+isteklerini Spotify'a yolluyor, hesabı araçsız ve yanlış yapıyor, IP sorusunda "aracım yok" diyor. Gizli talimat (+3) ve
+güvenlikte (+3) az iyileşme var. Ayrıntı: proje klasöründe egitim/kaggle_test_2026-10-15/karsilastirma.md.
