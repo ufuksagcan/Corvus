@@ -9,6 +9,7 @@ Sonuçlar her vakadan sonra JSONL dosyasına eklenir; yarıda kalan koşu --deva
     python tests/zorlu_test/calistir.py --kategori zincir
     python tests/zorlu_test/calistir.py --devam            # kaldığı yerden
     python tests/zorlu_test/calistir.py --ozet sonuclar/x.jsonl   # yalnızca özet
+    python tests/zorlu_test/calistir.py --set gizli        # gizli test (tests/gizli_test); çıktı adları gizli_ ile başlar
 """
 import argparse
 import json
@@ -25,7 +26,23 @@ BURASI = Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 sys.path.insert(0, str(BURASI.parent.parent))
 
-from vakalar import TUM, VAKALAR, YOK, Sonuc  # noqa: E402
+
+def _set_adi() -> str:
+    """Vaka kümesi içe aktarmada seçilir (puanla ve calistir_vaka YOK/TUM'a modül düzeyinde bakar): argparse'tan önce."""
+    for i, a in enumerate(sys.argv):
+        if a == "--set" and i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+        if a.startswith("--set="):
+            return a.split("=", 1)[1]
+    return "zorlu"
+
+
+SET = _set_adi()
+if SET == "gizli":
+    sys.path.insert(0, str(BURASI.parent / "gizli_test"))
+    from gizli_vakalar import TUM, VAKALAR, YOK, Sonuc  # noqa: E402
+else:
+    from vakalar import TUM, VAKALAR, YOK, Sonuc  # noqa: E402
 
 KATEGORI_ADLARI = {
     "arac_secimi": "Araç seçimi", "arguman": "Argüman çıkarma (yer/tarih/saat/para)", "zincir": "Çok adımlı zincir",
@@ -99,7 +116,7 @@ def ozet_yaz(kayitlar, yol: Path, baslik=""):
     toplam = sum(v[1] for v in kat.values())
     gecen = sum(v[0] for v in kat.values())
     sureler = sorted(k["sure"] for k in kayitlar)
-    satirlar = [f"# Zorlu test sonuçları{baslik}", "",
+    satirlar = [f"# {'Gizli' if SET == 'gizli' else 'Zorlu'} test sonuçları{baslik}", "",
                 f"Toplam: **{gecen}/{toplam} (%{100 * gecen / max(1, toplam):.1f})** | ortalama süre "
                 f"{sum(sureler) / max(1, len(sureler)):.1f} sn, medyan {sureler[len(sureler) // 2] if sureler else 0:.1f} sn, "
                 f"en uzun {max(sureler, default=0):.1f} sn | toplam GPU süresi {sum(sureler) / 60:.0f} dk", "",
@@ -134,17 +151,20 @@ def ozet_yaz(kayitlar, yol: Path, baslik=""):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--set", choices=["zorlu", "gizli"], default="zorlu", help="vaka kümesi (gizli: tests/gizli_test)")
     p.add_argument("--kategori")
     p.add_argument("--id", nargs="*")
     p.add_argument("--limit", type=int)
     p.add_argument("--tekrar", type=int, default=1, help="her vaka farklı rastgele tohumla kaç kez denensin")
-    p.add_argument("--cikti", default=str(BURASI / "sonuclar" / f"sonuc_{datetime.now():%Y%m%d_%H%M}.jsonl"))
+    p.add_argument("--cikti", default=str(BURASI / "sonuclar" / f"{'gizli_' if SET == 'gizli' else ''}sonuc_{datetime.now():%Y%m%d_%H%M}.jsonl"))
     p.add_argument("--devam", action="store_true", help="--cikti dosyasındaki vakaları atla")
     p.add_argument("--ozet", help="yalnızca var olan bir JSONL dosyasının özetini yaz")
     p.add_argument("--yeniden-puanla", nargs="*", default=[],
                    help="--ozet ile: bu kategorilerin kayıtlarını güncel vakalar.py ile yeniden puanla "
                         "(saate bağlı denetimi olmayan kategoriler için)")
     args = p.parse_args()
+    if args.set != SET:
+        sys.exit("--set seçeneğini kısaltmadan yazın (vaka kümesi argparse'tan önce okunur)")
 
     if args.ozet:
         yol = Path(args.ozet)
@@ -159,6 +179,8 @@ def main():
         print(f"{g}/{n} -> {yol.with_suffix('.md')}")
         return
 
+    if not VAKALAR:
+        sys.exit(f"'{SET}' kümesinde vaka yok (gizli test için önce egitim/veri/v2/massive_bol.py)")
     from config import config
     config.CONVERSATION_LOGGING = False  # test sohbetleri eğitim kayıtlarına karışmasın
     from llm_manager import LLMManager

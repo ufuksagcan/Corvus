@@ -1,5 +1,6 @@
-"""Tohum toplayıcı (TASARIM.md "Tohumlar"): araç (tohumlar_arac) ve davranış (tohumlar_davranis) ailelerini
-toplar, her aileden `adet` (×ölçek) aday tohum kurar, beklenenleri şema denetiminden geçirir ve
+"""Tohum toplayıcı (TASARIM.md "Tohumlar"): araç (tohumlar_arac, tohumlar_arac2, tohumlar_arac3) ve davranış
+(tohumlar_davranis) ailelerini toplar, her aileden `adet` (×ölçek) aday tohum kurar, beklenenleri şema
+denetiminden geçirir ve
 
     URETILEN/tohumlar.jsonl        (bir satır bir tohum; yuva değerleri, beklenen, dünya, yazar istemi)
     URETILEN/tohumlar_rapor.md     (aile / grup / davranış / kategori kırılımı, şema sorunları)
@@ -14,6 +15,7 @@ ile uyumludur: `python tohumlar.py --olcek <float> [--kuru] [--limit N] [--aile 
 `aileler()` istek_yaz.py için kayıtlı aileleri (modüller yüklendikten sonra) döndürür.
 """
 import argparse
+import importlib
 import sys
 from collections import Counter
 
@@ -21,13 +23,28 @@ import ortak
 import tohum_cerceve as TC
 import vaka
 
-# Davranış aileleri her zaman burada; araç aileleri başka bir ajan tarafından yazılır (yoksa yalnız davranışlar).
+# Davranış aileleri her zaman burada; araç aileleri üç dosyaya bölünmüştür ve ayrı ajanlarca yazılır: bulunmayan
+# dosya atlanır (yalnız o dosyanın kendisi yoksa; içerideki başka bir eksik modül gerçek hatadır ve yükselir).
 import tohumlar_davranis  # noqa: F401  (içe aktarınca AILELER'e kaydeder)
 
-try:
-    import tohumlar_arac  # noqa: F401
-except ModuleNotFoundError:
-    tohumlar_arac = None
+ARAC_MODULLERI = ("tohumlar_arac", "tohumlar_arac2", "tohumlar_arac3")
+
+
+def _moduller_yukle() -> dict:
+    """{ad: modül ya da None}. Modül yoksa None; modülün içindeki ModuleNotFoundError yutulmaz."""
+    out = {}
+    for ad in ARAC_MODULLERI:
+        try:
+            out[ad] = importlib.import_module(ad)
+        except ModuleNotFoundError as e:
+            if e.name != ad:
+                raise
+            out[ad] = None
+    return out
+
+
+MODULLER = _moduller_yukle()
+tohumlar_arac = MODULLER["tohumlar_arac"]
 
 
 def aileler() -> dict:
@@ -93,8 +110,9 @@ def main() -> int:
     p.add_argument("--kuru", action="store_true", help="kuru mod (tohum üretimi modelsiz; bayrak uyumluluk için)")
     a = p.parse_args()
 
-    if not tohumlar_arac:
-        print("Uyarı: tohumlar_arac bulunamadı; yalnız davranış aileleri üretiliyor.", file=sys.stderr)
+    yok = [ad for ad, m in MODULLER.items() if m is None]
+    if yok:
+        print(f"Uyarı: {', '.join(yok)} bulunamadı; o dosyaların aileleri üretilmiyor.", file=sys.stderr)
     tohumlar, sorunlar = uret(a.olcek, a.limit, a.aile)
     ortak.yaz_jsonl(ortak.URETILEN / "tohumlar.jsonl", tohumlar)
     rapor_yaz(tohumlar, sorunlar, ortak.URETILEN / "tohumlar_rapor.md")
