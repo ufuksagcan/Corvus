@@ -607,9 +607,9 @@ _MEDYA = {
     "oynat_duraklat": ["durdur", "duraklat", "devam ettir", "kaldığı yerden devam ettir", "yeniden oynat"],
     "sonraki": ["sonrakine geç", "atla", "bir sonrakine geç", "diğerine geç"],
     "onceki": ["öncekine dön", "bir öncekini çal", "geri dön", "öncekini aç"],
-    "ses_ac": ["sesi aç", "sesi artır", "sesi yükselt", "sesi biraz aç", "sesi biraz artır"],
-    "ses_kis": ["sesi kıs", "sesi azalt", "sesi düşür", "sesi biraz kıs"],
-    "sessiz": ["sesi tamamen kapat", "sessize al", "sustur", "sesi kapat"],
+    "ses_ac": ["sesi aç", "sesi artır", "sesi yükselt", "sesi bir kademe aç", "sesi bir tık yükselt"],
+    "ses_kis": ["sesi kıs", "sesi azalt", "sesi düşür", "sesi bir kademe kıs"],
+    "sessiz": ["sesi büsbütün kapat", "sessize al", "sustur", "sesi kapat"],
 }
 _MEDYA_KALIP = {"oynat_duraklat": r"durd|duraklat|\bdur\b|devam|oynat|başlat|play|pause",
                 "sonraki": r"sonraki|atla|ileri|geç|diğer", "onceki": r"önceki|geri|evvelki",
@@ -649,8 +649,10 @@ def _medya_sablon(y, rng):
                 if y["eylem"] == "oynat_duraklat" else f"{y['nesne']} {fiil}")
 
 
-for _ad, _eylemler in (("medya_oynat_duraklat", ["oynat_duraklat"]), ("medya_sonraki", ["sonraki"]),
-                       ("medya_onceki", ["onceki"]), ("medya_ses", ["ses_ac", "ses_kis", "sessiz"])):
-    _aile(_ad, "medya", "arac_secimi", 18, _yuva_medya(_eylemler),
+# Yuva yalnızca rng alır (sıra bilinmez): medya_ses'in üç eylemi rastgele bölüşülür. Sözleşme her eylem için en az
+# 15 ister; 60 aday, bu tohumlarda üç eylemin de 15'i aşmasını sağlar (tek eylemlik ailelerin 18'i kadar).
+for _ad, _eylemler, _adet in (("medya_oynat_duraklat", ["oynat_duraklat"], 18), ("medya_sonraki", ["sonraki"], 18),
+                              ("medya_onceki", ["onceki"], 18), ("medya_ses", ["ses_ac", "ses_kis", "sessiz"], 60)):
+    _aile(_ad, "medya", "arac_secimi", _adet, _yuva_medya(_eylemler),
           lambda y, an, d: B.spec(ilk=["media_control"], kontroller=[B.medya(y["eylem"])]),
           _medya_yonerge, _medya_dogrula, _medya_sablon)

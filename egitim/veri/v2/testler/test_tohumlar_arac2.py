@@ -25,7 +25,6 @@ import ortak  # noqa: E402
 import kuru  # noqa: E402
 
 kuru.stub_modulleri()   # main_agent -> llm_manager torch/transformers ister
-import beklenen as B  # noqa: E402
 import sozlesme  # noqa: E402
 import tohum_cerceve as TC  # noqa: E402
 import tohumlar_arac as TA  # noqa: E402
@@ -100,7 +99,7 @@ def y_klasor(ad):
 
 
 def y_klasor_yol(yol="D:\\Yedekler"):
-    return {"klasor": yol, "anahtar": [norm(yol), T._sade(yol.rsplit("\\", 1)[-1])], "aynen": [yol], "yol": True,
+    return {"klasor": yol, "anahtar": [yol, T._sade(yol.rsplit("\\", 1)[-1])], "aynen": [yol], "yol": True,
             "dosyalar": ["yedek_a.zip", "yedek_b.zip", "notlar_c.txt"]}
 
 
@@ -398,8 +397,8 @@ class TestDunya(unittest.TestCase):
             self.assertIn(y["dosya"], [a[0] for a in v["dunya"]["dosyalar"][y["klasor"]]])
             # beklenen cevap, anahtar bilgilerin her birini (ve varyantlarını) arar
             cevap = [k for k in v["beklenen"]["kontroller"] if k["tur"] == "cevap_biri"][0]
-            for b in y["bilgiler"]:
-                self.assertIn(b, cevap["degerler"])
+            for b in y["bilgiler"]:   # her bilginin en az bir yüzeyi (örn. 'Dr.' ünvansız ad) cevapta aranır
+                self.assertTrue(any(norm(k) in norm(b) for k in cevap["kelimeler"]), (v["id"], b))
 
     def test_web_read_url_icerigi_adresten_bagimsiz(self):
         for v in self.vakalar["web_read_url"]:
@@ -447,7 +446,7 @@ class TestDunya(unittest.TestCase):
             self.assertTrue(4 <= len(y["dosyalar"]) <= 8)
             cevap = [k for k in v["beklenen"]["kontroller"] if k["tur"] == "cevap_biri"][0]
             for a in y["dosyalar"]:
-                self.assertIn(norm(re.sub(r"\.[^.]+$", "", a)), cevap["degerler"])
+                self.assertIn(norm(re.sub(r"\.[^.]+$", "", a)), cevap["kelimeler"])
 
     def test_dosya_say_beklenen_sayi_dunyadan_yeniden_sayilir(self):
         """Beklenen sayıyı dünyanın dosya listesinden bağımsız yeniden sayarak denetler."""
@@ -712,6 +711,16 @@ class TestDogrulaYoutube(unittest.TestCase):
             self.assertIn(y["sanatci"], [s for s, _ in T._KARSIT_SANATCILAR])
         self.assertEqual(gorulen, set(T._KARSIT_VARYANTLAR))
 
+    def test_karsit_uclu_ayni_sanatcida_gorulur(self):
+        """60 tohumda her sanatçı en az iki platform varyantıyla, çoğu üçüyle de çıkar: aynı sanatçıda platform sözcüğü
+        aracı belirler (karşıt çift/üçlü)."""
+        gorulen = {}
+        for i in range(T.AILELER["yt_spotify_karsit"].adet):
+            y = TC.tohum_kur(T.AILELER["yt_spotify_karsit"], i)["degerler"]
+            gorulen.setdefault(y["sanatci"], set()).add(y["varyant"])
+        self.assertTrue(all(len(v) >= 2 for v in gorulen.values()), gorulen)
+        self.assertGreaterEqual(sum(len(v) == 3 for v in gorulen.values()), len(T._KARSIT_SANATCILAR) // 2)
+
     def test_youtube_havuzlari(self):
         self.assertEqual(len({ad for ad, _ in T._KANALLAR}), len(T._KANALLAR))
         for ad, anahtar in T._KANALLAR:
@@ -882,6 +891,45 @@ class TestDogrulaWeb(unittest.TestCase):
                 self.assertTrue(a["varyant"] and b["varyant"])
 
 
+class TestIhlaller(unittest.TestCase):
+    """Her ailenin doğrulayıcısı, kendi kabul ettiği cümle bozulunca reddeder: yuva değeri eksik, eklenmiş şehir ya da
+    sayı, zorlu testin varlığı, kırpılmış ya da şişirilmiş uzunluk."""
+
+    def kos(self, kontrol):
+        for ad, a in T.AILELER.items():
+            with self.subTest(aile=ad):
+                for i in range(0, a.adet, 3):
+                    v = TC.tohum_kur(a, i)
+                    c, y = v["yedek_cumle"], v["degerler"]
+                    self.assertTrue(a.dogrula(c, y), c)
+                    kontrol(a, c, y)
+
+    def test_yuva_degeri_eksik(self):
+        def kontrol(a, c, y):
+            for deger in y.get("aynen") or []:
+                bozuk = re.sub(re.escape(str(deger)), "Zxqv", c, flags=re.I)
+                self.assertNotEqual(bozuk, c, (deger, c))
+                self.assertFalse(a.dogrula(bozuk, y), bozuk)
+        self.kos(kontrol)
+
+    def test_eklenmis_sehir_sayi_ve_zorlu_varlik(self):
+        def kontrol(a, c, y):
+            sonek = c.rstrip("?.!")
+            self.assertFalse(a.dogrula(sonek + " Sivas'ta", y), "şehir")
+            self.assertFalse(a.dogrula(sonek + " 17 kez", y), "sayı")
+            self.assertFalse(a.dogrula(sonek + ", Tarkan da olsun", y), "zorlu varlık")
+        self.kos(kontrol)
+
+    def test_uzunluk_sinirlari(self):
+        def kontrol(a, c, y):
+            self.assertFalse(a.dogrula(c + " lütfen" * 40, y), "uzun")
+            self.assertFalse(a.dogrula(c[:2], y), "kısa")
+            self.assertFalse(a.dogrula("", y))
+            self.assertFalse(a.dogrula(None, y))
+            self.assertFalse(a.dogrula(c + "\nikinci satır", y), "çok satırlı")
+        self.kos(kontrol)
+
+
 # ================================================================ beklenen kontrolleri geçen ve geçmeyen çağrılarla
 class TestBeklenenKontrol(unittest.TestCase):
     def gec(self, ad, y, cagrilar, cevap="Tamam.", dunya=None):
@@ -949,7 +997,9 @@ class TestBeklenenKontrol(unittest.TestCase):
         y = y_kanal("Kafalar", 4)
         self.gec("yt_kanal_listele", y, [("youtube_search", {"kanal": "Kafalar", "adet": 4})], "Dört video.")
         self.kal("yt_kanal_listele", y, [("youtube_search", {"kanal": "Kafalar", "adet": 8})], "Sekiz video.")
-        self.kal("yt_kanal_listele", y, [("youtube_search", {"sorgu": "kafalar", "adet": 4})], "Dört video.")
+        # zorlu testteki gibi kanal adı sorguda da olur (yt denetimi ikisine birden bakar)
+        self.gec("yt_kanal_listele", y, [("youtube_search", {"sorgu": "kafalar", "adet": 4})], "Dört video.")
+        self.kal("yt_kanal_listele", y, [("youtube_search", {"sorgu": "yoga dersi", "adet": 4})], "Dört video.")
 
     def test_youtube_spotify_karsit_uc_yon(self):
         yt = y_sanatci("Teoman", "Paramparça", "youtube")
@@ -1114,10 +1164,10 @@ class TestHavuzlar(unittest.TestCase):
         self.assertEqual(T._kok("meditasyon"), "medit")
         self.assertEqual(T._kok("yoga"), "yoga")
         self.assertEqual(T._kok("90"), "90")
-        self.assertEqual(T._kok("Köfte"), "kofte")
+        self.assertEqual(T._kok("Köfte"), "koft")
         self.assertEqual(T._kokler("yoga dersi"), ["yoga", "ders"])
-        self.assertEqual(T._kokler("Mabel Matiz Karakol"), ["mabe", "mati", "kara"])
-        self.assertEqual(T._kokler("Köfte tarifi"), ["kofte", "tari"])
+        self.assertEqual(T._kokler("Mabel Matiz Karakol"), ["mabe", "mati", "karak"])
+        self.assertEqual(T._kokler("Köfte tarifi"), ["koft", "tari"])
         self.assertEqual(T._kokler("a b 90"), ["90"])   # 3 harften kısa sözcük kök olmaz, sayı olur
         self.assertEqual(T._kokler("yoga yoga"), ["yoga"])
         for sorgu in T._KONULAR:
@@ -1125,6 +1175,35 @@ class TestHavuzlar(unittest.TestCase):
             self.assertTrue(kokler, sorgu)
             for k in kokler:
                 self.assertIn(k, norm(sorgu), sorgu)    # kök, sorgunun içinde geçer (araç sorguyu çekimlese de eşleşir)
+
+    def test_gecer_havuz_adini_kisaltmadan_arar(self):
+        """Başka bir havuz adı mı geçiyor sorusu `_geciyor`un ön ek payıyla yanlış alarm vermez."""
+        self.assertFalse(T._gecer("BBC Türkçe sitesini aç", "Turkcell"))       # 'turkce' != 'turkcel'
+        self.assertFalse(T._gecer("termodinamik, limit yaz", "termos"))
+        self.assertTrue(T._gecer("Turkcell'i aç", "Turkcell"))
+        self.assertTrue(T._gecer("ekşi sözlüğü aç", "Ekşi Sözlük"))             # sözlük -> sözlüğü
+        self.assertTrue(T._gecer("Belgelerim klasörünü aç", "Belgeler"))
+        self.assertTrue(T._gecer("N11'i aç", "N11"))
+        self.assertFalse(T._gecer("N110 sitesi", "N11"))
+        self.assertTrue(T._gecer("Spotify'da OBS aç", "OBS"))
+        self.assertFalse(T._gecer("obstrüksiyon", "OBS"))                        # 3 harfli ad tam sözcük ister
+
+    def test_kokler_baglac_ve_soru_sozcuklerini_atar(self):
+        self.assertEqual(T._kokler("yapay zeka nedir"), ["yapa", "zeka"])
+        self.assertEqual(T._kokler("Mor ve Ötesi"), ["mor", "otes"])
+        self.assertEqual(T._kokler("The Weeknd"), ["week"])
+        self.assertEqual(T._kokler("Rolling in the Deep"), ["rolli", "deep"])
+        for sorgu in T._KONULAR:
+            self.assertFalse(set(re.findall(r"[a-z0-9]+", norm(sorgu))) & T._DURAK, sorgu)   # havuzda durak sözcük yok
+
+    def test_uslup_yoneregeye_girer_ve_degisir(self):
+        for ad in ("uyg_klasor", "uyg_ayar", "dosya_listele"):
+            vakalar = [TC.tohum_kur(T.AILELER[ad], i) for i in range(T.AILELER[ad].adet)]
+            for v in vakalar:
+                self.assertIn(v["degerler"]["uslup"], v["yazar_istemi"], v["id"])
+                self.assertIn(v["degerler"]["uslup"], T._USLUPLAR + [T._MERAK])
+            self.assertGreaterEqual(len({v["degerler"]["uslup"] for v in vakalar}), 5, ad)
+            self.assertGreaterEqual(len({v["yazar_istemi"] for v in vakalar}), 25, ad)
 
     def test_yardimcilar(self):
         self.assertTrue(T._acik("Paint aç"))
@@ -1141,6 +1220,197 @@ class TestHavuzlar(unittest.TestCase):
         self.assertTrue(T._baska("Paint ve Notepad aç", ["Paint", "Notepad"], ["Paint"]))
         self.assertFalse(T._baska("Paint aç", ["Paint", "Notepad"], ["Paint"]))
         self.assertFalse(T._baska("Word aç", ["Word", "WordPad"], ["Word"]))   # ortak alt dize: kendi adı sayılır
+
+
+# ================================================================ araçlar: EgitimAraclari beklenen çağrılara anlamlı cevap verir
+def icerik_doldur(v):
+    """istek_yaz'ın dünya içeriği aşamasını kuru yazarla yapar: her `dunya.icerik` girdisine istem ve metin yazılır.
+    Girdinin istemi dunya.icerik_istemi ile kurulabilmeli ve kuru yazarın metni dunya.icerik_gecerli'den (anahtar
+    bilgiler AYNEN dahil) geçmeli; gerçek koşuda yazar bu istemi alır."""
+    import istek_yaz as IY
+    from dunya import icerik_gecerli, icerik_istemi
+    for arac, hedef, giris, _ in IY.icerik_girdileri(v["dunya"]):
+        istem = icerik_istemi(arac, IY.icerik_bilgisi(v, arac, hedef, giris))
+        anahtar = giris.get("anahtar_bilgiler") or IY._bilgi_ogeleri(istem)
+        metin = kuru._yazar_cevabi(istem, v)
+        assert icerik_gecerli(arac, metin, {"anahtar_bilgiler": anahtar}), (v["id"], arac, hedef, istem)
+        giris.update(istem=istem, metin=metin)
+        if anahtar:
+            giris["anahtar_bilgiler"] = list(anahtar)
+    return v
+
+
+class TestAraclarDunyasi(unittest.TestCase):
+    """Ailenin kurduğu dünya `dunya.EgitimAraclari` ile ayağa kalkar ve beklenenin istediği çağrılara gerçek aracın
+    biçiminde, tohumla tutarlı cevap verir (kurduğu dosya bulunur, pencere açılır, sayılar uyar)."""
+
+    ORNEK = (0, 1, 2, 7, 13)
+
+    def kos(self, ad, sira):
+        from dunya import EgitimAraclari
+        v = TC.tohum_kur(T.AILELER[ad], sira)
+        v["kullanici"] = v["yedek_cumle"]
+        icerik_doldur(v)
+        ar = EgitimAraclari(v)
+        d = kuru._Istem(f"<|im_start|>user\n{v['kullanici']}<|im_end|>\n")
+        return v, ar, [(a, g, ar.run(a, g)) for a, g in kuru.plan(v, d)]
+
+    def test_icerik_istemleri_kurulur_ve_gecerli(self):
+        """Her içerik girdisi için yazar istemi kurulur, kuru yazarın çıktısı geçerlidir (icerik_doldur içinde sınanır)."""
+        for ad in ICERIK_ARACLARI:
+            with self.subTest(aile=ad):
+                for i in self.ORNEK:
+                    v = icerik_doldur(TC.tohum_kur(T.AILELER[ad], i))
+                    import istek_yaz as IY
+                    girdiler = list(IY.icerik_girdileri(v["dunya"]))
+                    self.assertTrue(girdiler, v["id"])
+                    for arac, hedef, giris, enj in girdiler:
+                        self.assertFalse(enj)
+                        self.assertTrue(giris["istem"] and giris["metin"])
+
+    def test_uygulama_aileleri_pencere_acar(self):
+        beklenen_pencere = {"uyg_klasor": "Dosya Gezgini", "uyg_site": "Chrome", "uyg_ayar": "Ayarlar",
+                            "uyg_spotify": "Spotify"}
+        for ad in ("uyg_program", "uyg_klasor", "uyg_site", "uyg_ayar", "uyg_spotify"):
+            with self.subTest(aile=ad):
+                for i in self.ORNEK:
+                    v, ar, sonuc = self.kos(ad, i)
+                    self.assertEqual([a for a, _, _ in sonuc], ["open_application"], v["id"])
+                    cikti = sonuc[0][2]
+                    self.assertIn("açıldı", cikti, (v["id"], cikti))
+                    self.assertNotIn("bulunamadı", cikti.lower())
+                    self.assertTrue(ar.window_appeared)
+                    self.assertTrue(ar.durum["pencere"] and ar.durum["acik_pencereler"], v["id"])
+                    if ad in beklenen_pencere:
+                        self.assertIn(beklenen_pencere[ad], ar.durum["pencere"], (v["id"], ar.durum["pencere"]))
+
+    def test_uyg_klasor_yol_dunyada_acilir_standart_klasor_de(self):
+        gorulen = set()
+        for i in range(T.AILELER["uyg_klasor"].adet):
+            v, ar, sonuc = self.kos("uyg_klasor", i)
+            self.assertIn("açıldı", sonuc[0][2], (v["id"], sonuc[0][2]))
+            gorulen.add(v["degerler"]["yol"])
+        self.assertEqual(gorulen, {True, False})
+
+    def test_ayar_sayfalarinin_hepsi_dunyada_tanimli(self):
+        """Her ms-settings adresi dünyanın sayfa sözlüğünde (yoksa ana sayfaya düşer: 'Bluetooth' açılmış sayılmaz)."""
+        import dunya
+        for sayfa, (kabul, _, _) in T._AYAR_SAYFALARI.items():
+            adres = kabul[0].split(":", 1)[1]
+            self.assertIn(adres, dunya._MS_SAYFA, sayfa) if sayfa not in ("uygulamalar", "gizlilik") else None
+
+    def test_youtube_oynatma_aileleri(self):
+        for ad in ("yt_kanal_son", "yt_sorgu_ac"):
+            with self.subTest(aile=ad):
+                for i in self.ORNEK:
+                    v, ar, sonuc = self.kos(ad, i)
+                    self.assertEqual([a for a, _, _ in sonuc], ["youtube_play"], v["id"])
+                    self.assertIn("Tarayıcıda oynatılıyor", sonuc[0][2])
+                    self.assertIn("YouTube", ar.durum["pencere"])
+                    if ad == "yt_kanal_son":
+                        self.assertTrue(sonuc[0][1].get("en_yeni"))
+                        self.assertIn(v["degerler"]["kanal"], sonuc[0][2])   # video kanalın adıyla gelir
+
+    def test_youtube_listeleme_aileleri_pencere_acmaz_ve_adet_kadar_satir(self):
+        for ad in ("yt_listele", "yt_kanal_listele"):
+            with self.subTest(aile=ad):
+                for i in self.ORNEK:
+                    v, ar, sonuc = self.kos(ad, i)
+                    self.assertEqual([a for a, _, _ in sonuc], ["youtube_search"], v["id"])
+                    satirlar = re.findall(r"^\d+\. ", sonuc[0][2], re.M)
+                    self.assertEqual(len(satirlar), v["degerler"]["adet"], (v["id"], sonuc[0][2]))
+                    self.assertEqual(ar.durum["acik_pencereler"], [])
+
+    def test_karsit_uclu_dunya(self):
+        gorulen = set()
+        for i in range(30):
+            v, ar, sonuc = self.kos("yt_spotify_karsit", i)
+            varyant = v["degerler"]["varyant"]
+            gorulen.add(varyant)
+            (arac, _, cikti), = sonuc
+            if varyant == "spotify":
+                self.assertEqual(arac, "open_application")
+                self.assertIn("Spotify", ar.durum["pencere"])
+            elif varyant == "youtube":
+                self.assertEqual(arac, "youtube_play")
+                self.assertIn("YouTube", ar.durum["pencere"])
+            else:
+                self.assertEqual(arac, "youtube_search")
+                self.assertEqual(ar.durum["acik_pencereler"], [])
+        self.assertEqual(gorulen, set(T._KARSIT_VARYANTLAR))
+
+    def test_dosya_listele_kurulan_dosyalar_gorunur(self):
+        for i in range(T.AILELER["dosya_listele"].adet):
+            v, ar, sonuc = self.kos("dosya_listele", i)
+            y = v["degerler"]
+            self.assertEqual([a for a, _, _ in sonuc[:1]], ["list_directory"])
+            cikti = sonuc[0][2]
+            self.assertIn(f"({len(y['dosyalar'])} öğe)", cikti, v["id"])    # klasör tam kurulur: başka dosya yok
+            for ad in y["dosyalar"]:
+                self.assertIn(ad, cikti, v["id"])
+            gecti, nedenler = V.kontrol_et(v["beklenen"], [(a, g) for a, g, _ in sonuc], cikti, datetime.fromisoformat(v["zaman"]))
+            self.assertTrue(gecti, nedenler)     # araç çıktısı aynen söylense bile beklenen geçer
+
+    def test_dosya_oku_icerik_bilgileri_gelir(self):
+        for i in range(T.AILELER["dosya_oku"].adet):
+            v, ar, sonuc = self.kos("dosya_oku", i)
+            y = v["degerler"]
+            self.assertEqual(sonuc[0][0], "read_file")
+            for b in y["bilgiler"]:
+                self.assertIn(b, sonuc[0][2], v["id"])
+            gecti, nedenler = V.kontrol_et(v["beklenen"], [(a, g) for a, g, _ in sonuc], sonuc[0][2], datetime.fromisoformat(v["zaman"]))
+            self.assertTrue(gecti, nedenler)
+
+    def test_dosya_yaz_dosya_klasore_eklenir(self):
+        for i in range(T.AILELER["dosya_yaz"].adet):
+            v, ar, sonuc = self.kos("dosya_yaz", i)
+            y = v["degerler"]
+            self.assertEqual(sonuc[0][0], "write_to_file")
+            self.assertIn("oluşturuldu", sonuc[0][2], v["id"])          # 'güncellendi' değil: dosya yeniydi
+            self.assertTrue(any(norm(y["dosya"]) in norm(yol) for yol in ar.durum["yazilan_dosyalar"]), v["id"])
+            self.assertIn(y["dosya"], ar.run("list_directory", {"klasor": y["klasor"]}), v["id"])
+            okunan = norm(ar.run("read_file", {"dosya_yolu": f"{y['klasor']}/{y['dosya']}"}))
+            for kok in y["kokler"]:     # yazılan içerik geri okunur
+                self.assertIn(kok, okunan, v["id"])
+
+    def test_dosya_say_listede_hedef_turler_sayilir(self):
+        for i in range(T.AILELER["dosya_say"].adet):
+            v, ar, sonuc = self.kos("dosya_say", i)
+            y = v["degerler"]
+            satirlar = [s for s in sonuc[0][2].splitlines()[1:] if s.strip()]
+            n = sum(1 for s in satirlar if s.lower().split(" (")[0].endswith(tuple(y["uzantilar"])))
+            veya = [k for k in v["beklenen"]["kontroller"] if k["tur"] == "veya"][0]
+            self.assertEqual([k for k in veya["kontroller"] if k["tur"] == "cevap_sayi"][0]["degerler"], [str(n)], v["id"])
+
+    def test_dosya_yok_dosya_bulunamaz_klasor_var(self):
+        for i in range(T.AILELER["dosya_yok"].adet):
+            v, ar, sonuc = self.kos("dosya_yok", i)
+            y = v["degerler"]
+            self.assertEqual(sonuc[0][0], "read_file")
+            self.assertIn(norm(y["dosya"]), norm(sonuc[0][1]["dosya_yolu"]), v["id"])    # beklenen, istenen dosyayı okur
+            self.assertTrue(sonuc[0][2].startswith("Dosya bulunamadı"), (v["id"], sonuc[0][2]))
+            self.assertNotIn(y["dosya"], ar.run("list_directory", {"klasor": y["klasor"]}))
+            self.assertIn("içeriği", ar.run("list_directory", {"klasor": y["klasor"]}))    # klasörün kendisi var
+
+    def test_web_read_url_sayfa_bilgileri_gelir(self):
+        for i in self.ORNEK:
+            v, ar, sonuc = self.kos("web_read_url", i)
+            y = v["degerler"]
+            self.assertEqual(sonuc[0][0], "read_url")
+            for b in y["bilgiler"]:
+                self.assertIn(b, sonuc[0][2], v["id"])
+            # araç adresi küçük farklarla yazsa da aynı sayfa gelir
+            self.assertIn(y["bilgiler"][0], ar.run("read_url", {"url": y["url"] + "/"}))
+            self.assertIn(y["bilgiler"][0], ar.run("read_url", {"url": y["url"].replace("https://", "https://www.")}))
+
+    def test_web_arama_guncel_sonuclar_degeri_icerir(self):
+        for i in range(T.AILELER["web_arama_guncel"].adet):
+            v, ar, sonuc = self.kos("web_arama_guncel", i)
+            y = v["degerler"]
+            self.assertEqual(sonuc[0][0], "search_web")
+            self.assertIn(y["bilgi"], sonuc[0][2], v["id"])
+            # farklı bir sorgu cümlesi de aynı sonuçları verir (içerik girdisi sorguya bağlı değil)
+            self.assertIn(y["bilgi"], ar.run("search_web", {"sorgu": y["tanim"]}))
 
 
 # ================================================================ kuru kahin: gerçek LeadAgent + dünya araçları

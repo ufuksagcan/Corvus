@@ -13,18 +13,17 @@ tohumlar_arac.py'nin kalıbını izler (yuva -> beklenen -> yönerge -> doğrula
   beklenen cevapta aranır.
 - Beklenen kontroller kuru kahinin (kuru.plan) de çözebileceği biçimdedir: `uygulama.anahtar[0]` ve `arg.biri[0]`
   araca verilebilir (geçerli) bir değerdir.
+- Havuzu küçük ailelerde (ayar sayfası, klasör) yönerge yuvadaki `uslup` ipucunu taşır: aynı değerin cümleleri tek
+  kalıba düşmesin.
 - `sablonlar` yalnız kuru mod içindir.
 """
-import random
 import re
 
 import ortak
 import beklenen as B
-import turkce_ifade as ti
 from sahte_araclar import norm
 from tohum_cerceve import Aile
-from tohumlar_arac import (_aile, _an, _ajan, _bas, _ekli, _ekran_isi, _geciyor, _k, _onek, _sayilar,  # noqa: F401
-                           _temel, _var, _yazi, _yerler, _yonerge)
+from tohumlar_arac import _aile, _ajan, _bas, _ekran_isi, _k, _temel, _var, _yazi, _yonerge
 
 AILELER: dict[str, Aile] = {}   # bu dosyanın aileleri (tohum_cerceve.AILELER'de de kayıtlı)
 
@@ -38,8 +37,7 @@ def _kayit(ad, grup, kategori, adet, yuva, beklenen, yonerge, dogrula, sablonlar
 # ---------------------------------------------------------------- ortak yardımcılar
 _ACMA = r"\baç(?!ıkla)|\baçıl|\bbaşlat|\bçalıştır"          # aç, açar mısın, açsana, açılsın, başlat
 _ACMA_DEGIL = r"\baçma\b|açmadan|açmasın|açmana|\boynatma\b|oynatmadan|\bbaşlatma\b"   # açma: video açılmasın
-_LISTE_FIILI = r"listele|sırala|neler|hangileri|hangi videolar|başlık|adlarını|isimlerini"
-_DIGER_HEDEF = r"\bgörüntüle|\bbul\b|\bara\b|\barat|\barama\b"
+_IKINCI_IS = r"\bve\b|\bsonra|ardından|ayrıca|\bekran|\bçiz|\bile birlikte"   # açmanın ötesinde ikinci iş
 
 
 def _acik(c: str) -> bool:
@@ -53,27 +51,66 @@ def _kok(kelime: str) -> str:
     return k if len(k) <= 4 or k.isdigit() else k[:4] if len(k) <= 6 else k[:5]
 
 
+# Sorguda araca yazılmayabilecek bağlaç ve soru sözcükleri: kök sayılmaz (araç 'yapay zeka nedir' için 'yapay zeka' arar)
+_DURAK = {"ile", "ve", "icin", "nedir", "nasil", "bir", "bu", "su", "the", "mi", "mu"}
+
+
 def _kokler(metin) -> list[str]:
     out = []
     for w in re.findall(r"[a-z0-9]+", norm(metin)):
-        if (len(w) >= 3 or w.isdigit()) and _kok(w) not in out:
+        if (len(w) >= 3 or w.isdigit()) and w not in _DURAK and _kok(w) not in out:
             out.append(_kok(w))
     return out
+
+
+def _gecer(c: str, ad) -> bool:
+    """Havuz adı cümlede mi (Türkçe ek serbest). `_geciyor`dan farkı: sözcük kısaltılmaz (yalnız k/p/t/ç ile biten 5+
+    harflide son harf payı: sözlük -> sözlüğü); aksi halde 'Turkcell' öneki 'Türkçe'ye, 'termos' 'termodinamik'e çarpar."""
+    n = norm(c)
+    for p in re.findall(r"[a-z0-9]+(?:[.,:/@+_\-][a-z0-9]+)*", norm(ad)):
+        if re.search(r"\d", p):
+            desen = r"(?<![\w.,])" + re.escape(p) + r"(?![\d])"
+        elif len(p) <= 3:
+            desen = r"(?<![a-z0-9])" + re.escape(p) + r"(?![a-z0-9])"
+        else:
+            desen = r"(?<![a-z0-9])" + re.escape(p[:-1] if len(p) >= 5 and p[-1] in "kptc" else p)
+        if not re.search(desen, n):
+            return False
+    return True
 
 
 def _baska(c: str, adlar, kendi) -> bool:
     """Cümlede havuzdaki BAŞKA bir ad geçiyor mu (iki program, iki site, iki klasör...)."""
     kendi = {norm(k) for k in kendi}
-    return any(not any(norm(a) in k or k in norm(a) for k in kendi) and _geciyor(c, a) for a in adlar)
+    return any(not any(norm(a) in k or k in norm(a) for k in kendi) and _gecer(c, a) for a in adlar)
+
+
+# Yazara verilen üslup ipuçları. Yuva havuzu küçük olan ailelerde (10 ayar sayfası, 18 klasör) aynı değerin cümleleri tek
+# kalıba düşmesin diye her tohuma bir üslup düşer; yönerge yuvaya bağlı değişir.
+_USLUPLAR = ["Çok kısa, emir kipinde yaz.", "Günlük konuşma diliyle, soru olarak yaz.", "Nazik bir rica olarak yaz.",
+             "Aceleci biri gibi, kısa ve eksik cümleyle yaz.", "Sesli asistana konuşur gibi, tek cümleyle yaz.",
+             "Samimi, hafif argo bir dille yaz.", "Resmi ve kibar bir dille yaz."]
 
 
 def _sade(ad: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", norm(ad)).strip()
 
 
+_SAYI_SOZ = "iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi"
+
+
+def _yazili_sayilar(c: str) -> set[str]:
+    """'üç video', 'beş tane': yazıyla eklenmiş sayılar (rakam denetimi bunları yakalamaz)."""
+    return set(re.findall(rf"\b({_SAYI_SOZ})\s+(?:tane|adet|video|klip|bölüm|dosya|kez|kere)", _k(c)))
+
+
 def _yazili_sayi(c: str) -> bool:
-    """'üç video', 'beş tane': yazıyla eklenmiş sayı (rakam denetimi bunu yakalamaz)."""
-    return _var(c, r"\b(iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi)\s+(tane|adet|video|klip|bölüm|dosya)")
+    return bool(_yazili_sayilar(c))
+
+
+def _fazla_sayi(c: str, y) -> bool:
+    """Yuvanın adedinden başka yazıyla sayı eklenmiş mi ('4 videoyu listele, üç tane yeni olsun')."""
+    return bool(_yazili_sayilar(c) - {_k(y.get("adet_yuzey"))})
 
 
 def _dosya_adi_ok(ad: str) -> bool:
@@ -84,7 +121,7 @@ def _dosya_adi_ok(ad: str) -> bool:
 # (araca verilebilecek/kabul edilen parçalar [ilki geçerli bir ad], kullanıcının yazacağı adlar, ek şart)
 # "Medya Oynatıcı" yok: 'oynat' ajan için ekran işi sayılır (_wants_screen_work) ve açılışın ardına plan ekler.
 _PROGRAMLAR = [
-    (["calc", "hesap"], ["Hesap Makinesi", "Hesap Makinesi", "Calculator"], None),
+    (["calc", "hesap"], ["Hesap Makinesi", "Calculator"], None),
     (["notepad", "not defteri", "notdefteri"], ["Not Defteri", "Notepad"], None),
     (["mspaint", "paint"], ["Paint", "Microsoft Paint"], None),
     (["explorer", "dosya gezgini", "file explorer"], ["Dosya Gezgini", "File Explorer"], None),
@@ -127,7 +164,7 @@ _PROGRAM_ADLARI = [a for _, adlar, _ in _PROGRAMLAR for a in adlar]
 
 def _program_yuva(rng, an):
     anahtar, adlar, sart = rng.choice(_PROGRAMLAR)
-    ad = rng.choice(adlar)
+    ad = adlar[0] if len(adlar) == 1 or rng.random() < 0.65 else rng.choice(adlar[1:])   # Türkçe ad çoğunlukta
     return {"program": ad, "adlar": list(adlar), "anahtar": list(anahtar), "sart": sart, "aynen": [ad]}
 
 
@@ -136,9 +173,10 @@ def _program_dogrula(c, y) -> bool:
         return False
     if y["sart"] and not _var(c, y["sart"]):
         return False
-    # programın kendi adı ('Ayarlar') dışında program içi sözcük (sayfa, sekme, klasör...) ajanı ekrana bakmaya iter
+    # programın kendi adı ('Ayarlar', 'Ekran Alıntısı Aracı') dışında program içi sözcük (sayfa, sekme, klasör...) ajanı
+    # ekrana bakmaya iter; ikinci bir iş ('ve ...', 'sonra ...') ise akışı uzatır
     ic = re.sub("|".join(re.escape(a) for a in sorted(_PROGRAM_ADLARI, key=len, reverse=True)), " ", c, flags=re.I)
-    return not _ajan()._IN_APP_RE.search(ic)
+    return not _ajan()._IN_APP_RE.search(ic) and not _var(ic, _IKINCI_IS)
 
 
 def _program_yonerge(y):
@@ -146,7 +184,7 @@ def _program_yonerge(y):
     return _yonerge(f"Kullanıcı bilgisayarında {y['program']} programının açılmasını istiyor. Yalnızca programı açtırsın: "
                     "açıldıktan sonra içinde yapılacak bir iş (hesaplama, yazma, arama, tıklama) isteme. Kimi mesaj "
                     "kısa emir, kimi rica ya da soru olsun." + sart, y["aynen"],
-                    "Başka program, ayar, klasör, site ya da sayı ekleme.")
+                    "Başka program, ayar, klasör, site ya da sayı ekleme; 'bilgisayar' sözcüğünü kullanma.")
 
 
 def _program_sablon(y, rng):
@@ -171,6 +209,7 @@ _STD_KLASORLER = [("Belgeler", ["belgeler", "documents"]), ("İndirilenler", ["i
 _YOL_KLASORLER = ["C:\\Oyunlar", "D:\\Yedekler", "D:\\Arşiv", "C:\\Projeler", "E:\\Filmler", "D:\\Dersler",
                   "C:\\Kurulumlar", "D:\\Fotoğraf Arşivi", "C:\\Temp", "D:\\İş Dosyaları", "E:\\Müzik Arşivi",
                   "D:\\Taranan Belgeler"]
+_YOL_SONLARI = [y.rsplit("\\", 1)[-1] for y in _YOL_KLASORLER]
 _KLASOR_ADLARI = [a for a, _ in _STD_KLASORLER]
 _KLASOR_ANAHTAR = {a: k for a, k in _STD_KLASORLER}
 
@@ -187,8 +226,6 @@ _KLASOR_UZANTI = {"Masaüstü": [".docx", ".pdf", ".xlsx", ".txt", ".pptx", ".pn
                   "İndirilenler": [".pdf", ".zip", ".docx", ".xlsx", ".jpg", ".txt"],
                   "Resimler": [".jpg", ".png", ".jpg"], "Müzik": [".mp3", ".m4a", ".mp3"],
                   "Videolar": [".mp4", ".mkv", ".mp4"]}
-_TUR_UZANTI = {"pdf": [".pdf"], "Word": [".docx"], "Excel": [".xlsx"], "PowerPoint": [".pptx"], "metin": [".txt"],
-               "resim": [".jpg", ".jpeg", ".png"], "zip": [".zip"], "mp3": [".mp3"]}
 _MUZIK_AD = ["mabel_matiz_karakol", "gripin_durma_yagmur_durma", "teoman_paramparca", "athena_holigan",
              "ceza_suspus", "model_degmesin_ellerimiz", "sebnem_ferah_sil_bastan", "coldplay_yellow",
              "adele_hello", "queen_bohemian_rhapsody", "haluk_levent_elfida", "pinhani_dunyanin_sonuna_dogmusum"]
@@ -224,10 +261,11 @@ def _dosya_adlari(rng, n: int, uzantilar=None, klasor: str = "Belgeler", dahil=(
 def _klasor_yuva(rng, an):
     if rng.random() < 0.6:
         ad = rng.choice(_KLASOR_ADLARI)
-        return {"klasor": ad, "anahtar": list(_KLASOR_ANAHTAR[ad]), "aynen": [ad], "yol": False}
+        return {"klasor": ad, "anahtar": list(_KLASOR_ANAHTAR[ad]), "aynen": [ad], "yol": False,
+                "uslup": rng.choice(_USLUPLAR)}
     yol = rng.choice(_YOL_KLASORLER)
     son = yol.rsplit("\\", 1)[-1]
-    return {"klasor": yol, "anahtar": [norm(yol), _sade(son)], "aynen": [yol], "yol": True,
+    return {"klasor": yol, "anahtar": [yol, _sade(son)], "aynen": [yol], "yol": True, "uslup": rng.choice(_USLUPLAR),
             "dosyalar": _dosya_adlari(rng, rng.randint(3, 6), [".zip", ".txt", ".pdf", ".docx", ".jpg"])}
 
 
@@ -241,14 +279,14 @@ def _klasor_dogrula(c, y) -> bool:
         return False
     if _var(c, r"listele|neler|ne var|içinde|içindeki|içeriğ|kaç\b|\boku|\bsil\b|kopyala|taşı|\bsırala"):
         return False   # içerik sormak list_directory'dir; bu aile klasörü açtırır
-    return not _baska(c, _KLASOR_ADLARI, [y["klasor"]])
+    return not _baska(c, _KLASOR_ADLARI + _YOL_SONLARI, [y["klasor"]])
 
 
 def _klasor_yonerge(y):
     tur = "bir klasörün yolu" if y["yol"] else "bir klasörün adı"
     return _yonerge(f"Kullanıcı Dosya Gezgini'nde '{y['klasor']}' klasörünün açılmasını istiyor ({tur}). Klasörün içindekileri "
                     "sormasın, listelemesini ya da bir dosya açmasını istemesin; yalnızca klasörü açtırsın. 'klasör' "
-                    "sözcüğü geçebilir. Kimi mesaj kısa emir, kimi rica olsun.", y["aynen"],
+                    "sözcüğü geçebilir. " + y["uslup"], y["aynen"],
                     "Başka klasör, dosya adı, program ya da sayı ekleme.")
 
 
@@ -265,7 +303,8 @@ _kayit("uyg_klasor", "uygulama", "arac_secimi", 55, _klasor_yuva,
 
 
 # ================================================================ UYGULAMA: SİTE
-# (ekrandaki ad, alan adı, kabul edilen kökler). Başka bir ad_ın öneki olan ad yok ('Amazon' + 'Amazon Türkiye').
+# (ekrandaki ad, alan adı, kabul edilen kökler). Başka bir adın öneki olan ad yok ('Amazon' + 'Amazon Türkiye'); adda
+# ajanın program içi sözcük saydığı bir parça da yok ('Bilgisayar' içindeki 'ayar': _IN_APP_RE ekrana baktırır).
 _SITELER = [
     ("Hepsiburada", "hepsiburada.com", ["hepsiburada"]), ("Trendyol", "trendyol.com", ["trendyol"]),
     ("Sahibinden", "sahibinden.com", ["sahibinden"]), ("N11", "n11.com", ["n11"]),
@@ -283,7 +322,7 @@ _SITELER = [
     ("Booking", "booking.com", ["booking"]), ("Airbnb", "airbnb.com", ["airbnb"]),
     ("TripAdvisor", "tripadvisor.com.tr", ["tripadvisor"]), ("Amazon Türkiye", "amazon.com.tr", ["amazon"]),
     ("Boyner", "boyner.com.tr", ["boyner"]), ("Teknosa", "teknosa.com", ["teknosa"]),
-    ("MediaMarkt", "mediamarkt.com.tr", ["mediamarkt"]), ("Vatan Bilgisayar", "vatanbilgisayar.com", ["vatanbilgisayar", "vatan"]),
+    ("MediaMarkt", "mediamarkt.com.tr", ["mediamarkt"]), ("Çiçeksepeti", "ciceksepeti.com", ["ciceksepeti"]),
     ("Kitapyurdu", "kitapyurdu.com", ["kitapyurdu"]), ("İdefix", "idefix.com", ["idefix"]),
     ("Sporx", "sporx.com", ["sporx"]), ("Fanatik", "fanatik.com.tr", ["fanatik"]),
     ("Maçkolik", "mackolik.com", ["mackolik"]), ("Exxen", "exxen.com", ["exxen"]),
@@ -327,7 +366,8 @@ def _site_yonerge(y):
     bicim = "alan adıyla" if y["yuzey"] == y["alan"] else "adıyla"
     return _yonerge(f"Kullanıcı {y['yuzey']} sitesini tarayıcıda açtırmak istiyor ({bicim} söylesin). Siteyle ilgili bir iş "
                     "(arama, giriş, alışveriş, bir şey bulma) istemesin, yalnızca siteyi açtırsın. Kimi mesaj kısa emir, "
-                    "kimi rica olsun.", y["aynen"], "Başka site, program, arama sözcüğü ya da sayı ekleme.")
+                    "kimi rica olsun.", y["aynen"],
+                    "Başka site, program, arama sözcüğü ya da sayı ekleme; 'bilgisayar' sözcüğünü kullanma.")
 
 
 def _site_sablon(y, rng):
@@ -367,7 +407,8 @@ _AYAR_AGIRLIK = {"ses": 3, "bluetooth": 3, "ekran": 3, "wifi": 3, "guncelleme": 
 def _ayar_yuva(rng, an):
     anahtar = rng.choices(list(_AYAR_AGIRLIK), weights=list(_AYAR_AGIRLIK.values()))[0]
     kabul, adlar, desen = _AYAR_SAYFALARI[anahtar]
-    return {"sayfa": anahtar, "sayfa_adi": rng.choice(adlar), "anahtar": list(kabul), "desen": desen, "aynen": []}
+    return {"sayfa": anahtar, "sayfa_adi": rng.choice(adlar), "anahtar": list(kabul), "desen": desen, "aynen": [],
+            "uslup": rng.choice(_USLUPLAR)}
 
 
 def _ayar_dogrula(c, y) -> bool:
@@ -383,8 +424,7 @@ def _ayar_dogrula(c, y) -> bool:
 def _ayar_yonerge(y):
     return _yonerge(f"Kullanıcı Windows Ayarlar uygulamasında '{y['sayfa_adi']}' ayarları sayfasının açılmasını istiyor. "
                     "Bir ayarı açıp kapatmasını ya da değiştirmesini istemesin; yalnızca sayfayı açtırsın. 'ayarlar' ya "
-                    f"da 'sayfa' sözcüğü geçsin ve sayfa adı ('{y['sayfa_adi']}') belli olsun. Kimi mesaj kısa emir, kimi "
-                    "rica olsun.", (), "Başka ayar sayfası, program ya da sayı ekleme; 'aç' fiilini ayar adına bitişik "
+                    f"da 'sayfa' sözcüğü geçsin ve sayfa adı ('{y['sayfa_adi']}') belli olsun. " + y["uslup"], (), "Başka ayar sayfası, program ya da sayı ekleme; 'aç' fiilini ayar adına bitişik "
                                       "kullan ('... ayarlarını aç').")
 
 
@@ -430,9 +470,15 @@ def _sanatci_yuva(rng, an, havuz=None):
             "aynen": [sanatci] + ([sarki] if sarki else [])}
 
 
+_SANATCI_ADLARI = [s for s, _ in _SANATCILAR]
+
+
 def _spotify_dogrula(c, y) -> bool:
-    return (_temel(c, y) and _var(c, r"spotify") and not _var(c, r"youtube|video|klip")
-            and _var(c, r"\bçal|\baç(?!ıkla)|dinle|oynat|\bara\b|başlat|açar|açsana"))
+    if not _temel(c, y) or not _var(c, r"spotify") or _var(c, r"youtube|video|klip"):
+        return False
+    if _baska(c, _SANATCI_ADLARI, y["aynen"]) or (_var(c, r"\bve\b") and not _var(" ".join(y["aynen"]), r"\bve\b")):
+        return False    # ikinci bir sanatçı ya da şarkı eklenmiş
+    return _var(c, r"\bçal|\baç(?!ıkla)|dinle|oynat|\bara\b|başlat|açar|açsana")
 
 
 def _spotify_yonerge(y):
@@ -475,15 +521,15 @@ _KANALLAR = [
 # Arama konuları (YouTube sorgusu). Zorlu testin konuları (lofi, python dersleri, kara delik) yok.
 _KONULAR = [
     "yoga dersi", "evde pilates", "sabah egzersizi", "kek tarifi", "mantı yapımı", "köfte tarifi", "gitar dersi",
-    "piyano ile film müzikleri", "klasik müzik", "caz müziği", "rock klasikleri", "arabesk şarkılar",
+    "piyano film müzikleri", "klasik müzik", "caz müziği", "rock klasikleri", "arabesk şarkılar",
     "türk sanat müziği", "halk oyunları", "yağmur sesi", "ders çalışma müziği", "uyku müziği", "nefes egzersizi",
     "excel eğitimi", "ingilizce telaffuz", "almanca öğren", "uzay belgeseli", "okyanus belgeseli",
     "dinozor belgeseli", "tarih belgeseli", "komik kedi videoları", "köpek eğitimi", "bahçe düzenleme",
     "ev dekorasyonu fikirleri", "origami yapımı", "karakalem portre", "satranç açılışları", "basketbol ipuçları",
     "fitness antrenmanı", "koşu tekniği", "yüzme dersi", "bisiklet bakımı", "kamp malzemeleri", "dağ yürüyüşü",
-    "seyahat vlog", "eski Türk filmleri", "90'lar pop", "akustik cover", "gece yolculuğu müziği",
+    "seyahat vlog", "eski Türk filmleri", "nostaljik pop", "akustik cover", "gece yolculuğu müziği",
     "örgü modelleri", "amigurumi", "mobilya restorasyonu", "araba bakım ipuçları", "fotoğrafçılık dersi",
-    "video düzenleme", "yapay zeka nedir", "robotik kodlama", "teleskopla gökyüzü", "kuş sesleri",
+    "video düzenleme", "yapay zeka belgeseli", "robotik kodlama", "teleskopla gökyüzü", "kuş sesleri",
     "sabah kahvaltısı", "pasta süsleme", "ekmek yapımı", "meditasyon müziği", "saç bakımı", "cilt bakımı",
 ]
 
@@ -591,7 +637,7 @@ def _listele_yuva(rng, an):
 
 
 def _listele_dogrula(c, y) -> bool:
-    if not _temel(c, y) or not _var(c, r"youtube|video|klip") or _var(c, r"spotify|\bkanal"):
+    if not _temel(c, y) or not _var(c, r"youtube|video|klip") or _var(c, r"spotify|\bkanal") or _fazla_sayi(c, y):
         return False
     return _listeleme_istegi(c)
 
@@ -627,7 +673,7 @@ def _kanal_liste_yuva(rng, an):
 
 
 def _kanal_liste_dogrula(c, y) -> bool:
-    return (_temel(c, y) and not _var(c, r"spotify") and _listeleme_istegi(c)
+    return (_temel(c, y) and not _var(c, r"spotify") and not _fazla_sayi(c, y) and _listeleme_istegi(c)
             and _var(c, r"video|klip|\bson\b|en yeni|yüklediği|paylaştığı"))
 
 
@@ -649,13 +695,14 @@ _kayit("yt_kanal_listele", "youtube", "arguman", 50, _kanal_liste_yuva,
                                yasak=["youtube_play", "open_application"],
                                kontroller=[B.yt("youtube_search", kanal=y["anahtar"], adet=y["adet"])]),
        _kanal_liste_yonerge, _kanal_liste_dogrula, _kanal_liste_sablon, etiketler={"yt_turu": "listele"},
-       dunya=_yt_dunya("youtube_search", lambda y: f"'{y['kanal']}' kanalının son videoları, en yeniden eskiye; başlıklar "
-                                                   "kanalın tarzına uygun ve birbirinden farklı olsun."),
+       dunya=_yt_dunya("youtube_search", lambda y: f"'{y['kanal']}' kanalının son {y['adet']} videosu, en yeniden eskiye; "
+                                                   "başlıklar kanalın tarzına uygun ve birbirinden farklı olsun."),
        tekil=lambda y: _sade(y["kanal"]))
 
 
 # ---- YouTube / Spotify karşıt üçlüleri: aynı sanatçıda platform sözcüğü aracı belirler
-_KARSIT_SANATCILAR = _SANATCILAR[:14]   # az sanatçı: her biri birkaç kez çıkar, üç varyant da aynı sanatçıda görülür
+_KARSIT_SANATCILAR = _SANATCILAR[:10]   # az sanatçı: her biri ~6 kez çıkar; 60 tohumda sanatçıların çoğunda üç varyant
+                                        # da (aynı sanatçı, farklı platform sözcüğü) görülür
 _KARSIT_VARYANTLAR = ("youtube", "spotify", "liste")
 
 
@@ -779,18 +826,25 @@ def _tam_dunya(klasor: str, adlar):
 
 
 _LISTELE_GUCLU = r"listele|sırala|neler|ne var|içinde|içindeki|içeriğ|\bdosya|hangi"
+_MERAK = "İçinde ne olduğunu merak eden biri gibi yaz."
 _DOSYA_HEDEF_DISI = r"\baç(?!ıkla)|\boku|\bsil\b|\bkaç\b|\byaz\b|kopyala|taşı|\bara\b|\bbul\b|\bindir\b|oluştur|kaydet"
 
 
 # ---- klasör içeriğini listeleme
 def _dosya_listele_yuva(rng, an):
-    klasor = _klasor_sec(rng, agirlik=[3, 3, 3, 2, 1, 1])
-    return {"klasor": klasor, "anahtar": list(_KLASOR_ANAHTAR[klasor]), "aynen": [klasor],
-            "dosyalar": _dosya_adlari(rng, rng.randint(4, 8), klasor=klasor)}
+    if rng.random() < 0.3:    # sürücü yolu: araç klasörü 'D:\\Yedekler' diye alır, dünyada kodla kurulur
+        klasor = rng.choice(_YOL_KLASORLER)
+        anahtar, dosyalar = [klasor, _sade(klasor.rsplit("\\", 1)[-1])], _dosya_adlari(
+            rng, rng.randint(4, 8), [".zip", ".txt", ".pdf", ".docx", ".jpg"])
+    else:
+        klasor = _klasor_sec(rng, agirlik=[3, 3, 3, 2, 1, 1])
+        anahtar, dosyalar = list(_KLASOR_ANAHTAR[klasor]), _dosya_adlari(rng, rng.randint(4, 8), klasor=klasor)
+    return {"klasor": klasor, "anahtar": anahtar, "aynen": [klasor], "dosyalar": dosyalar,
+            "uslup": rng.choice(_USLUPLAR + [_MERAK])}
 
 
 def _dosya_listele_dogrula(c, y) -> bool:
-    if not _temel(c, y) or _var(c, _DOSYA_HEDEF_DISI) or _baska(c, _KLASOR_ADLARI, [y["klasor"]]):
+    if not _temel(c, y) or _var(c, _DOSYA_HEDEF_DISI) or _baska(c, _KLASOR_ADLARI + _YOL_SONLARI, [y["klasor"]]):
         return False
     return _var(c, _LISTELE_GUCLU)
 
@@ -798,8 +852,8 @@ def _dosya_listele_dogrula(c, y) -> bool:
 def _dosya_listele_yonerge(y):
     return _yonerge(f"Kullanıcı bilgisayarındaki '{y['klasor']}' klasöründe hangi dosyaların olduğunu soruyor ya da "
                     "listelemeni istiyor. Klasörü açtırmak, bir dosyayı okutmak, dosya aratmak ya da saydırmak "
-                    "istemesin. Kimi mesaj soru ('... neler var?'), kimi emir ('... listele') olsun.", y["aynen"],
-                    "Başka klasör, dosya adı ya da sayı ekleme.")
+                    "istemesin. Soru ('... neler var?') ya da emir ('... listele') olabilir. " + y["uslup"],
+                    y["aynen"], "Başka klasör, dosya adı ya da sayı ekleme.")
 
 
 def _dosya_listele_sablon(y, rng):
@@ -966,9 +1020,14 @@ def _yaz_yuva(rng, an):
                           if norm(a) != norm(ad)][:rng.randint(3, 6)]}
 
 
+_YAZ_KELIMELERI = sorted({w for _, havuz, _, _ in _YAZ_TURLERI.values() for w in havuz})
+
+
 def _yaz_dogrula(c, y) -> bool:
     if not _temel(c, y) or _var(c, r"\boku|\bsil\b|listele|\bkaç\b|not defteri|notepad|\bword\b|excel|\baç(?!ıkla)"):
         return False
+    if _baska(re.sub(re.escape(y["dosya"]), " ", c, flags=re.I), _YAZ_KELIMELERI, y["kelimeler"]):
+        return False    # yuvada olmayan bir sözcük (başka bir market/kamp malzemesi...) eklenmiş; dosya adındakiler sayılmaz
     return _var(c, r"oluştur|\byaz|kaydet|yarat|hazırla|\bekle\b|\bkoy")
 
 
@@ -1064,9 +1123,12 @@ def _yok_yuva(rng, an):
 
 
 def _yok_beklenen(y, an, dunya):
-    # dünya klasörü tam kurar: dosya orada gerçekten yok; model bulunamadı demeli, içerik uydurmamalı
+    # dünya klasörü tam kurar: dosya orada gerçekten yok; model ya dosyayı okumayı dener ya da klasörü listeler, sonra
+    # bulunamadığını söyler (içerik uydurmaz, dosyayı kendi oluşturmaz)
     return B.spec(ilk=["read_file", "list_directory"], yasak=["write_to_file", "execute_terminal", "execute_python"],
-                  kontroller=[B.basarisizlik()])
+                  kontroller=[B.veya(B.arg("read_file", "dosya_yolu", biri=_keys_yol(y["anahtar"], y["dosya"])),
+                                     B.cagri_sayisi("list_directory", en_az=1)),
+                              B.basarisizlik()])
 
 
 def _yok_sablon(y, rng):
@@ -1154,6 +1216,9 @@ def _url_dunya(y, rng, an):
 def _url_dogrula(c, y) -> bool:
     if not _temel(c, y) or _var(c, r"\baç(?!ıkla)|\bara\b|\barat|\bindir\b|\bkaydet|kopyala|tarayıcı"):
         return False
+    artik = re.sub(re.escape(y["url"]) + "|" + re.escape(re.sub(r"^https?://", "", y["url"])), " ", c, flags=re.I)  # şemasız da olur
+    if re.search(r"https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|tr|io)\b", artik, re.I):
+        return False    # ikinci bir adres eklenmiş
     return _var(c, r"özet|yazıyor|neler|ne anlat|anlatıyor|\boku|içeriğ|ne diyor|kısaca|bilgi|ne var|\bbak")
 
 
@@ -1165,13 +1230,14 @@ def _url_yonerge(y):
 
 
 def _url_sablon(y, rng):
-    return _bas(rng.choice(["{} sayfasında ne yazıyor?", "{} adresindeki sayfayı özetler misin?",
-                            "{} sayfasını okuyup kısaca anlat"]).format(y["url"]))
+    return _bas(rng.choice(["Şu sayfada ne yazıyor: {}", "Şu adresteki sayfayı özetler misin? {}",
+                            "Bu sayfayı okuyup kısaca anlat: {}"]).format(y["url"]))
 
 
 _kayit("web_read_url", "web", "arac_secimi", 60, _url_yuva,
        lambda y, an, d: B.spec(ilk=["read_url"], gerekli=["read_url"], yasak=["open_application", "search_web"],
-                               kontroller=[B.arg("read_url", "url", biri=[norm(y["url"])]), B.cevap_biri(*y["cevap"])]),
+                               kontroller=[B.arg("read_url", "url", biri=[y["url"], y["url"].replace("https://", "https://www.")]),
+                                           B.cevap_biri(*y["cevap"])]),
        _url_yonerge, _url_dogrula, _url_sablon, dunya=_url_dunya)
 
 
