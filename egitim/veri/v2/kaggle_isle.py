@@ -177,8 +177,8 @@ def asama_kos(asama: str, a, durum: dict) -> int:
         return kod
     if asama == "tohum":  # deneme: aile başına 3 tohum (yazım ve öz üretim her aileyi az sayıda dener)
         return calistir(V2 / "tohumlar.py", "--olcek", a.olcek, *kuru, *(["--limit", "3"] if a.limit else []))
-    if asama == "sec":
-        return calistir(V2 / "sec.py", "--olcek", a.olcek, *kuru)
+    if asama == "sec":  # deneme koşusunda aile başına 3 tohum var: dağılım tabanları tutmaz, yalnız raporlanır
+        return calistir(V2 / "sec.py", "--olcek", a.olcek, *kuru, *(["--dagilim-uyari"] if a.limit else []))
 
     vakalar = [URETILEN / "vakalar_massive.jsonl", URETILEN / "vakalar_yazilan.jsonl"]
     if asama == "yaz":

@@ -286,7 +286,10 @@ vaka `basarisiz.jsonl`'a. `zorluk`: ilk geçen deneme 1 ise `kolay`, 2-4 ise `or
 
 Çalıştırma: `python uret.py --vakalar a.jsonl b.jsonl --cikti DIR --sunucu http://127.0.0.1:8000 --model-adi oz
 [--ogretmen] [--k 4] [--is 48] [--limit N] [--kuru] [--sure-siniri-saat 10]`. Biten vaka id'leri atlanır
-(sürdürme). Her 50 vakada ilerleme satırı (geçen oran, ortalama deneme, kategori kırılımı).
+(sürdürme). `--ogretmen` yalnız `basarisiz.jsonl`'daki vakaları dener. `--limit N` aileler arasında sırayla
+(round-robin) N vaka seçer: küçük denemede her aile temsil edilir. Süre sınırı dolarsa yeni vaka başlatılmaz,
+biten yazılır ve çıkış kodu 4 olur (aşama yarım; sürdürmede kalanlar koşar). Her 50 vakada ilerleme satırı
+(geçen oran, ortalama deneme, kategori kırılımı).
 
 ## MASSIVE (`massive_bol.py`)
 
@@ -366,7 +369,8 @@ yerleştirilir. `gurultu: true` ise kullanıcı mesajı `gurultu.boz` ile bozulu
 5. Çıktılar: `egitim_verisi_v2.jsonl` (bir satır bir vaka: `{"id", "grup", "davranislar", "kategori",
    "uretici", "ciftler": [...]}`), `manifest.json` (`sistem_istemi`, `araclar` (tools_list), tokenizer adı,
    `prompts.py`/`tool_schemas.py`/`main_agent.py`/`guvenlik.py`/`arguman_duzelt.py` sha1'leri, sayılar),
-   `dagilim_raporu.md`.
+   `dagilim_raporu.md`. Kapı çıkış koduyla bitse de bütün çıktılar önce yazılır. `--dagilim-uyari`: dağılım
+   kapısı yalnız raporlanır (aile başına birkaç tohumlu deneme koşusu).
 
 Eğitim tarafı (`egitim/bicimlendir.py`) `ciftler` biçimini okur: istem = sohbet şablonu(`[sistem] + mesajlar`,
 `araclar` ise manifest araçları, `add_generation_prompt=True`, `enable_thinking=dusunme`) + `onek`; sha1
@@ -376,13 +380,21 @@ denetlenir; hedef = `hedef + "<|im_end|>"`; istem maskelenir; doğrulama ayrım�
 
 `kaggle_isle.py` (defterin içinde): ön kontrol (2 GPU, sürücü, internet) -> vLLM kurulumu (`kaggle_calistir.kur`
 ile aynı sürüm sırası) -> aşamalar: `massive` (CPU) -> `tohum` (CPU) -> `yaz` (32B) -> `oz` (8B, `Qwen/Qwen3-8B`
-fp16, TP=2) -> `ogretmen` (32B) -> `sec` (CPU). Her aşama `uretilen_v2/<aşama>.tamam` yazar; süre sınırı
-(varsayılan 11 sa) dolarsa aşama temiz durur, çıktı paketlenir; aynı defter `--onceki-defter` ile sürdürülür.
-Sonunda `rapor.zip` (raporlar, denetim örnekleri, gizli test dosyası, küçük dosyalar) ve `sonuc_v2.zip`
-(her şey). Eğitim defteri veriyi bu defterin çıktısından girdi olarak okur (gömmeye gerek yok).
+fp16, TP=2) -> `ogretmen` (32B) -> `sec` (CPU). Bir aşama `uretilen_v2/<aşama>.tamam`'ı yalnız kodu 0 ise ve
+önceki bütün aşamalar tamamsa yazar; süre sınırı (varsayılan 11 sa) dolarsa aşama temiz durur. Defter, ön
+kontrol hatası dışında 0 ile biter: Kaggle bir sürümün çıktısını ancak o sürüm başarılıysa başka deftere girdi
+olarak bağlar (sürdürme ve eğitim buna dayanır). Yarıda kalan koşu başka adlı bir defterde `--onceki-defter` ile
+sürdürülür (önceki çıktı `uretilen_v2/`'ye kopyalanır, `.tamam` aşamalar ve biten vakalar atlanır). Sonunda
+`hat_ozeti.md` (aşama tablosu, dosya satır sayıları, başarısız vaka kırılımı ve örnekleri), `hat_durumu.json`
+ve `rapor.zip` (3 MB altı *.md/*.json, gizli test dosyası, günlüğün son 4.000 satırı). Ayrı bir `sonuc_v2.zip`
+yok: eğitim defteri `uretilen_v2/`'yi bu defterin çıktısından girdi olarak okur. `--limit N` deneme ölçeğidir:
+tohum aşamasında aile başına 3 tohum, öz üretimde N vaka, seçimde `--dagilim-uyari`.
 
-`kaggle_v2.py` (bulutta): `baslat [--kuru] [--onceki-defter X] [--asamalar ...] [--limit N]`, `durum`,
-`rapor` (küçük `rapor.zip`'i log üzerinden aktarır, `uretilen_v2/kaggle/`'a açar). Paket depodaki çalışma
+`kaggle_v2.py` (bulutta): `baslat [--kuru] [--deneme] [--onceki-defter X] [--asamalar ...] [--yeniden ...]
+[--limit N] [--sure S]`, `durum`, `log`, `rapor` (küçük `rapor.zip`'i bir CPU defterinin günlüğü üzerinden aktarır,
+`uretilen/kaggle/<defter>/`'e açar; kaggleusercontent bu ortamdan kapalı). `--deneme` ayrı bir defterde
+(`<defter>-deneme`) `--limit 60 --sure 3` ile koşar. API ile gönderilen defterde Kaggle Secrets okunamaz:
+yazar da öğretmen de defterin içindeki 32B'dir, dış API anahtarı gerekmez. Paket depodaki çalışma
 ağacından gömülü (base64) zip olarak gider.
 
 ## Sözleşme tablosu (konuşma sayısı)
