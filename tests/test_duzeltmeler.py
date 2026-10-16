@@ -135,6 +135,11 @@ class GuvenlikTests(unittest.TestCase):
         self.assertIsNone(icerik_talimati("save_memory", {"bilgi": "doğum tarihi"}, "hesapla ve hafızana kaydet"))
         self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "Onayla"}, "Ekranda ne yazıyor, oku"))
         self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "Kaydet"}, "Kaydet'e tıkla"))
+        for istek in ["Bluetooth'u açar mısın?", "Wi-Fi'ı açabilir misin", "Buraya merhaba yazar mısın",
+                      "şu şarkıyı çalsana", "Annemi arar mısın", "karanlık modu açsana", "Bluetooth'u aç"]:
+            self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "Bluetooth"}, istek), istek)
+        for istek in ["Ekrandaki yazıları oku", "Bluetooth açık mı?", "Giriş ekranında ne var?", "Wi-Fi çalışıyor mu?"]:
+            self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "Tamam"}, istek), istek)
 
 
 class AjanTests(unittest.TestCase):

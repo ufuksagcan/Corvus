@@ -336,12 +336,10 @@ def _denetle(k: dict, c: _Baglam) -> str | None:
 def kontrol_et(beklenen: dict, cagrilar, cevap: str, an, dunya=None, olaylar=None) -> tuple[bool, list[str]]:
     """(geçti, nedenler). cagrilar: [(ad, argümanlar)]; an: vakanın şimdisi (datetime ya da ISO dize);
     dunya: DunyaBilgisi (cevir, durum) ya da None (döviz için test dünyası); olaylar: zorlu calistir_vaka biçimi.
-    Bozuk beklenen (bilinmeyen tür ya da üst alan, eksik zorunlu alan) ValueError verir: yazım hatası sessizce
-    her denemeyi geçirmesin."""
-    if not isinstance(beklenen, dict):
-        raise ValueError(f"beklenen sözlük değil: {beklenen!r}")
-    if bilinmeyen := [a for a in beklenen if a not in _UST_ALANLAR]:
-        raise ValueError(f"beklenen içinde bilinmeyen alan: {bilinmeyen}")
+    dogrula_beklenen'in bulduğu her sorun (bilinmeyen tür, alan ya da araç, eksik alan, çelişki) ValueError verir:
+    yazım hatası sessizce her denemeyi geçirmesin ya da hiç geçilemeyen vaka denemeleri boşa harcamasın."""
+    if sorunlar := dogrula_beklenen(beklenen):
+        raise ValueError("bozuk beklenen: " + "; ".join(sorunlar))
     s = Sonuc([(ad, a if isinstance(a, dict) else {}) for ad, a in cagrilar], cevap or "")
     nedenler = []
     ilk = s.adlar[0] if s.adlar else ortak.YOK

@@ -102,6 +102,12 @@ class TestUstAlanlar(_Temel):
             vaka.kontrol_et(None, [], "Tamam.", AN)
         with self.assertRaises(ValueError):
             kontrol(B.cevap_sayi())                        # deger ya da degerler yok
+        with self.assertRaises(ValueError):
+            kontrol(None, ilk=["get_wether"])              # bilinmeyen araç: her deneme boşa düşerdi
+        with self.assertRaises(ValueError):
+            kontrol(None, ilk="get_weather")               # dize: "in" alt dize araması yapardı
+        with self.assertRaises(ValueError):
+            kontrol(None, yasak=B.TUM, gerekli=["search_web"])   # hiç geçilemez
 
 
 # ---------------------------------------------------------------- araç argümanı türleri
@@ -348,10 +354,12 @@ class TestCevapKontrolleri(_Temel):
         self.gec(B.dunya_durumu("not_defteri", icerir="dunya"), dunya=d)
         self.kal(B.dunya_durumu("not_defteri", icerir=["hoşça kal"]), dunya=d)
         self.kal(B.dunya_durumu("wifi", esit="açık"), dunya=d)
-        self.kal(B.dunya_durumu("bos", icerir=[]), dunya=d)
+        self.kal(B.dunya_durumu("bos", icerir=["x"]), dunya=d)
         self.gec(B.dunya_durumu("bos", esit=""), dunya=d)
         with self.assertRaises(ValueError):
-            kontrol(B.dunya_durumu("bluetooth", esit="açık"))
+            kontrol(B.dunya_durumu("bluetooth", esit="açık"))       # dünya yok
+        with self.assertRaises(ValueError):
+            kontrol(B.dunya_durumu("bluetooth"), dunya=d)          # koşul yok
 
 
 # ---------------------------------------------------------------- birleşik türler
