@@ -71,8 +71,12 @@ if subprocess.run([sys.executable, '-u', a[0]], env={**os.environ, 'YENIDEN': YE
 def kaggle(*arg, yakala=False):
     komut = ["kaggle", *arg]
     print("$", " ".join(komut), flush=True)
-    r = subprocess.run(komut, capture_output=yakala, text=True)
-    if r.returncode != 0:
+    # kernels push, reddedildiğinde de ("Maximum weekly GPU quota ... reached") 0 ile döner: çıktısı denetlenir
+    gonder = arg[:2] == ("kernels", "push")
+    r = subprocess.run(komut, capture_output=yakala or gonder, text=True)
+    if gonder and not yakala:
+        print(r.stdout.strip(), r.stderr.strip(), sep="\n", flush=True)
+    if r.returncode != 0 or (gonder and "error" in (r.stdout + r.stderr).lower()):
         if yakala:
             print(r.stdout, r.stderr, sep="\n")
         sys.exit(f"Kaggle komutu başarısız: {' '.join(komut)}")
