@@ -47,11 +47,11 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # Unsloth tek GPU kullanır; iki T4 g�
 TABAN_MODEL = "unsloth/Qwen3-8B-bnb-4bit"  # asistanın bilgisayarda kullandığı modelle aynı
 TOKENIZER = "Qwen/Qwen3-8B"               # resmi sohbet şablonu (asistanla birebir aynı)
 MAX_UZUNLUK = 6144
-EN_FAZLA_EPOCH = 2        # kota sınırı; bkz. kaggle_egitim.py
+EN_FAZLA_EPOCH = EPOCH    # kota sınırı; bkz. kaggle_egitim.py
 SABIR = 2
 OGRENME_ORANI = 1e-4
 LORA_R = 16
-DOGRULAMA_ORANI = 0.06  # Colab defterinde 0.12; az veride eğitime daha çok konuşma kalsın
+DOGRULAMA_ORANI = 0.03 if V2_VERI else 0.06  # Colab defterinde 0.12; v2 tek epoch: doğrulama yalnız ölçü
 CIKTI = "qwen3-asistan-lora"
 SURE_SINIRI_SAAT = 10.5   # Kaggle oturumu 12 saatte kesilir; epoch sonu doğrulaması ve kaydetme için pay
 ARA_KAYIT_ADIM = 5 if DENEME else 50  # bu kadar optimizer adımında bir ara kayıt (çökme olursa kayıp sınırlı kalsın)
@@ -69,9 +69,19 @@ subprocess.run("pip install -q peft bitsandbytes accelerate 2>&1 | tail -n 2", s
 print("Kurulum bitti:", gecen(), flush=True)
 subprocess.run("nvidia-smi --query-gpu=name,memory.total --format=csv", shell=True)
 
-konusmalar = [json.loads(s) for s in lzma.decompress(base64.b64decode(VERI)).decode("utf-8").splitlines() if s.strip()]
+if V2_VERI:  # v2: veri üretim defterinin çıktısı girdi olarak bağlı (gömülmez); çağrı başına çiftler + manifest
+    import hashlib
+    yollar = sorted(glob.glob("/kaggle/input/**/uretilen_v2/egitim_verisi_v2.jsonl", recursive=True))
+    assert yollar, "egitim_verisi_v2.jsonl bulunamadı: veri üretim defterinin çıktısı girdi olarak bağlı değil."
+    ham = open(yollar[0], "rb").read()
+    VERI_OZETI = hashlib.sha1(ham).hexdigest()[:12]
+    konusmalar = [json.loads(s) for s in ham.decode("utf-8").splitlines() if s.strip()]
+    manifest = json.load(open(os.path.join(os.path.dirname(yollar[0]), "manifest.json"), encoding="utf-8"))
+    print(f"v2 verisi: {yollar[0]} (özet {VERI_OZETI}), {sum(len(k['ciftler']) for k in konusmalar)} çift", flush=True)
+else:
+    konusmalar = [json.loads(s) for s in lzma.decompress(base64.b64decode(VERI)).decode("utf-8").splitlines() if s.strip()]
 if DENEME:
-    konusmalar = random.Random(0).sample(konusmalar, 60)
+    konusmalar = random.Random(0).sample(konusmalar, min(60, len(konusmalar)))
 print(f"{len(konusmalar)} konuşma", flush=True)
 '''
 
@@ -100,7 +110,12 @@ devam = any(d.startswith("checkpoint-") for d in os.listdir(KAYIT_DIZINI))
 print("Önceki ara kayıttan sürüyor" if devam else "Baştan başlıyor", flush=True)
 
 tokenizer = AutoTokenizer.from_pretrained(TOKENIZER)
-egitim, dogrulama, atlanan = veri_setini_hazirla(konusmalar, tokenizer, MAX_UZUNLUK, DOGRULAMA_ORANI)
+if V2_VERI:
+    egitim, dogrulama, sayac = ciftlerden_hazirla(konusmalar, manifest, tokenizer, MAX_UZUNLUK, DOGRULAMA_ORANI)
+    atlanan = sayac.get("uzun", 0)
+    print("Çiftler:", sayac, flush=True)
+else:
+    egitim, dogrulama, atlanan = veri_setini_hazirla(konusmalar, tokenizer, MAX_UZUNLUK, DOGRULAMA_ORANI)
 if DENEME:
     dogrulama = dogrulama[:16]
 uzunluk = [len(o["input_ids"]) for o in egitim]
@@ -209,11 +224,16 @@ try:
     if UNSLOTH:
         FastLanguageModel.for_inference(model)
     model.eval()
-    sohbet = next(k for k in konusmalar if k["mod"] == "sohbet")
+    if V2_VERI:  # sistem istemi + ilk çiftin bağlam mesajı (tarih, hafıza): çalışma anındaki istemin başı
+        bas = [{"role": "system", "content": manifest["sistem_istemi"]}, konusmalar[0]["ciftler"][0]["mesajlar"][0]]
+        araclar = manifest["araclar"]
+    else:
+        sohbet = next(k for k in konusmalar if k["mod"] == "sohbet")
+        bas, araclar = [sohbet["messages"][0]], sohbet["tools"]
     for soru in ["Masaüstümde hangi dosyalar var?", "Merhaba, bugün nasılsın?",
                  "Yarın sabah 9'da toplantım var, bunu unutmamam lazım."]:
-        mesajlar = [sohbet["messages"][0], {"role": "user", "content": soru}]
-        istem = tokenizer.apply_chat_template(mesajlar, tools=sohbet["tools"], tokenize=False,
+        mesajlar = [*bas, {"role": "user", "content": soru}]
+        istem = tokenizer.apply_chat_template(mesajlar, tools=araclar, tokenize=False,
                                               add_generation_prompt=True, enable_thinking=False)
         girdi = tokenizer(istem, return_tensors="pt", add_special_tokens=False).to(model.device)
         with torch.no_grad():
@@ -224,20 +244,25 @@ except Exception as e:
 '''
 
 
-def defter_kodu(veri: Path, deneme: bool) -> tuple[str, str]:
-    ham = veri.read_bytes()
-    ozet = hashlib.sha1(ham).hexdigest()[:12]
-    gomulu = base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
+def defter_kodu(veri: Path | None, deneme: bool, epoch: int) -> tuple[str, str]:
+    if veri is None:  # v2: veri girdi olarak bağlanan üretim defterinden okunur, özeti defterde hesaplanır
+        gomulu, ozet = "", "v2"
+    else:
+        ham = veri.read_bytes()
+        ozet = hashlib.sha1(ham).hexdigest()[:12]
+        gomulu = base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
     bicim = (EGITIM / "bicimlendir.py").read_text(encoding="utf-8")
-    bas = f"VERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\n"
+    bas = (f"VERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\nV2_VERI = {veri is None!r}\n"
+           f"EPOCH = {epoch}\n")
     return bas + AYARLAR + "\n# --- egitim/bicimlendir.py ---\n" + bicim + EGITIM_KODU, ozet
 
 
-def baslat(veri: Path, onceki_defter: str | None, deneme: bool, kuru: bool):
+def baslat(veri: Path | None, onceki_defter: str | None, deneme: bool, kuru: bool, v2_defter: str | None = None,
+           epoch: int = 2):
     defter = DEFTER + "-deneme" if deneme else DEFTER  # deneme asıl defterin sürümlerine karışmasın
     if onceki_defter == defter:
         sys.exit("Önceki defter ile başlatılacak defter aynı; KAGGLE_DEFTER ile başka bir defter adı verin.")
-    kod, ozet = defter_kodu(veri, deneme)
+    kod, ozet = defter_kodu(None if v2_defter else veri, deneme, epoch)
     compile(kod, "egitim.py", "exec")
     df = GECICI / defter.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -246,7 +271,7 @@ def baslat(veri: Path, onceki_defter: str | None, deneme: bool, kuru: bool):
         "id": defter, "title": defter.split("/")[1].replace("-", " "), "code_file": "egitim.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
-        "kernel_sources": [onceki_defter] if onceki_defter else [], "model_sources": []}, indent=1))
+        "kernel_sources": [d for d in (v2_defter, onceki_defter) if d], "model_sources": []}, indent=1))
     print(f"Hazır: {df} (veri özeti {ozet}, defter kodu {len(kod) // 1024} KB)")
     if kuru:
         return
@@ -263,9 +288,12 @@ def main():
     p.add_argument("--onceki-defter", help="süre dolup yarıda kalan eğitim defteri (kullanıcı/slug)")
     p.add_argument("--deneme", action="store_true", help="60 konuşma, 12 adım: kurulum ve kaydetme denemesi")
     p.add_argument("--kuru", action="store_true", help="hiçbir şey göndermeden defter klasörünü hazırla")
+    p.add_argument("--v2-defter", help="v2 veri üretim defteri (kullanıcı/slug): çıktısındaki egitim_verisi_v2.jsonl "
+                                       "girdi olarak bağlanır, --veri kullanılmaz")
+    p.add_argument("--epoch", type=int, default=2, help="en fazla epoch (v2 için 1 önerilir: çift bütçesi buna göre)")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru)
+        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru, a.v2_defter, a.epoch)
     elif a.islem == "durum":
         print(kaggle("kernels", "status", DEFTER + "-deneme" if a.deneme else DEFTER, yakala=True))
     else:

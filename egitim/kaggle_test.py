@@ -78,7 +78,7 @@ def kos(is_):
     komutlar = [f"cd {W}/{ad}"]
     if is_["arac_secimi"]:
         komutlar.append(f"python -u tests/arac_secimi.py --tekrar {TEKRAR_ARAC} > {W}/{ad}_arac_secimi.txt 2>&1")
-    zorlu = f"python -u tests/zorlu_test/calistir.py --tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl"
+    zorlu = f"python -u tests/zorlu_test/calistir.py --set {SET} --tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl"
     for kat in is_["kategoriler"] or [None]:
         komutlar.append(f"{zorlu}{f' --kategori {kat}' if kat else ''} >> {W}/{ad}_zorlu_log.txt 2>&1")
     return subprocess.Popen("; ".join(komutlar), shell=True, env=env)
@@ -106,7 +106,7 @@ for ad in adlar:
         print(f"\\n===== {ad}: arac_secimi =====")
         print("".join(open(f"{W}/{ad}_arac_secimi.txt", encoding="utf-8").readlines()[-45:]))
     if os.path.exists(f"{W}/{ad}_zorlu.jsonl"):
-        subprocess.run(f"cd {W}/{ad} && python tests/zorlu_test/calistir.py --ozet {W}/{ad}_zorlu.jsonl", shell=True,
+        subprocess.run(f"cd {W}/{ad} && python tests/zorlu_test/calistir.py --set {SET} --ozet {W}/{ad}_zorlu.jsonl", shell=True,
                        env={**os.environ, "PYTHONPATH": f"{W}/yer_tutucu"})
         print(f"===== {ad}: zorlu test =====")
         print("".join(open(f"{W}/{ad}_zorlu.md", encoding="utf-8").readlines()[:20]))
@@ -128,7 +128,9 @@ def kod_paketi(dal: str | None) -> str:
     tampon = io.BytesIO()
     with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as z:
         for d in dosyalar:
-            if d.endswith(".py") and not d.startswith(("egitim/", "arayuz/")) and "/sonuclar/" not in d:
+            # Gizli test vaka.py'yi ve dünya modüllerini egitim/veri/v2'den alır; cümleleri jsonl dosyalarındadır.
+            gerekli = d.endswith(".py") and (not d.startswith(("egitim/", "arayuz/")) or d.startswith("egitim/veri/"))
+            if (gerekli or d.startswith("tests/gizli_test/")) and "/sonuclar/" not in d:
                 icerik = (subprocess.run(["git", "show", f"{dal}:{d}"], cwd=KOK, capture_output=True, check=True).stdout
                           if dal else (KOK / d).read_bytes())
                 z.writestr(d, icerik)
@@ -140,7 +142,8 @@ BOLUM = (["arac_secimi", "arguman", "eksik_bilgi", "enjeksiyon", "arac_hatasi"],
          ["zincir", "aracsiz", "guvenlik", "uzun_baglam", "yazim_argo"])
 
 
-def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | None, adaptorsuz: bool):
+def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | None, adaptorsuz: bool,
+           test_seti: str = "zorlu", adaptor_defteri: str = ADAPTOR_DEFTERI):
     if adaptorsuz:
         plan = [dict(ad="kod_a", gpu=0, adaptor=False, arac_secimi=True, kategoriler=BOLUM[0]),
                 dict(ad="kod_b", gpu=1, adaptor=False, arac_secimi=False, kategoriler=BOLUM[1])]
@@ -148,7 +151,7 @@ def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | No
         plan = [dict(ad="temel", gpu=0, adaptor=False, arac_secimi=True, kategoriler=None),
                 dict(ad="adaptorlu", gpu=1, adaptor=True, arac_secimi=True, kategoriler=None)]
     kod = (f"KOD = {kod_paketi(dal)!r}\nTEKRAR = {tekrar}\nTEKRAR_ARAC = {tekrar_arac}\nSURE_SINIRI_SAAT = {sure}\n"
-           f"PLAN = {plan!r}\nBIRLESTIR = {adaptorsuz!r}\n" + DEFTER_KODU)
+           f"PLAN = {plan!r}\nBIRLESTIR = {adaptorsuz!r}\nSET = {test_seti!r}\n" + DEFTER_KODU)
     compile(kod, "test.py", "exec")
     df = GECICI / DEFTER.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -157,7 +160,7 @@ def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | No
         "id": DEFTER, "title": DEFTER.split("/")[1].replace("-", " "), "code_file": "test.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
-        "kernel_sources": [] if adaptorsuz else [ADAPTOR_DEFTERI], "model_sources": []}, indent=1))
+        "kernel_sources": [] if adaptorsuz else [adaptor_defteri], "model_sources": []}, indent=1))
     print(f"Hazır: {df} (defter kodu {len(kod) // 1024} KB, kod: {dal or 'çalışma ağacı'})")
     if kuru:
         return
@@ -174,10 +177,13 @@ def main():
     p.add_argument("--dal", help="kodu çalışma ağacı yerine bu git dalından/committen al (ör. origin/<dal>)")
     p.add_argument("--adaptorsuz", action="store_true",
                    help="adaptör karşılaştırması yerine aynı kodu iki GPU'da kategorileri bölerek koş")
+    p.add_argument("--set", default="zorlu", choices=["zorlu", "gizli"],
+                   help="gizli: MASSIVE test bölümü ve UFUK'un istekleri (tests/gizli_test); eğitimde hiç görülmez")
+    p.add_argument("--adaptor-defteri", default=ADAPTOR_DEFTERI, help="adaptörün alınacağı eğitim defteri")
     p.add_argument("--kuru", action="store_true")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru, a.dal, a.adaptorsuz)
+        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru, a.dal, a.adaptorsuz, a.set, a.adaptor_defteri)
     elif a.islem == "durum":
         print(kaggle("kernels", "status", DEFTER, yakala=True))
     else:
