@@ -4,6 +4,7 @@ import re
 import threading
 import uuid
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -151,10 +152,23 @@ def _plan_steps_as_calls(text: str) -> list[dict]:
 _REFUSAL_RE = re.compile(r"yapamam|yapamıyorum|yapamadım|mümkün değil|olanağım yok|erişimim yok", re.IGNORECASE)
 
 
+_HARFSIZ = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
 def _grounded(konum: str, known: str) -> bool:
-    """Konum, kullanıcının söylediklerinde, hafızada ya da araç sonuçlarında geçiyor mu (uydurma değil mi)?"""
-    words = [w for w in re.findall(r"\w+", kucuk(konum)) if len(w) >= 3]
-    return any(w[:4] in known for w in words)
+    """Konum, kullanıcının söylediklerinde, hafızada ya da araç sonuçlarında geçiyor mu (uydurma değil mi)?
+    Türkçe harfsiz yazılan ("balikesirde") ve tek harfi kaymış ("erzrumda") şehir de söylenmiş sayılır: model adı
+    doğru yazınca kullanıcıya şehri yeniden sormayalım."""
+    known = kucuk(known).translate(_HARFSIZ)
+    known_words = re.findall(r"\w+", known)
+    for w in re.findall(r"\w+", kucuk(konum).translate(_HARFSIZ)):
+        if len(w) < 3:
+            continue
+        if w[:4] in known:
+            return True
+        if len(w) >= 5 and any(SequenceMatcher(None, w, k[:len(w)]).ratio() >= 0.8 for k in known_words if len(k) >= 4):
+            return True
+    return False
 
 
 def _claim_tool(claim: str) -> str | None:

@@ -198,6 +198,16 @@ class AjanTests(unittest.TestCase):
         list(agent.run("Hava nasıl?"))
         self.assertEqual(tools.ran[0][0], "get_weather")
 
+    def test_turkce_harfsiz_ya_da_hatali_yazilan_sehir_sorulmaz(self):
+        # "balikesirde" yazan kullanıcıya, model "Balıkesir" dediği için "Hangi şehir?" sorulmasın
+        for konum, mesaj in [("Balıkesir", "balikesirde yarin hava nasil"), ("Muğla", "mugla hava durumu"),
+                             ("Şanlıurfa", "sanliurfada hava nasil"), ("Erzurum", "erzrumda hava nasıl")]:
+            agent, _, tools = make_agent([call("get_weather", konum=konum), "Güneşli."])
+            list(agent.run(mesaj))
+            self.assertEqual([n for n, _ in tools.ran], ["get_weather"], mesaj)
+        agent, _, tools = make_agent([call("get_weather", konum="Ankara")])
+        self.assertEqual(final_text(list(agent.run("bugun hava nasil"))), KONUM_SORUSU)
+
     def test_zamansiz_hatirlatma_sorar(self):
         agent, _, tools = make_agent([call("schedule_task", mesaj="Ali'nin doğum günü", saniye=60)])
         self.assertEqual(final_text(list(agent.run("Ali'nin doğum gününü hatırlat"))), ZAMAN_SORUSU)
