@@ -194,6 +194,10 @@ class AssistantTools:
 
     # ---------------- Hafıza ----------------
     def save_memory(self, bilgi: str) -> str:
+        from guvenlik import HASSAS_MESAJ, hassas_veri
+        kind = hassas_veri(bilgi)
+        if kind:  # ajan döngüsü de engeller; araç doğrudan çağrılırsa diye burada da
+            return HASSAS_MESAJ.format(tur=kind)
         memory_id, is_new = self.memory.add(bilgi)
         return f"Hafızaya kaydedildi: {bilgi}" if is_new else f"Bu bilgi zaten hafızada vardı: {bilgi}"
 
@@ -340,8 +344,8 @@ class AssistantTools:
                 "ses_ac": ("volumeup", 5, "Ses açıldı (5 kademe)"),
                 "ses_kis": ("volumedown", 5, "Ses kısıldı (5 kademe)"),
                 "sessiz": ("volumemute", 1, "Ses kapatıldı/açıldı")}
-        from screen_control import normalize
-        key = normalize(eylem).replace(" ", "_").replace("/", "_")
+        from arguman_duzelt import medya_esanlami
+        key = medya_esanlami(eylem)  # "duraklat", "durdur", "pause" -> oynat_duraklat
         if key not in keys:
             return f"Bilinmeyen eylem: {eylem}. Geçerli eylemler: {', '.join(keys)}"
         name, times, message = keys[key]
