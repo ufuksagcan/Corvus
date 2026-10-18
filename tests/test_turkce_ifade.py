@@ -67,7 +67,7 @@ class YerPara(unittest.TestCase):
     def test_yer(self):
         for metin, beklenen in [("izmir'de", "İzmir"), ("adanaya", "Adana"), ("kadıköy istanbul", "Kadıköy, İstanbul"),
                                 ("new york'ta", "New York"), ("londrada", "Londra"), ("istanbul'un", "İstanbul"),
-                                ("evde", None)]:
+                                ("evde", None), ("sana", None), ("new", None), ("san francisco'da", "San Francisco")]:
             self.assertEqual(yer_coz(metin), beklenen, metin)
 
     def test_para(self):

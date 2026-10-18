@@ -297,7 +297,9 @@ _DUNYA = ("londra paris berlin roma madrid barselona amsterdam brüksel viyana p
           "almanya fransa italya ispanya ingiltere amerika japonya çin rusya yunanistan azerbaycan gürcistan").split()
 # Birden fazla sözcüklü adlar
 _COK_SOZCUK = ["new york", "los angeles", "san francisco", "las vegas", "hong kong"]
-YERLER = set(_IL) | set(_DUNYA) | set(_COK_SOZCUK)
+# Çok sözcüklü adların Türkçe sözcüklerle çakışan parçaları tek başına yer sayılmaz: "sana" San'a, "new" New olmasın.
+_CAKISAN_PARCALAR = {"san", "las", "los", "new", "hong", "kong"}
+YERLER = (set(_IL) | set(_DUNYA) | set(_COK_SOZCUK)) - _CAKISAN_PARCALAR
 _YER_EKLERI = ("", "da", "de", "ta", "te", "nda", "nde", "a", "e", "ya", "ye", "na", "ne", "ın", "in", "un", "ün",
                "nın", "nin", "nun", "nün", "ı", "i", "u", "ü", "yı", "yi", "yu", "yü", "dan", "den", "tan", "ten",
                "ndan", "nden", "daki", "deki", "taki", "teki", "ndaki", "ndeki", "lı", "li", "lu", "lü")
