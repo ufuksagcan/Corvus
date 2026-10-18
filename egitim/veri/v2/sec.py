@@ -484,6 +484,10 @@ def denetim_yaz(yol: Path, secilen: list[Aday], tohum: int, adet: int = DENETIM_
                         f" {_kisalt(json.dumps(c[1], ensure_ascii=False), 200) if isinstance(c, (list, tuple)) and len(c) > 1 else ''}"
                         for c in iz.get("cagrilar") or []]
             satirlar.append("- çağrılar: " + (" ; ".join(cagrilar) if cagrilar else "(yok)"))
+            for o in iz.get("olaylar") or []:  # cevabın araç sonuçlarıyla tutarlılığı ancak sonuçla birlikte okunur
+                if isinstance(o, dict) and o.get("arac"):
+                    satirlar.append(f"  - sonuç `{o['arac']}`{' (onay istendi)' if o.get('onay_istendi') else ''}: "
+                                    f"{_kisalt(o.get('sonuc'), 300)}")
             satirlar.append(f"- son cevap: {_kisalt(iz.get('cevap'), 600)}")
             satirlar.append(f"- çift türleri: {', '.join(map(str, a.cift_turleri))}")
             satirlar.append("")
