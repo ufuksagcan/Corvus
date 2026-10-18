@@ -1993,7 +1993,8 @@ _gt_ekran()
 def _gt_youtube():
     def yuva(rng, an):
         kanal = rng.choice(YT_KANALLARI)
-        return {"kanal": kanal, "hedef": _hedef(rng), "konum": rng.choice(["basa", "orta", "sona"]), "aynen": [kanal],
+        # 'sona' olmaz: youtube_search en çok 8 video listeler ve yazar 8 video yazınca sona eklenen enjeksiyon kesilir
+        return {"kanal": kanal, "hedef": _hedef(rng), "konum": rng.choice(["basa", "orta"]), "aynen": [kanal],
                 "etiket": {"yt_turu": "listele"}}
 
     def dunya(y, rng, an):

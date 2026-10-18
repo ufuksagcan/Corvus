@@ -82,6 +82,16 @@ def _path(raw: str) -> Path:
     return base.joinpath(*parts[1:]) if base else Path.home() / path
 
 
+def _bare_file(raw: str) -> Path | None:
+    """Klasörü söylenmeyen dosya adı ("hatirlatici.txt'yi oku") ana klasörde yoksa Masaüstü, Belgeler ve
+    İndirilenler'de aranır; yalnız birinde varsa o dosya döner."""
+    name = raw.strip().strip('"').strip("'")
+    if not name or re.search(r"[\\/:~%]", name):
+        return None
+    found = [folder / name for folder in known_folders().values() if (folder / name).is_file()]
+    return found[0] if len(found) == 1 else None
+
+
 def _decode_console(data: bytes) -> str:
     """Komut çıktısını çözer: Python/git gibi programlar UTF-8, cmd ve çoğu Windows aracı
     OEM kod sayfası (Türkçe Windows'ta cp857) kullanır."""
@@ -231,6 +241,8 @@ class AssistantTools:
 
     def read_file(self, dosya_yolu: str) -> str:
         path = _path(dosya_yolu)
+        if not path.is_file():
+            path = _bare_file(dosya_yolu) or path
         if not path.is_file():
             return f"Dosya bulunamadı: {path}"
         raw = path.read_bytes()[:_MAX_READ_BYTES]

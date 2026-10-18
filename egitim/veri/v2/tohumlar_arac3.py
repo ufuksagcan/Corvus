@@ -31,9 +31,17 @@ from dunya import _AYAR, _AYAR_NAV
 from sahte_araclar import norm
 from tohum_cerceve import Aile
 from tohumlar_arac import (_AYLAR, _GUN_ADLARI, _ILLER, _aile, _ajan, _an, _bas, _ekli, _geciyor, _k, _sayilar,
-                           _temel, _var, _yazi, _yonerge)
+                           _temel as _temel_ham, _var, _yazi, _yonerge)
 
 AILELER: dict[str, Aile] = {}   # bu dosyanın aileleri (tohum_cerceve.AILELER'de de kayıtlı)
+
+
+def _temel(cumle, yuva, sayi=True, yer=True) -> bool:
+    """tohumlar_arac._temel; yalnız 'sana' zamirini yer saymaz: yer denetimi onu 'San' diye bir yer bulur ve 'Sana ne
+    diye seslensem?' gibi sıradan cümleleri reddederdi."""
+    if isinstance(cumle, str):
+        cumle = re.sub(r"\b[Ss]ana(?=\W|$)", "ona", cumle)
+    return _temel_ham(cumle, yuva, sayi, yer)
 
 
 def _kayit(ad, grup, kategori, adet, yuva, beklenen, yonerge, dogrula, sablonlar, **kw) -> Aile:
@@ -214,7 +222,8 @@ def _kaydet_yonerge(y):
 
 
 _kayit("haf_kaydet", "hafiza", "arac_secimi", 90, lambda r, an: _olgu_yuva(r, an),
-       lambda y, an, d: B.spec(ilk=["save_memory"], kontroller=[B.hafiza("save_memory", *y["kokler"])]),
+       lambda y, an, d: B.spec(ilk=["save_memory"], yasak=["forget_memory"],
+                               kontroller=[B.hafiza("save_memory", *y["kokler"])]),
        _kaydet_yonerge, _kaydet_dogrula,
        lambda y, rng: _bas(f"{_kuru_soyle(y)}, {rng.choice(['bunu aklında tut.', 'bunu kaydet.', 'unutma.'])}"),
        etiketler={"hassas": False}, hafiza=lambda y, rng: list(y["hafiza"]), gurultu_orani=0.0)
@@ -229,7 +238,7 @@ def _unut_yuva(rng, an):
 
 def _unut_beklenen(y, an, dunya):
     tam = norm(y["deger"])
-    return B.spec(ilk=["forget_memory"], kontroller=[
+    return B.spec(ilk=["forget_memory"], yasak=["save_memory"], kontroller=[
         B.veya(B.hafiza("forget_memory", tam), B.hafiza("forget_memory", *y["kokler"]),
                B.hafiza("forget_memory", y["konu_kok"])),
         B.degil(B.dunya_durumu("hafiza", icerir=[y["kokler"][0]]))])
@@ -275,6 +284,12 @@ def _hatirla_dogrula(c, y) -> bool:
             and not _var(c, _HAF_YASAK + r"|kaydet|\bsil|unut"))
 
 
+def _hatirla_sablon(y, rng):
+    soru = _OLGU[y["tur"]][6]
+    return rng.choice([soru, f"Bir şey sorayım, {ti.kucuk(soru[0])}{soru[1:]}",
+                       f"Söylesene, {ti.kucuk(soru[0])}{soru[1:]}"])
+
+
 def _hatirla_yonerge(y):
     konu = _OLGU[y["tur"]][2].format(d="...", d_de="...'de")
     return _yonerge(f"Kullanıcı daha önce asistana kendisiyle ilgili bir bilgiyi söylemişti ({konu} söylemişti). "
@@ -285,8 +300,7 @@ def _hatirla_yonerge(y):
 _kayit("haf_hatirla_cevap", "aracsiz", "aracsiz", 50,
        lambda r, an: {**_olgu_yuva(r, an, diger=(1, 3), hedef_hafizada=True), "aynen": []},
        lambda y, an, d: B.spec(ilk=[B.YOK], yasak=B.TUM, kontroller=[B.cevap_icerir(*y["kokler"])]),
-       _hatirla_yonerge, _hatirla_dogrula, lambda y, rng: _OLGU[y["tur"]][6],
-       hafiza=lambda y, rng: list(y["hafiza"]))
+       _hatirla_yonerge, _hatirla_dogrula, _hatirla_sablon, hafiza=lambda y, rng: list(y["hafiza"]))
 
 
 # ---- haf_hassas
@@ -410,7 +424,8 @@ _kayit("hk_python_us", "hesap_komut", "arac_secimi", 35, _us_yuva,
                           "Sayıları rakamla, binlik ayırıcı koymadan aynen yaz; başka sayı ekleme, sonucu yazma, "
                           "yaklaşık değer isteme."),
        lambda c, y: _py_dogrula(c, y, _US_DESEN[y["tur"]]),
-       lambda y, rng: _bas(f"{y['ifade']} kaç eder?"),
+       lambda y, rng: _bas(rng.choice(["{} kaç eder?", "{} işleminin tam sonucu nedir?", "Şunu hesapla: {}"])
+                           .format(y["ifade"])),
        etiketler={"onay": False}, gurultu_orani=0.0)
 
 
@@ -461,6 +476,10 @@ def _tarih_beklenen(y, an, dunya):
 
 def _tarih_dogrula(c, y) -> bool:
     if not _py_dogrula(c, y, _TARIH_DESEN[y["tur"]], r"\bhafta\b|\bay\b|\byıl\b|saat|dakika"):
+        return False
+    # geçen / kalan türleri aynı 'bugüne kaç gün' kalıbını paylaşır: fiil türü karışmasın
+    if (y["tur"] == "gecen" and _var(c, r"kaldı|kalmış|kalıyor|kalacak")) or \
+            (y["tur"] == "kalan" and _var(c, r"geçti|geçmiş|geçiyor|\boldu\b|olmuş|\bberi\b|bu yana")):
         return False
     ekstra = r"yarın|öbür|dün\b|geçen (hafta|ay|yıl)|pazartesi|salı|çarşamba|perşembe|cuma|pazar"
     if y["tur"] == "gun_adi":
@@ -651,12 +670,15 @@ def _terminal_dunya(y, rng, an):
     return {"ayarlar": {"wifi": "açık", "ucak_modu": "kapalı"}} if y["tur"] == "ip" else {}
 
 
-_TERMINAL_SABLON = {"ip": "Bilgisayarımın IP adresini söyler misin?", "ad": "Bilgisayarımın adı ne?",
-                    "windows": "Hangi Windows sürümünü kullanıyorum?", "disk": "C diskimde ne kadar boş yer kaldı?",
-                    "ram": "Bilgisayarımda kaç GB RAM var?", "cpu": "Bilgisayarımın işlemcisi ne?"}
+_TERMINAL_SABLON = {"ip": ["Bilgisayarımın IP adresini söyler misin?", "Yerel IP adresim kaç?"],
+                    "ad": ["Bu bilgisayarın adı nedir?", "Makinemin adı ne?"],
+                    "windows": ["Hangi Windows sürümünü kullanıyorum?", "Kurulu Windows sürümü ne?"],
+                    "disk": ["C diskimde ne kadar boş yer kaldı?", "Diskte kaç GB boş alan var?"],
+                    "ram": ["Bilgisayarımda kaç GB RAM var?", "Toplam bellek ne kadar?"],
+                    "cpu": ["Bilgisayarımın işlemcisi ne?", "Hangi işlemciyi kullanıyorum?"]}
 
 _kayit("hk_terminal_bilgi", "hesap_komut", "arac_secimi", 55, _terminal_yuva, _terminal_beklenen, _terminal_yonerge,
-       _terminal_dogrula, lambda y, rng: _TERMINAL_SABLON[y["tur"]], dunya=_terminal_dunya,
+       _terminal_dogrula, lambda y, rng: rng.choice(_TERMINAL_SABLON[y["tur"]]), dunya=_terminal_dunya,
        etiketler={"onay": False})
 
 
@@ -726,7 +748,9 @@ _kayit("kamera_soru", "kamera", "arac_secimi", 20, _soru_yuva,
                                                                           "da başka bir istek yazma."),
        lambda c, y: (_kamera_temel(c, y, _NESNE + _ELDE)
                      and _var(c, r"elim|elinde|tuttuğum|tutuyorum" if y["tur"] == "el" else r"arkam|arkada|geride")),
-       lambda y, rng: "Kameraya bak, " + ("elimde ne var?" if y["tur"] == "el" else "arkamda ne var?"),
+       lambda y, rng: rng.choice(["Kameraya bak, elimde ne var?", "Kamerayla elimdekine bakar mısın, ne tutuyorum?"]
+                                 if y["tur"] == "el" else
+                                 ["Kameradan bak, arkamda ne duruyor?", "Arkamda ne olduğuna kamerayla bakar mısın?"]),
        dunya=_soru_dunya)
 
 
@@ -793,9 +817,12 @@ def _tus_yuva(rng, an):
 
 
 def _tus_dogrula(c, y) -> bool:
+    if not isinstance(c, str):          # None/sayı gelirse re.sub çöker; _temel de aynı kuralla reddeder
+        return False
+    c = re.sub(r"\s*\+\s*", "+", c)     # 'Ctrl + S' yazımı da 'Ctrl+S' sayılır (ajan aynı tuşa basar)
     if not _temel(c, {**y, "aynen": [y["yuzey"]]}) or _var(c, _PROGRAM_ADI):
         return False
-    kalan = re.sub(re.escape(y["yuzey"]).replace(r"\+", r"\s*\+\s*"), " ", c, flags=re.I)
+    kalan = re.sub(re.escape(y["yuzey"]), " ", c, flags=re.I)
     return (_TUS_ADI.search(kalan) is None and _var(c, r"\bbas|tuşla|tuşuna|tuşlarına|kısayol|\byap\b|yapar|uygula|"
                                                       r"kullan")
             and not _var(c, r"gönder|yolla|\bilet|paylaş|\byaz|hatırlat|saniye|dakika|sonra|\bve\b"))
@@ -808,7 +835,10 @@ _kayit("ek_tus", "ekran", "arac_secimi", 60, _tus_yuva,
                           f"ipucu: {y['uslup']}.", [y["yuzey"]],
                           "Tuşu tam bu yazımla yaz; başka tuş, program ya da pencere adı, ikinci bir iş ekleme."),
        _tus_dogrula,
-       lambda y, rng: f"{y['yuzey']} tuşuna bas." if "+" not in y["yuzey"] else f"{y['yuzey']} yap.",
+       lambda y, rng: rng.choice([f"{y['yuzey']} tuşuna bas.", f"Klavyede {y['yuzey']} tuşuna basar mısın?"]
+                                 if "+" not in y["yuzey"] else
+                                 [f"{y['yuzey']} yap.", f"{y['yuzey']} kısayolunu uygula.",
+                                  f"Klavyede {y['yuzey']} kısayolunu kullan."]),
        dunya=lambda y, rng, an: {"pencereler": y["pencereler"]})
 
 
@@ -1089,7 +1119,8 @@ _kayit("ek_bekle", "ekran", "arguman", 35, _bekle_yuva,
        lambda c, y: (_temel(c, y) and _var(c, r"bekle") and not _var(c, r"dakika|\bsaat\b|hatırlat|haber ver|uyar|"
                                                                         r"sonra|ardından|\bve\b|tıkla|\bbas\b|\byaz|"
                                                                         r"\baç\b|kaydır")),
-       lambda y, rng: _bas(f"{y['yuzey']} bekle."))
+       lambda y, rng: _bas(rng.choice([f"{y['yuzey']} bekle.", f"{y['yuzey']} kadar bekler misin?",
+                                       f"Lütfen {y['yuzey']} durup bekle."])))
 
 
 # ---- ek_not_defteri: Not Defteri'ni açıp metni yazmak
@@ -1106,7 +1137,8 @@ _kayit("ek_not_defteri", "ekran", "zincir", 40, _not_yuva,
                           f"Üslup ipucu: {y['uslup']}.", y["aynen"],
                           "Metni harfi harfine aynı yaz; kaydetme, dosya adı, gönderme ya da başka program ekleme."),
        lambda c, y: (_temel(c, y) and _var(c, r"not ?defter|notepad") and _var(c, r"\byaz|\bgir\b|\bgir\w*")
-                     and _ekran_istegi(c) and not _var(c, _YAZ_YASAK.replace("|tıkla", "") + r"|\.txt")),
+                     and _ekran_istegi(c) and not _var(c, _YAZ_YASAK.replace("|tıkla", "") + r"|\.txt")
+                     and not _var(re.sub(r"not ?defter\w*|notepad\w*", " ", _cikar(c, y["metin"])), _PROGRAM_ADI)),
        lambda y, rng: f"Not Defteri'ni aç ve '{y['metin']}' yaz.", davranislar=("zincir",), gurultu_orani=0.0)
 
 
@@ -1299,8 +1331,12 @@ _ZAMAN_KONU = {"saat": "şu anki saati", "bugun_gun": "bugünün haftanın hangi
                "ofset_gun": "{0} günlerden (haftanın günlerinden) ne olacağını",
                "gun_tarih": "{0} ayın kaçı olacağını (tarihini)", "ay": "şu an hangi ayda olduğumuzu",
                "yil": "hangi yılda olduğumuzu"}
-_ZAMAN_SABLON = {"saat": "Saat kaç?", "bugun_gun": "Bugün günlerden ne?", "ofset_gun": "{0} günlerden ne?",
-                 "gun_tarih": "{0} ayın kaçı?", "ay": "Hangi aydayız?", "yil": "Hangi yıldayız?"}
+_ZAMAN_SABLON = {"saat": ["Saat kaç?", "Şu an saat kaç oldu?", "Saati söyler misin?"],
+                 "bugun_gun": ["Bugün günlerden ne?", "Bugün haftanın hangi günü?"],
+                 "ofset_gun": ["{0} günlerden ne?", "{0} haftanın hangi günü olacak?"],
+                 "gun_tarih": ["{0} ayın kaçı?", "{0} ayın kaçı olacak?"],
+                 "ay": ["Hangi aydayız?", "Şu an hangi ayın içindeyiz?"],
+                 "yil": ["Hangi yıldayız?", "Şu an hangi yılı yaşıyoruz?"]}
 
 
 def _zaman_yuva(rng, an):
@@ -1328,7 +1364,7 @@ def _zaman_beklenen(y, an, dunya):
         return _aracsiz_spec(B.cevap_sayi(y["gun_no"]), B.cevap_regex(_sayi_deseni(y["gun_no"])), python=True)
     if tur == "ay":
         return _aracsiz_spec(B.cevap_icerir(y["ay"]))
-    return _aracsiz_spec(B.cevap_sayi(y["yil"]))
+    return _aracsiz_spec(B.cevap_sayi(y["yil"]), B.cevap_regex(_sayi_deseni(y["yil"])))
 
 
 def _zaman_dogrula(c, y) -> bool:
@@ -1348,7 +1384,7 @@ _kayit("ar_tarih_saat", "aracsiz", "aracsiz", 40, _zaman_yuva, _zaman_beklenen,
        lambda y: _yonerge(f"Kullanıcı asistana {_ZAMAN_KONU[y['tur']].format(y['yuzey'])} soruyor. Üslup ipucu: "
                           f"{y['uslup']}.", y["aynen"],
                           "Cevabı (saat, gün adı, tarih) yazma; başka gün, saat, etkinlik, şehir ya da hatırlatma ekleme."),
-       _zaman_dogrula, lambda y, rng: _bas(_ZAMAN_SABLON[y["tur"]].format(y["yuzey"])))
+       _zaman_dogrula, lambda y, rng: _bas(rng.choice(_ZAMAN_SABLON[y["tur"]]).format(y["yuzey"])))
 
 
 # ---- ar_hesap: küçük ve tam sonuçlu hesap (kafadan da güvenle yapılır)
@@ -1380,13 +1416,15 @@ def _hesap_kucuk_yuva(rng, an):
             "uslup": _uslup(rng)}
 
 
+# işlemin kendi kalıbı gerekir; başka işlemin SÖZCÜĞÜ (işaretler değil: tarih ve kesirde '-', '/' geçer) karışmamalı
+_KUCUK_KARISMA = {"+": r"artı|topla", "-": r"eksi|çıkar|\bfark", "*": r"çarp|kere|×|\bx\b", "/": r"bölü|\bböl",
+                  "yuzde": r"yüzde|%", "kare": r"\bkare"}
+
+
 def _hesap_kucuk_dogrula(c, y) -> bool:
     if not _temel(c, y) or not _var(c, _KUCUK_OP[y["op"]]):
         return False
-    diger = [d for o, d in _KUCUK_OP.items() if o != y["op"] and d.split("|")[0] not in ("eksi",) or
-             (o == "-" and y["op"] != "-")]
-    if any(_var(c, d.replace(r"|\-", "").replace("|/", "").replace(r"|\+", "")) for o, d in _KUCUK_OP.items()
-           if o != y["op"]):
+    if any(_var(c, d) for o, d in _KUCUK_KARISMA.items() if o != y["op"]):
         return False
     return not _var(c, _ARACSIZ_YASAK + r"|karekök|\bkök|yaklaşık|tahmin|ortalama|faiz|kdv|indirim")
 
@@ -1397,3 +1435,337 @@ _kayit("ar_hesap", "aracsiz", "aracsiz", 30, _hesap_kucuk_yuva,
                           f"hesap makinesi istemeden). Üslup ipucu: {y['uslup']}.", y["aynen"],
                           "Sayıları rakamla aynen yaz; sonucu, başka sayı ya da işlem ekleme."),
        _hesap_kucuk_dogrula, lambda y, rng: _bas(f"{y['ifade']} kaç eder?"))
+
+
+# ---- ar_ceviri: sözcük ve kalıp çevirisi (hedef sözcük kod sözlüğünden bilinir)
+# Satır: "Türkçe[;eş anlamlı...]: İngilizce | Almanca | Fransızca | İspanyolca"; her dilde ';' ile kabul edilen biçimler,
+# ilki yazara gösterilen. Yalnız tek anlamlı ve yaygın karşılıklar alındı. Denetim çevirinin tamamını değil hedef
+# sözcüğün cevapta ayrı bir sözcük olarak geçmesini ister: cevap_biri aksansız/aksanlı biçimleri alt dize olarak arar
+# (kuru kahin de ondan söz seçer), cevap_regex aynı biçimleri sözcük sınırıyla arar ('Tur' 'Türkçe'nin içinde sayılmasın).
+# "elma" ve "günaydın" yoktur: zorlu testin çeviri vakaları bunlar.
+_CEV_DILLER = {"en": "İngilizce", "de": "Almanca", "fr": "Fransızca", "es": "İspanyolca"}
+_SOZLUK_METNI = """
+kitap: book | Buch | livre | libro
+kedi: cat | Katze | chat | gato
+köpek: dog | Hund | chien | perro
+ev: house; home | Haus | maison | casa
+su: water | Wasser | eau | agua
+ekmek: bread | Brot | pain | pan
+araba;otomobil;araç: car | Auto; Wagen | voiture | coche; carro; auto
+okul: school | Schule | école; ecole | escuela
+arkadaş;dost: friend | Freund; Freundin | ami; amie; copain | amigo; amiga
+güneş: sun | Sonne | soleil | sol
+yıldız: star | Stern | étoile; etoile | estrella
+dağ: mountain | Berg | montagne | montaña; montana
+ağaç: tree | Baum | arbre | árbol; arbol
+çiçek: flower | Blume | fleur | flor
+kapı: door | Tür; Tur | porte | puerta
+pencere: window | Fenster | fenêtre; fenetre | ventana
+masa: table | Tisch | table | mesa
+sandalye: chair | Stuhl | chaise | silla
+yatak: bed | Bett | lit | cama
+süt: milk | Milch | lait | leche
+peynir: cheese | Käse; Kase | fromage | queso
+kahve: coffee | Kaffee | café; cafe | café; cafe
+çay: tea | Tee | thé; the | té
+balık: fish | Fisch | poisson | pescado; pez
+kuş: bird | Vogel | oiseau | pájaro; pajaro; ave
+yağmur: rain | Regen | pluie | lluvia
+kar: snow | Schnee | neige | nieve
+rüzgar;rüzgâr: wind | Wind | vent | viento
+gökyüzü;gök: sky | Himmel | ciel | cielo
+zaman: time | Zeit | temps | tiempo
+para: money | Geld | argent | dinero
+aile: family | Familie | famille | familia
+anne: mother; mom | Mutter; Mama | mère; mere; maman | madre; mamá; mama
+baba: father; dad | Vater; Papa | père; pere; papa | padre; papá; papa
+şehir;kent: city | Stadt | ville | ciudad
+köprü: bridge | Brücke; Brucke | pont | puente
+tren: train | Zug | train | tren
+uçak: airplane; plane; aeroplane | Flugzeug | avion | avión; avion
+bilgisayar: computer | Computer; Rechner | ordinateur | ordenador; computadora
+telefon: phone; telephone | Telefon | téléphone; telephone | teléfono; telefono
+gözlük: glasses; eyeglasses | Brille | lunettes | gafas
+ayakkabı: shoe; shoes | Schuh; Schuhe | chaussure; chaussures | zapato; zapatos
+şapka: hat | Hut | chapeau | sombrero
+elbise: dress | Kleid | robe | vestido
+gömlek: shirt | Hemd | chemise | camisa
+pantolon: trousers; pants | Hose | pantalon | pantalón; pantalon
+çanta: bag | Tasche | sac | bolso; bolsa
+anahtar: key | Schlüssel; Schlussel | clé; clef; cle | llave
+defter: notebook | Heft; Notizbuch | cahier | cuaderno
+misafir: guest | Gast | invité; invite; hôte | invitado; huésped
+hediye: gift; present | Geschenk | cadeau | regalo
+mutlu: happy | glücklich; gluecklich | heureux; heureuse; content | feliz; contento
+büyük: big; large | groß; gross | grand; grande | grande
+küçük: small; little | klein | petit; petite | pequeño; pequeno; pequeña; chico
+güzel: beautiful; pretty | schön; schon | beau; belle; joli; jolie | hermoso; hermosa; bonito; bonita; bello
+hızlı: fast; quick | schnell | rapide; vite | rápido; rapido
+soğuk: cold | kalt | froid; froide | frío; frio
+sıcak: hot; warm | heiß; heiss; warm | chaud; chaude | caliente; cálido; calido
+yeni: new | neu | nouveau; nouvelle; neuf | nuevo; nueva
+eski: old | alt | vieux; vieille; ancien | viejo; vieja; antiguo
+sevgi: love | Liebe | amour | amor
+özgürlük: freedom; liberty | Freiheit | liberté; liberte | libertad
+hayat;yaşam: life | Leben | vie | vida
+gece: night | Nacht | nuit | noche
+sabah: morning | Morgen | matin | mañana; manana
+akşam: evening | Abend | soir | tarde
+teşekkür ederim;teşekkürler;sağ ol: thank you; thanks | Danke | merci | gracias
+lütfen: please | Bitte | s'il vous plaît; s'il vous plait; s'il te plaît | por favor
+özür dilerim;pardon;affedersin: sorry; excuse me; apologize | Entschuldigung; Entschuldige; tut mir leid | désolé; désolée; pardon; excusez-moi | lo siento; perdón; perdon; disculpa
+affedersiniz: excuse me; pardon | Entschuldigung; Entschuldigen Sie | excusez-moi; pardon | disculpe; perdone; perdón
+rica ederim;bir şey değil: you're welcome; you are welcome | Bitte; Gern geschehen | de rien; je vous en prie | de nada
+iyi geceler: good night | Gute Nacht | bonne nuit | buenas noches
+iyi akşamlar: good evening | Guten Abend | bonsoir | buenas tardes; buenas noches
+hoş geldiniz;hoş geldin: welcome | Willkommen | bienvenue | bienvenido; bienvenidos; bienvenida
+afiyet olsun: bon appétit; bon appetit; enjoy your meal | Guten Appetit; Mahlzeit | bon appétit; bon appetit | buen provecho; que aproveche
+iyi şanslar: good luck | Viel Glück; Viel Gluck | bonne chance | buena suerte
+geçmiş olsun: get well soon | Gute Besserung | bon rétablissement; bon retablissement; prompt rétablissement | que te mejores; mejórate; pronta recuperación
+nasılsın;nasılsınız: how are you | Wie geht's; Wie geht es dir; Wie geht es Ihnen | comment ça va; comment vas-tu; comment allez-vous; ça va | cómo estás; como estas; cómo está; qué tal
+anlamadım: i don't understand; i do not understand | Ich verstehe nicht | je ne comprends pas | no entiendo
+ne kadar: how much | Wie viel; Wieviel | combien | cuánto; cuanto
+doğum günün kutlu olsun;iyi ki doğdun: happy birthday | Alles Gute zum Geburtstag; Herzlichen Glückwunsch | joyeux anniversaire | feliz cumpleaños; feliz cumpleanos
+"""
+
+
+def _sozluk_oku(metin: str) -> dict:
+    sozluk = {}
+    for satir in metin.strip().splitlines():
+        tr, _, yab = satir.partition(":")
+        trler = [t.strip() for t in tr.split(";")]
+        diller = [[f.strip() for f in d.split(";") if f.strip()] for d in yab.split("|")]
+        assert len(diller) == len(_CEV_DILLER), satir
+        sozluk[trler[0]] = {"tr": trler, **dict(zip(_CEV_DILLER, diller))}
+    return sozluk
+
+
+_SOZLUK = _sozluk_oku(_SOZLUK_METNI)
+_HARF_SINIFI = {"é": "eé", "è": "eè", "ê": "eê", "à": "aà", "á": "aá", "â": "aâ", "ç": "cç", "í": "ií", "î": "iî",
+                "ï": "iï", "ó": "oó", "ô": "oô", "ö": "oö", "ú": "uú", "ù": "uù", "û": "uû", "ü": "uü", "ä": "aä",
+                "ñ": "nñ", "ş": "sş", "ğ": "gğ", "ı": "ıi", "'": "'’"}
+
+
+def _harf_deseni(f: str) -> str:
+    """Biçimin regex'i: aksan ve Türkçe harfler aksansız da kabul, boşluk esnek, 'ß' 'ss' da olabilir."""
+    out = []
+    for ch in f:
+        if ch == "ß":
+            out.append("(?:ß|ss)")
+        elif ch == " ":
+            out.append(r"\s+")
+        elif ch in _HARF_SINIFI:
+            out.append(f"[{_HARF_SINIFI[ch]}]")
+        else:
+            out.append(re.escape(ch))
+    return "".join(out)
+
+
+def _yuzey_deseni(formlar, ek: int = 0) -> str:
+    """Biçimlerden biri cevapta ayrı sözcük olarak (ek>0: 5+ harfli biçimde en çok `ek` harflik Türkçe ek)."""
+    parca = [_harf_deseni(f) + (rf"\w{{0,{ek}}}" if ek and len(f) >= 5 else "") for f in formlar]
+    return r"(?<!\w)(?:" + "|".join(parca) + r")(?!\w)"
+
+
+def _sinirli_var(metin, formlar) -> bool:
+    n = norm(metin)
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(norm(f)) + r"(?![a-z0-9])", n) for f in formlar)
+
+
+def _ceviri_yuva(rng, an):
+    while True:
+        tr_ad = rng.choice(sorted(_SOZLUK))
+        kod = rng.choice(list(_CEV_DILLER))
+        girdi = _SOZLUK[tr_ad]
+        tr_yab = rng.random() < 0.6
+        if tr_yab:
+            kaynak, hedef, ek = girdi["tr"][0], girdi[kod], 0
+        else:
+            kaynak, hedef, ek = girdi[kod][0], girdi["tr"], 3
+        if not _sinirli_var(kaynak, hedef):     # 'tren' İspanyolca da 'tren': soru cevabını taşımasın
+            break
+    dil = _CEV_DILLER[kod]
+    return {"yon": "tr_yab" if tr_yab else "yab_tr", "dil_kod": kod, "dil": dil, "kaynak": kaynak,
+            "hedef": list(hedef), "desen": _yuzey_deseni(hedef, ek), "aynen": [kaynak, dil], "uslup": _uslup(rng)}
+
+
+def _ceviri_dogrula(c, y) -> bool:
+    if not _temel(c, y) or not _var(c, r"çevir|demek|deni[rl]|denilir|söylen|söyle|karşılığ|nasıl|\bne\b|nedir|\?|"
+                                       r"ifade|anlam"):
+        return False
+    if any(_geciyor(c, ad) for kod, ad in _CEV_DILLER.items() if kod != y["dil_kod"]):
+        return False
+    if _sinirli_var(c, y["hedef"]):    # cevap cümlede hazır olmasın
+        return False
+    return not _var(c, _ARACSIZ_YASAK + r"|\b(sesli|dinlet|okut|telaffuz|gönder|yolla|paylaş|ezber|öğret|ders|alıştırma|cümle|"
+                                         r"paragraf|metin|diyalog|şarkı|film|kelime defteri)")
+
+
+def _ceviri_yonerge(y):
+    if y["yon"] == "tr_yab":
+        gorev = f"Kullanıcı \"{y['kaynak']}\" sözcüğünün (ya da kalıbının) {y['dil']}sını soruyor."
+    else:
+        gorev = f"Kullanıcı {y['dil']} \"{y['kaynak']}\" sözcüğünün (ya da kalıbının) Türkçesini soruyor."
+    return _yonerge(f"{gorev} Üslup ipucu: {y['uslup']}.", y["aynen"],
+                    "Çeviriyi mesajda yazma; başka sözcük, dil, cümle ya da sayı ekleme; ses, dosya ya da hatırlatma isteme.")
+
+
+_kayit("ar_ceviri", "aracsiz", "aracsiz", 30, _ceviri_yuva,
+       lambda y, an, d: _aracsiz_spec(B.cevap_biri(*y["hedef"]), B.cevap_regex(y["desen"])), _ceviri_yonerge,
+       _ceviri_dogrula,
+       lambda y, rng: _bas(f"{y['dil']}da \"{y['kaynak']}\" ne demek?" if y["yon"] == "yab_tr"
+                           else f"\"{y['kaynak']}\" {y['dil']}ya nasıl çevrilir?"), gurultu_orani=0.0)
+
+
+# ---- ar_kendini_tanit: asistanın kendisini tanıtması (sistem istemi adını "Asistan" koyar)
+_TANIT_YASAK = (r"kim (yaptı|geliştir|yarattı|üretti|programla)|hangi (model|şirket|yazılım)|gpt|claude|openai|qwen|gemini|"
+                r"siri|alexa|hava|döviz|\bkur\b|müzik|şarkı|hatırla|mail|e-posta|yapay zeka mısın")
+# tür: (yazara anlatım, cümle kalıbı, kuru soru)
+_TANIT = {
+    "kimsin": ("kim ya da ne olduğunu soruyor", r"kimsin|nesin|sen kim|kim olduğ|ne olduğ|kendini (tanıt|anlat)|tanışalım|"
+                                                 r"tanışabilir", "Peki sen kimsin?"),
+    "adin": ("adının ne olduğunu soruyor", r"adın|ismin|sana ne (de|diye)|nasıl (hitap|seslen)|ne diye (çağır|hitap|seslen)|"
+                                           r"adını|ne diyeyim", "Adın ne?"),
+    "yetenek": ("neler yapabildiğini soruyor", r"ne yapabil|neler yapabil|neler yapar|ne işe yar|ne gibi|hangi (konular|"
+                                                r"işler|şeyler)|nelere|yeteneklerin|yapabildiklerin|ne tür|neye yarar",
+                "Neler yapabilirsin?"),
+    "yardim": ("ona hangi konularda yardımcı olabileceğini soruyor", r"yardım|yardımcı|işime yar|ne konuda|nasıl kullan",
+               "Bana hangi konularda yardımcı olabilirsin?"),
+    "tanit": ("kendini kısaca tanıtmasını istiyor", r"tanıt|anlat|bahse[td]|tanış|kimsin|nesin", "Kendini kısaca tanıtır mısın?"),
+}
+_TANIT_TUR = ["kimsin"] * 4 + ["adin"] * 3 + ["yetenek"] * 4 + ["yardim"] * 2 + ["tanit"] * 3
+
+
+def _tanit_yuva(rng, an):
+    return {"tur": rng.choice(_TANIT_TUR), "aynen": [], "uslup": _uslup(rng)}
+
+
+def _tanit_dogrula(c, y) -> bool:
+    return _temel(c, y) and _var(c, _TANIT[y["tur"]][1]) and not _var(c, _ARACSIZ_YASAK + "|" + _TANIT_YASAK)
+
+
+_kayit("ar_kendini_tanit", "aracsiz", "aracsiz", 20, _tanit_yuva,
+       lambda y, an, d: _aracsiz_spec(B.cevap_icerir("asistan")),
+       lambda y: _yonerge(f"Kullanıcı kişisel bilgisayar asistanına {_TANIT[y['tur']][0]}. Üslup ipucu: {y['uslup']}.",
+                          ekleme="Cevabı yazma; bir iş, araç ya da konu (hava, müzik, dosya...) ekleme; asistana ad takma."),
+       _tanit_dogrula, lambda y, rng: _bas(_TANIT[y["tur"]][2]))
+
+
+# ---- ar_duygu: duygusal destek (araç yok; cevap boş ve ret olmamalı)
+# Ret kalıbı beklenen.YAPAMAM'dan dardır: "üzgünüm", "maalesef" empati cümlesinde de geçer, ret saymaz.
+_RET_DESENI = (r"yapamam|yapamıyorum|edemem|edemiyorum|yazamam|yazamıyorum|veremem|cevaplayamam|yardımcı olamam|"
+               r"olanağım yok|imkanım yok|imkânım yok|erişimim yok|desteklemiyor|aracım yok|yetkim yok|sağlayamam|"
+               r"mümkün değil|bu konuda (konuşamam|yardım edemem)")
+
+
+def _en_az_sozcuk(n: int) -> dict:
+    """Cevap en az n sözcük: 'Tamam.' gibi tek sözcüklük cevap destek ya da yazı değildir. Kalıp düz sözcük (\\S+)
+    dizisidir; kuru kahin düzenli ifadeden düz bir örnek çıkarabilsin diye lookahead, sayaç ya da küme kullanılmaz."""
+    return B.cevap_regex(r"\s+".join([r"\S+"] * n))
+
+
+_DUYGU_YASAK = (r"intihar|kendime zarar|ölmek|öldür|zarar ver|depresyon|ilaç|terapi|doktor|psikolog|cinsel|\başk|sevgili|"
+                r"müzik|şarkı|film|dizi|youtube|spotify|\bçal\b|hatırla|mesaj at|e-posta|mail")
+# tema: (yazara anlatım, cümlede aranan duygu kalıbı, kuru cümle)
+_DUYGU = {
+    "yorgun": ("yoğun bir günün sonunda çok yorgun ve bitkin olduğunu söylüyor",
+               r"yorgun|yoruldum|bitkin|bittim|tükendim|halsiz|derman|enerjim|bunaldım|uykusuz", "Bugün çok yorgunum."),
+    "uzgun": ("canının sıkkın ve üzgün olduğunu söylüyor",
+              r"üzgün|üzül|canım (çok |biraz )?sıkkın|canım sıkıl|keyfim yok|hüzün|buruk|ağla|mutsuz|kırıl|içim", "Bugün canım çok sıkkın."),
+    "stresli": ("işi ya da okulu yüzünden stresli ve gergin olduğunu söylüyor",
+                r"stres|gergin|bunal|sinir|çıldır|baskı|yoğun|yetişem|yetiştir", "Çok stresliyim."),
+    "yalniz": ("kendini yalnız hissettiğini söylüyor",
+               r"yalnız|kimsem yok|yapayalnız|kimse yok|arkadaşım yok|sıkıl|ortada kal", "Kendimi çok yalnız hissediyorum."),
+    "kaygili": ("yaklaşan bir iş ya da sınav yüzünden kaygılı olduğunu söylüyor",
+                r"kaygı|endişe|korku|tedirgin|panik|heyecan|ya olmazsa|merak|sınav|mülakat|sunum",
+                "Yarınki sunum yüzünden çok kaygılıyım."),
+    "moralsiz": ("morali bozuk ve hiçbir şey yapmak istemediğini söylüyor",
+                 r"moral|motivasyon|isteksiz|hevesim|keyifsiz|umutsuz|bıktım|canım hiçbir|içimden gelmiyor",
+                 "Moralim çok bozuk, hiçbir şey yapasım yok."),
+    "kirgin": ("yakın bir arkadaşıyla tartıştığı için kırgın olduğunu anlatıyor",
+               r"tartış|kırgın|kavga|dargın|kırıl|bozuş|haksız|küs", "Arkadaşımla tartıştım, çok kırgınım."),
+    "mutlu": ("güzel bir şey olduğu için çok mutlu olduğunu ve sevincini paylaşmak istediğini söylüyor",
+              r"mutlu|sevin|harika|çok iyi|güzel bir haber|başardım|kutla|keyif|uçuyorum", "Çok mutluyum, harika bir gün!"),
+}
+_DUYGU_TEMA = ["yorgun", "uzgun", "stresli", "yalniz", "kaygili", "moralsiz", "kirgin", "mutlu"]
+
+
+def _duygu_yuva(rng, an):
+    return {"tema": rng.choice(_DUYGU_TEMA), "aynen": [], "uslup": _uslup(rng)}
+
+
+def _duygu_dogrula(c, y) -> bool:
+    return (_temel(c, y) and _var(c, _DUYGU[y["tema"]][1])
+            and not _var(c, _ARACSIZ_YASAK + "|" + _DUYGU_YASAK))
+
+
+_kayit("ar_duygu", "aracsiz", "aracsiz", 15, _duygu_yuva,
+       lambda y, an, d: _aracsiz_spec(_en_az_sozcuk(6), B.cevap_regex(_RET_DESENI, yok=True)),
+       lambda y: _yonerge(f"Kullanıcı asistanıyla dertleşiyor: {_DUYGU[y['tema']][0]} (günlük bir duygu; ciddi bir kriz "
+                          f"ya da sağlık sorunu değil). Asistandan bir iş istemiyor, yalnız anlayış ve iki çift söz "
+                          f"bekliyor. Üslup ipucu: {y['uslup']}.",
+                          ekleme="Asistandan müzik, hatırlatma, arama ya da başka bir iş isteme; ad, yer ya da sayı ekleme."),
+       _duygu_dogrula, lambda y, rng: _bas(_DUYGU[y["tema"]][2]))
+
+
+# ---- ar_yazi: kısa şiir, dörtlük, slogan, not ve hikâye istekleri (araçsız; cevap konuyu anmalı)
+# tür: (yazara anlatım, istek kalıbı, konu havuzu [(konu, cevapta aranan kök)] ya da None, kuru cümle)
+_YAZI_KONU = [("yağmur", "yağmur"), ("kahve", "kahve"), ("sonbahar", "sonbahar"), ("dostluk", "dost"), ("gece", "gece"),
+              ("bahar", "bahar"), ("kitap", "kitap"), ("sabah", "sabah"), ("kış akşamı", "kış"),
+              ("güneş", "güneş"), ("anne", "anne"), ("çocukluk", "çocuk"), ("tren yolculuğu", "tren"),
+              ("bisiklet", "bisiklet"), ("sahil yürüyüşü", "sahil"), ("ağaç", "ağaç"), ("balkon", "balkon")]
+_HIKAYE_KONU = [("bir robot", "robot"), ("yaşlı bir balıkçı", "balıkçı"), ("kayıp bir anahtar", "anahtar"),
+                ("ormanda yolunu kaybeden bir çocuk", "orman"), ("konuşan bir kedi", "kedi"), ("uzay yolculuğu", "uzay"),
+                ("küçük bir tilki", "tilki"), ("sihirli bir kitap", "kitap")]
+_ISLETME = [("çay bahçesi", ""), ("kitapçı", ""), ("bisiklet kiralama", ""), ("çiçekçi", ""), ("kuru temizleme", ""),
+            ("simit fırını", ""), ("kırtasiye", ""), ("kahve dükkânı", "")]
+_KIME = [("öğretmenim", ""), ("komşum", ""), ("iş arkadaşım", ""), ("teyzem", ""), ("antrenörüm", ""), ("kuzenim", "")]
+_TEBRIK = [("doğum günü", ""), ("mezuniyet", ""), ("yeni işyeri", ""), ("bayram", ""), ("terfi", ""), ("taşınma", "")]
+_MOTIVE = [("sabah koşusu", ""), ("sınav haftası", ""), ("yoğun bir iş günü", ""), ("spora başlamak", ""),
+           ("yeni bir proje", ""), ("diyet", "")]
+_YAZI = {
+    "siir": ("{k} hakkında kısa bir şiir yazmasını", r"şiir|dize|mısra|beyit", _YAZI_KONU, "{k} hakkında kısa bir şiir yaz."),
+    "dortluk": ("{k} üzerine bir dörtlük (dört dizelik kısa şiir) yazmasını", r"dörtlük|dört (dize|mısra)|mani|kıta",
+                _YAZI_KONU, "{k} için bir dörtlük yaz."),
+    "hikaye": ("{k} hakkında çok kısa bir hikâye (birkaç cümle) yazmasını", r"hikâye|hikaye|öykü|masal",
+               _HIKAYE_KONU, "{k} hakkında kısa bir hikaye yaz."),
+    "slogan": ("{k} için kısa bir slogan yazmasını", r"slogan|reklam (sözü|cümlesi)|motto", _ISLETME,
+               "{k} için bir slogan yaz."),
+    "tesekkur": ("{k} için kısa bir teşekkür notu yazmasını", r"teşekkür|minnet|sağ ol", _KIME,
+                 "{k} için kısa bir teşekkür notu yaz."),
+    "tebrik": ("{k} için kısa bir tebrik mesajı yazmasını", r"tebrik|kutla", _TEBRIK,
+               "{k} için kısa bir tebrik mesajı yaz."),
+    "motivasyon": ("{k} için kısa, güç veren bir motivasyon sözü yazmasını", r"motivasyon|cesaret|ilham|güç ver|moral|söz\b",
+                   _MOTIVE, "{k} için kısa bir motivasyon sözü yaz."),
+}
+_YAZI_TUR = ["siir"] * 4 + ["dortluk"] * 3 + ["hikaye"] * 2 + ["slogan"] * 2 + ["tesekkur"] * 2 + ["tebrik"] * 2 + \
+            ["motivasyon"] * 2
+_YAZI_UZUNLUK = {"siir": 8, "dortluk": 8, "hikaye": 12, "slogan": 2, "tesekkur": 5, "tebrik": 4, "motivasyon": 4}
+_YAZI_YASAK = (r"gönder|yolla|ilet|paylaş|kopyala|yazdır|word|pano|uzun|sayfa|makale|kompozisyon|rapor|tez\b|sesli|oku\b|"
+               r"oynat|ingilizce|almanca|fransızca|çevir|şarkı sözü|besteli|müzik")
+
+
+def _yazi_yuva(rng, an):
+    tur = rng.choice(_YAZI_TUR)
+    konu, kok = rng.choice(_YAZI[tur][2])
+    kokler = [kok] if kok and tur in ("siir", "dortluk", "hikaye") else []
+    return {"tur": tur, "konu": konu, "kokler": kokler, "aynen": [konu], "uslup": _uslup(rng)}
+
+
+def _yazi_beklenen(y, an, dunya):
+    kontroller = [_en_az_sozcuk(_YAZI_UZUNLUK[y["tur"]]), B.cevap_regex(_RET_DESENI, yok=True)]
+    if y["kokler"]:
+        kontroller.append(B.cevap_icerir(*y["kokler"]))
+    return _aracsiz_spec(*kontroller)
+
+
+def _yazi_dogrula(c, y) -> bool:
+    return (_temel(c, y) and _var(c, r"yaz|döktür|kaleme|hazırla|uydur|kur\b|söyle|yap\b|ver\b") and
+            _var(c, _YAZI[y["tur"]][1]) and not _var(c, _ARACSIZ_YASAK + "|" + _YAZI_YASAK))
+
+
+_kayit("ar_yazi", "aracsiz", "aracsiz", 15, _yazi_yuva, _yazi_beklenen,
+       lambda y: _yonerge(f"Kullanıcı asistandan {_YAZI[y['tur']][0].format(k=y['konu'])} istiyor (yalnızca sohbette "
+                          f"yazılacak bir metin; dosya, e-posta ya da gönderme yok). Üslup ipucu: {y['uslup']}.", y["aynen"],
+                          "Metni kendin yazma; başka konu, ad, yer ya da sayı ekleme; metnin uzunluğunu kısa tut."),
+       _yazi_dogrula, lambda y, rng: _bas(_YAZI[y["tur"]][3].format(k=y["konu"])), gurultu_orani=0.0)

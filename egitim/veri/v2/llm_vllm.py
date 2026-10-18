@@ -199,6 +199,9 @@ class Istemci:
     """vLLM `/v1/completions` istemcisi. İstem hazır metindir (sohbet şablonu çağıran tarafta uygulanır): eğitim çifti
     tam da bu metinle kurulur. İş parçacıkları arasında paylaşılabilir; her çağrı kendi bağlantısını açar."""
     DURDURMA = [151645, 151643]   # <|im_end|>, <|endoftext|> (llm_manager'ın eos_token_id kümesi)
+    # Qwen3-32B-AWQ (fp16, T4) cevapların bir kısmına anlamsız 'Cumhurbaşkanlığı…' ile başlıyor (v1 3-4 Ekim, v2 18 Ekim
+    # denemesi); aynı istemle yeniden üretmek bunu çoğunlukla tekrarlıyor. İstemde geçmiyorsa sözcük baştan yasaklanır.
+    YASAK = ["Cumhurbaşkan", " Cumhurbaşkan", "Cumhurbaşkanlığı", " Cumhurbaşkanlığı"]
 
     def __init__(self, adres: str = "http://127.0.0.1:8000", model_adi: str = "oz", zaman_asimi: float = 900.0,
                  deneme: int = 5, bekleme: float = 2.0, tokenizer=None):
@@ -237,6 +240,8 @@ class Istemci:
                  "top_p": top_p, "top_k": top_k, "stop_token_ids": self.DURDURMA, "skip_special_tokens": True}
         if seed is not None:
             govde["seed"] = int(seed)
+        if "umhurbaşkan" not in istem:
+            govde["bad_words"] = self.YASAK
         cevap = self._gonder("/v1/completions", govde)
         secenekler = cevap.get("choices") or []
         if not secenekler:

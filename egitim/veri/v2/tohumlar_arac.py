@@ -480,9 +480,35 @@ def _hat_beklenen(y, an, dunya):
     return B.spec(ilk=["schedule_task"], kontroller=[B.hatirlatma(**y["hedef"], mesajda=[y["kok"]])])
 
 
+# schedule_task tek seferliktir: "her gün" gibi bir tekrar isteği başka bir davranış (reddetme ya da sorma) ister.
+_HAT_TEKRAR = (r"\bher (gün|sabah|akşam|gece|hafta|saat|dakika|ay|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|"
+               r"pazar)\b|düzenli|tekrarla|periyodik")
+# Süre ("20 dakika sonra") varken arguman_duzelt öbür saat ve gün sözcüklerine bakmaz (süre kazanır): cümledeki
+# ikinci bir zaman çelişkisi sessizce geçmesin diye bağıl ailelerde ayrıca aranır.
+_HAT_EK_ZAMAN = (r"\b(bugün|yarın|öbür|ertesi|sabah|öğle\w*|akşam|gece|ikindi|pazartesi|salı|çarşamba|perşembe|"
+                 r"cumartesi|pazar)\b|\d[:.]\d\d|\bsaat \d+'?(te|de|ta|da)\b")
+
+
+def _ikinci_zaman(cumle: str) -> bool:
+    """Bulunan saat ifadesi çıkarılınca cümlede ikinci bir saat ya da süre kalıyor mu ('... 7'de, ayrıca akşam yedide')."""
+    s = duz.saat_bul(cumle)
+    if not s:
+        return False
+    toks, ifade = duz.tokenler(cumle), s[3].split()
+    for i in range(len(toks) - len(ifade) + 1):
+        if toks[i:i + len(ifade)] == ifade:
+            kalan = " ".join(toks[:i] + toks[i + len(ifade):])
+            return bool(duz.saat_bul(kalan) or duz.sure_bul(kalan))
+    return False
+
+
 def _hat_dogrula(cumle, y) -> bool:
-    return (_temel(cumle, y) and _var(cumle, r"hatırlat|haber ver|uyar|söyle|bildir|alarm")
-            and duz._hatirlatma(cumle, _an(y)) == y["hedef"])
+    if not (_temel(cumle, y) and _var(cumle, r"hatırlat|haber ver|uyar|söyle|bildir|alarm")
+            and duz._hatirlatma(cumle, _an(y)) == y["hedef"]) or _var(cumle, _HAT_TEKRAR):
+        return False
+    if y.get("etiket", {}).get("zaman_turu") == "bagil":
+        return not _var(cumle, _HAT_EK_ZAMAN)
+    return not _ikinci_zaman(cumle)
 
 
 def _hat_yonerge(y):
@@ -547,8 +573,12 @@ def _doviz_yuva_kur(rng, miktarlar, yonler: dict, yaziyla=None):
             "etiket": {"miktar_yaziyla": yaziyla, "yon": yon}}
 
 
+_DOVIZ_TARIH = r"\b(dün|evvelki|geçen|geçtiğimiz|yarın|haftaya|gelecek|önümüzdeki|tarihli|tarihinde)\b"
+
+
 def _doviz_dogrula(cumle, y) -> bool:
-    if not _temel(cumle, y) or not _var(cumle, _DOVIZ_RE):
+    # Araç yalnız güncel kuru verir: geçmiş ya da gelecek tarihli kur sorusu başka bir davranış (açıklama) ister
+    if not _temel(cumle, y) or not _var(cumle, _DOVIZ_RE) or _var(cumle, _DOVIZ_TARIH):
         return False
     b = duz.doviz_bul(cumle)
     if not b or (b[1], b[2]) != (y["kaynak"], y["hedef"]):
@@ -616,6 +646,8 @@ _MEDYA_KALIP = {"oynat_duraklat": r"durd|duraklat|\bdur\b|devam|oynat|başlat|pl
                 "ses_ac": r"ses\w*.*(aç|artır|arttır|yükselt|fazla|yüksek)", "ses_kis": r"ses\w*.*(kıs|azalt|düşür|alçalt)",
                 "sessiz": r"sessiz|sustur|mute|ses\w*.*kapa"}
 _MEDYA_NESNE = ["şarkı", "müzik", "video", "parça", "podcast"]
+# Ses isteğinin yanında parça ya da oynatma işi: arguman_duzelt ses eylemine öncelik verir, ama cümle iki iş ister
+_MEDYA_PARCA = r"sonraki|önceki|\batla\b|ileri\s+(geç|sar)|geri\s+(dön|sar)|durdur|duraklat|devam\s+et"
 
 
 def _yuva_medya(eylemler):
@@ -631,7 +663,9 @@ def _medya_dogrula(cumle, y) -> bool:
         return False
     e = duz.medya_eylemi(cumle)
     celisen = [x for x, k in _MEDYA_KALIP.items() if x != y["eylem"] and x.startswith("ses") and re.search(k, _k(cumle))]
-    if y["eylem"].startswith("ses") and celisen:
+    if y["eylem"].startswith("ses") and (celisen or _var(cumle, _MEDYA_PARCA)):
+        return False
+    if y["eylem"] == "onceki" and _var(cumle, r"sonraki|\batla\b|ileri\s+(geç|sar|al)"):   # düzeltici öncekini seçer, istek çelişir
         return False
     return e == y["eylem"] or (e is None and _var(cumle, _MEDYA_KALIP[y["eylem"]]))
 

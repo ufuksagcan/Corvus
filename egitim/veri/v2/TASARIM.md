@@ -285,9 +285,12 @@ vaka `basarisiz.jsonl`'a. `zorluk`: ilk geçen deneme 1 ise `kolay`, 2-4 ise `or
 `mesajlar` sistem istemini (ilk mesaj) içermez; yerine `manifest.json`'daki metin konur (`"sistem": "manifest"`).
 
 Çalıştırma: `python uret.py --vakalar a.jsonl b.jsonl --cikti DIR --sunucu http://127.0.0.1:8000 --model-adi oz
-[--ogretmen] [--k 4] [--is 48] [--limit N] [--kuru] [--sure-siniri-saat 10]`. Biten vaka id'leri atlanır
-(sürdürme). `--ogretmen` yalnız `basarisiz.jsonl`'daki vakaları dener. `--limit N` aileler arasında sırayla
-(round-robin) N vaka seçer: küçük denemede her aile temsil edilir. Süre sınırı dolarsa yeni vaka başlatılmaz,
+[--ogretmen] [--k 4] [--is 48] [--limit N] [--massive-siniri N] [--kuru] [--sure-siniri-saat 10]`. Biten vaka
+id'leri atlanır (sürdürme). `--ogretmen` yalnız `basarisiz.jsonl`'daki vakaları dener. Vakalar her zaman aileler
+arasında sırayla (round-robin) koşulur (`uret.sirala`): süre dolarsa koşulanlar ailelere dengeli dağılır.
+`--limit N` bu sıranın ilk N vakasıdır; `--massive-siniri N` her MASSIVE niyetinden (`aile` `massive:...`) en çok
+N vaka alır (Kaggle'da 60). İstemde geçmiyorsa `Cumhurbaşkan…` sözcükleri vLLM `bad_words` ile yasaklıdır (32B'nin
+T4'teki bozuk başlangıcı; `llm_vllm.Istemci.YASAK`). Süre sınırı dolarsa yeni vaka başlatılmaz,
 biten yazılır ve çıkış kodu 4 olur (aşama yarım; sürdürmede kalanlar koşar). Her 50 vakada ilerleme satırı
 (geçen oran, ortalama deneme, kategori kırılımı).
 

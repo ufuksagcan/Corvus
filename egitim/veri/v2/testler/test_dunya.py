@@ -266,8 +266,10 @@ class DosyaSistemi(unittest.TestCase):
                          "su_mart.pdf bir metin dosyası değil (ikili dosya), okunamaz.")
         self.assertEqual(a.run("read_file", {"dosya_yolu": "~/Desktop/yok.txt"}),
                          f"Dosya bulunamadı: C:\\Users\\{k}\\Desktop\\yok.txt")
-        self.assertEqual(a.run("read_file", {"dosya_yolu": "randevular.txt"}),   # göreli ad ev klasörüne göre
-                         f"Dosya bulunamadı: C:\\Users\\{k}\\randevular.txt")
+        # klasörsüz ad ev klasöründe yoksa Masaüstü/Belgeler/İndirilenler'de aranır (tools._bare_file gibi)
+        self.assertEqual(a.run("read_file", {"dosya_yolu": "randevular.txt"}), "Perşembe 14:00 diş hekimi")
+        self.assertEqual(a.run("read_file", {"dosya_yolu": "hic_yok.txt"}),
+                         f"Dosya bulunamadı: C:\\Users\\{k}\\hic_yok.txt")
         self.assertEqual(a.run("list_directory", {"klasor": "~/Documents/Yok"}),
                          f"Klasör bulunamadı: C:\\Users\\{k}\\Documents\\Yok")
 

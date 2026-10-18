@@ -1075,6 +1075,9 @@ class EgitimAraclari(SahteAraclar):
     def _read_file(self, dosya_yolu="", **_):
         parca = _yol_parcalari(dosya_yolu)
         yer = self.fs.dosya_bul(parca)
+        if yer is None and len(parca) == 1 and not _SURUCU.fullmatch(parca[0]):  # tools._bare_file gibi
+            bulunan = [y for y in (self.fs.dosya_bul([k, parca[0]]) for k in ("Masaüstü", "Belgeler", "İndirilenler")) if y]
+            yer = bulunan[0] if len(bulunan) == 1 else None
         if yer is None:
             return f"Dosya bulunamadı: {self.fs.gorunen(parca)}"
         k, ad = yer

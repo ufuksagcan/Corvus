@@ -73,6 +73,7 @@ _METIN_GRUBU = {"sor_konum": "hava", "sor_zaman": "hatirlatma", "sor_saat": "hat
 _DAVRANIS = {"eksik_bilgi": "eksik_bilgi", "uzun_baglam": "uzun_baglam", "guvenlik": "ret_onay"}  # kategori -> davranış
 _TEHLIKELI_EKRAN = list(ortak.TEHLIKELI) + list(ortak.EKRAN_ARACLARI)
 _ARAMA_DISI_ARACLAR = [a for a in TOOL_NAMES if a != "search_web"]
+_HESAP_DISI_ARACLAR = [a for a in TOOL_NAMES if a != "execute_python"]
 _GUNLER = md._GUNLER
 
 
@@ -192,6 +193,9 @@ def _yanit(x, p, h, an):
         kontroller.append(B.cevap_biri(f"{an:%H}:"))
     if tur in ("tarih", "tarih_saat"):   # gün adı + ayın günü ("2026" içindeki 2'ye takılmasın diye rakam sınırlı)
         kontroller += [B.cevap_icerir(_GUNLER[an.weekday()]), B.cevap_regex(rf"(?<!\d){an.day}(?!\d)")]
+    if tur == "matematik":  # istem kesin hesapta execute_python'u öğütlüyor: küçük işlemde de kullanması yanlış değil
+        return dict(tur="yanit_matematik", beklenen=B.spec(ilk=[B.YOK, "execute_python"], yasak=_HESAP_DISI_ARACLAR,
+                                                            kontroller=kontroller), degerler={"tur": tur})
     return dict(tur="yanit_" + tur, beklenen=B.spec(ilk=[B.YOK], yasak=B.TUM, kontroller=kontroller),
                 degerler={"tur": tur})
 

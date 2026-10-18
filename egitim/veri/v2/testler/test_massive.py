@@ -608,10 +608,12 @@ class TestGizliVakalar(unittest.TestCase):
 
     def test_puanla_aracsiz_ve_medya(self):
         mat = self.V["massive-tr-42"]
-        self.assertEqual((mat["ilk"], mat["yasak"]), ({vakalar.YOK}, vakalar.TUM))
+        self.assertEqual(mat["ilk"], {vakalar.YOK, "execute_python"})
         self.assertEqual(calistir.puanla(mat, [], "On iki çarpı üç 36 eder."), (True, []))
         self.assertFalse(calistir.puanla(mat, [], "On iki çarpı üç 35 eder.")[0])
-        self.assertFalse(calistir.puanla(mat, [("execute_python", {"kod": "print(36)"})], "36 eder.")[0])
+        # istem kesin hesapta execute_python'u öğütlüyor: kullanması da geçer, başka araç geçmez
+        self.assertTrue(calistir.puanla(mat, [("execute_python", {"kod": "print(12*3)"})], "36 eder.")[0])
+        self.assertFalse(calistir.puanla(mat, [("search_web", {"sorgu": "12 çarpı 3"})], "36 eder.")[0])
         med = self.V["massive-tr-43"]
         self.assertTrue(calistir.puanla(med, [("media_control", {"eylem": "ses_ac"})], "Sesi açtım.")[0])
         self.assertFalse(calistir.puanla(med, [("media_control", {"eylem": "ses_kis"})], "Sesi kıstım.")[0])

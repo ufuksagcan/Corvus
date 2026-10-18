@@ -381,7 +381,14 @@ class TestIstemci(unittest.TestCase):
         yol, g = _Isleyici.govdeler[-1]
         self.assertEqual(yol, "/v1/completions")
         self.assertEqual(g, {"model": "oz", "prompt": "istem", "max_tokens": 12, "temperature": 0.3, "top_p": 0.8,
-                             "top_k": 20, "stop_token_ids": [151645, 151643], "skip_special_tokens": True, "seed": 5})
+                             "top_k": 20, "stop_token_ids": [151645, 151643], "skip_special_tokens": True, "seed": 5,
+                             "bad_words": Istemci.YASAK})
+
+    def test_bozuk_baslangic_yasagi_istemde_geciyorsa_kalkar(self):
+        tamam = json.dumps({"choices": [{"text": "Bilgi vereyim.", "finish_reason": "stop"}]})
+        _Isleyici.cevaplar = [(200, tamam)]
+        self.istemci.tamamla("Cumhurbaşkanı kimdir")
+        self.assertNotIn("bad_words", _Isleyici.govdeler[-1][1])
 
     def test_4xx_hemen_hata(self):
         _Isleyici.cevaplar = [(400, '{"message": "maximum context length is 8192"}')]

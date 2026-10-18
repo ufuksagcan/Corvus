@@ -395,6 +395,20 @@ def toplu_kos(vakalar: list[dict], cikti: Path, istemci, tokenizer, k=4, is_sayi
     return dict(sayac)
 
 
+def sirala(vakalar: list[dict], limit: int | None = None, massive_siniri: int | None = None) -> list[dict]:
+    """Vakalar ailelerden sırayla koşulur: süre sınırı dolarsa koşulan vakalar ailelere dengeli dağılır (dosyada önde
+    duran binlerce MASSIVE vakası yazılan aileleri dışarıda bırakmaz); deneme koşusunda az vakayla çok aile denenir."""
+    aileler = defaultdict(list)
+    for v in vakalar:
+        aileler[v.get("aile")].append(v)
+    if massive_siniri:
+        aileler = {ad: g[:massive_siniri] if str(ad).startswith("massive:") else g for ad, g in aileler.items()}
+    gruplar, sira = list(aileler.values()), []
+    for i in range(max(map(len, gruplar), default=0)):
+        sira += [g[i] for g in gruplar if i < len(g)]
+    return sira[:limit] if limit else sira
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--vakalar", nargs="+", required=True)
@@ -406,6 +420,7 @@ def main():
     p.add_argument("--k", type=int, default=4)
     p.add_argument("--is", dest="is_sayisi", type=int, default=48)
     p.add_argument("--limit", type=int)
+    p.add_argument("--massive-siniri", type=int, help="MASSIVE niyeti (aile 'massive:...') başına en çok bu kadar vaka")
     p.add_argument("--kuru", action="store_true", help="GPU'suz: KuruIstemci + KuruTokenizer")
     p.add_argument("--sure-siniri-saat", type=float)
     p.add_argument("--tokenizer", default=ortak.TOKENIZER)
@@ -416,14 +431,7 @@ def main():
     if a.ogretmen:
         kalan = {k["id"] for k in ortak.oku_jsonl(cikti / "basarisiz.jsonl")}
         vakalar = [v for v in vakalar if v["id"] in kalan]
-    if a.limit:  # deneme koşusu: her aileden sırayla, böylece az vakayla çok aile denenir
-        aileler = defaultdict(list)
-        for v in vakalar:
-            aileler[v.get("aile")].append(v)
-        gruplar, sira = list(aileler.values()), []
-        for i in range(max(map(len, gruplar), default=0)):
-            sira += [g[i] for g in gruplar if i < len(g)]
-        vakalar = sira[: a.limit]
+    vakalar = sirala(vakalar, a.limit, a.massive_siniri)
     if a.kuru:
         import kuru
         kuru.stub_modulleri()

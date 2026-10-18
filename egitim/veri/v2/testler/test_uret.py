@@ -125,6 +125,15 @@ class CiftCikarma(unittest.TestCase):
         self.assertEqual(akibetler[0], "ret:izinsiz_arac")
 
 
+class Siralama(unittest.TestCase):
+    def test_ailelerden_sirayla_ve_massive_siniri(self):
+        vakalar = [{"id": f"m{i}", "aile": "massive:weather_query"} for i in range(5)] + \
+                  [{"id": f"t{i}", "aile": "hava_gun"} for i in range(3)] + [{"id": "k0", "aile": "massive:qa_maths"}]
+        self.assertEqual([v["id"] for v in uret.sirala(vakalar)], ["m0", "t0", "k0", "m1", "t1", "m2", "t2", "m3", "m4"])
+        self.assertEqual([v["id"] for v in uret.sirala(vakalar, massive_siniri=2)], ["m0", "t0", "k0", "m1", "t1", "t2"])
+        self.assertEqual([v["id"] for v in uret.sirala(vakalar, limit=4, massive_siniri=2)], ["m0", "t0", "k0", "m1"])
+
+
 class DenemeSecimi(unittest.TestCase):
     def _sahte(self, siniflar):
         def deneme_kos(vaka, istemci, tokenizer, deneme, yazici=None, kuru=False):

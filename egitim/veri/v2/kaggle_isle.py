@@ -41,6 +41,10 @@ ADRES = f"http://127.0.0.1:{PORT}"
 VLLM_SURUMLERI = ["vllm==0.30.0", "vllm==0.19.1"]
 # Bütçe: öğretmen ve seçim için ayrılan süre (öz üretim uzarsa bunlar yine koşsun).
 OGRETMEN_PAYI_SA, SEC_PAYI_SA = 1.5, 0.3
+# MASSIVE niyeti başına öz üretime giren vaka sayısı. 18 Ekim denemesinde 8B 60 vakayı 48 işle ~6 dakikada bitirdi
+# (~10-16 vaka/dk): 4.658 MASSIVE vakasının hepsi tek başına 5-8 saat sürerdi. 3.300 çiftlik bütçede MASSIVE'in payı
+# (araçsız ve ret ağırlıklı) niyet başına 60 vakayla (~1.900 vaka) karşılanır; süre ve GPU kotası yazılan ailelere kalır.
+MASSIVE_SINIRI = 60
 
 BASLANGIC = time.time()
 _KAYIT = None
@@ -204,6 +208,7 @@ def asama_kos(asama: str, a, durum: dict) -> int:
         ek = ["--ogretmen", "--k", "3", "--uretici", model] if asama == "ogretmen" else ["--is", "48"]
         return calistir(V2 / "uret.py", "--vakalar", *[v for v in vakalar if v.exists()], "--cikti", URETILEN,
                         *sunucu_arg, *ek, "--sure-siniri-saat", f"{sinir:.2f}", *kuru, *limit,
+                        "--massive-siniri", str(MASSIVE_SINIRI),
                         sure_sn=(sinir + 0.4) * 3600)
     finally:
         if sunucu:
