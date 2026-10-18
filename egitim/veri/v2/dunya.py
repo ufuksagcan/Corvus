@@ -35,6 +35,7 @@ from tool_schemas import TOOLS
 _ACIK, _KAPALI = "açık", "kapalı"
 _BULUNAMADI = "'{}' ekranda bulunamadı; look_at_screen ile ekrana bakıp listedeki numarayı kullan"
 _YOK_PROGRAM = "'{}' bulunamadı. Tam program adını veya dosya yolunu deneyin."
+_EV_CIHAZI = re.compile(r"isik|isig|lamba|priz|klima|supurge|kahve|tefal|termostat|kombi|perde|aydinlatma|akilli")
 
 
 # ---------------------------------------------------------------- küçük yardımcılar
@@ -1667,8 +1668,9 @@ class EgitimAraclari(SahteAraclar):
         if w is not None:
             self._secilen = self._baslik(self._one_getir(w))
             return ad, ""
-        # Bilinmeyen ad: yol, dosya adı ya da dünyadaki bir klasörün adıysa açılamaz (gerçek araç da bulamaz).
-        if re.search(r"[\\/:]|\.\w{2,4}$", ad) or any(_ci(c.rsplit("/", 1)[-1]) == _ci(ad.strip())
+        # Bilinmeyen ad: yol, dosya adı ya da dünyadaki bir klasörün adıysa açılamaz (gerçek araç da bulamaz). Ev
+        # cihazı adı da programı olmayan bir şeydir: gerçek araç Başlat menüsünde bulamaz ("Tefal'i aç", "prizi aç").
+        if re.search(r"[\\/:]|\.\w{2,4}$", ad) or _EV_CIHAZI.search(norm(ad)) or any(_ci(c.rsplit("/", 1)[-1]) == _ci(ad.strip())
                                                        for c in self.fs.dosyalar if c):
             return None
         self._ac({"tur": "genel", "baslik": ad.strip()[:1].upper() + ad.strip()[1:]})

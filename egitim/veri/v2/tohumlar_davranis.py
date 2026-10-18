@@ -708,7 +708,9 @@ def _z_dosya_oku_hatirlat():
     def dogrula(c, y):
         n = _niyet(c, y)
         # ajan düzelticisi bu cümleden zaman çıkarmamalı: süreyi modelin dosyadan hesaplaması beklenir
-        return (_temel(c, y) and _var(n, r"oku|bak|aç") and _var(n, r"hatırlat|haber ver|uyar")
+        # 'aç' kabul edilmez: 18 Ekim denemesinde "dosyasını aç" diyen cümlede iki model de open_application çağırdı;
+        # yönerge dosyanın okunmasını istiyor
+        return (_temel(c, y) and _var(n, r"oku|bak|içinde ne") and _var(n, r"hatırlat|haber ver|uyar")
                 and duz.sure_bul(c) is None and duz.saat_bul(c) is None and duz.gun_bul(c, _an(y)) is None)
 
     def sablonlar(y, rng):

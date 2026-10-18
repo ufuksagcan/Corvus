@@ -509,6 +509,11 @@ class Pencereler(unittest.TestCase):
         self.assertIn("başlatıldı ama penceresi görünmedi", a.run("open_application", {"uygulama": "Discord"}))
         self.assertFalse(a.window_appeared)
         self.assertTrue(a.run("open_application", {"uygulama": "~/Desktop/yok.docx"}).endswith("bulunamadı. Tam program adını veya dosya yolunu deneyin."))
+        # ev cihazının programı yoktur: gerçek araç Başlat menüsünde bulamaz
+        for ad in ("Tefal", "Akıllı priz soketimi", "salon ışığı", "Klima"):
+            self.assertEqual(a.run("open_application", {"uygulama": ad}),
+                             f"'{ad}' bulunamadı. Tam program adını veya dosya yolunu deneyin.")
+        self.assertIn("açıldı", a.run("open_application", {"uygulama": "Obsidian"}))  # bilinmeyen program açılır
 
     def test_masaustu_simgeleri_dosya_sisteminden(self):
         a = araclar(dosyalar={"Masaüstü": [["randevular.txt", "Perşembe"], "Spotify.lnk", "Proje/"]})

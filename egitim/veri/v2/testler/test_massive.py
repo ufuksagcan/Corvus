@@ -345,7 +345,9 @@ class TestBolumVeSuzgec(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.kayitlar = mb.fikstur_oku()
-        cls.sonuc = mb.isle(cls.kayitlar, kuru=True)
+        # Depodaki gerçek gizli test dosyası fikstürün sızıntı listesine girmesin: sonuç yalnız fikstüre bağlı kalır
+        with mock.patch.object(ortak, "GIZLI", Path(tempfile.mkdtemp())):
+            cls.sonuc = mb.isle(cls.kayitlar, kuru=True)
 
     def test_bolum_ayrimi(self):
         bolum = {f"massive-tr-{x['id']}": x["partition"] for x in self.kayitlar}

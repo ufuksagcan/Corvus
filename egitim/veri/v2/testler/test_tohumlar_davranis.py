@@ -464,7 +464,8 @@ class TestTohumKurma(unittest.TestCase):
 
     def test_kuru_sablon_zorlu_testi_cok_andirmaz(self):
         """Yedek cümleler yalnız kuru mod içindir; yine de zorlu testin cümlelerine benzeyenler azınlıkta kalmalı."""
-        testler = ortak.test_cumleleri()
+        with mock.patch.object(ortak, "GIZLI", Path(tempfile.mkdtemp())):  # yalnız zorlu test (gizli test dosyası
+            testler = ortak.test_cumleleri()                                 # depoda dursa da bu ölçüye girmez)
         benzer, toplam = Counter(), 0
         for ad, liste in self.vakalar.items():
             for v in liste:
