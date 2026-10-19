@@ -104,8 +104,13 @@ def adaylari_kur(vakalar: dict, denemeler: list, tohum: int, istat: Counter,
                 istat["cift_yok"] += 1
             continue
         kaynak, d = secilen
-        ciftler = [c for c in d["ciftler"] if not dayanaksiz_sayilar(c)]
-        istat["dayanaksiz_sayi"] += len(d["ciftler"]) - len(ciftler)
+        ciftler = []
+        for c in d["ciftler"]:
+            neden = uydurma_nedeni(c)
+            if neden:
+                istat[neden] += 1
+            else:
+                ciftler.append(c)
         if not ciftler:
             continue
         davranislar = list(v.get("davranislar") or ["tek"])
@@ -143,6 +148,45 @@ def dayanaksiz_sayilar(cift: dict) -> list[str]:
         if len(rakam) >= 2 and rakam not in kaynak and not re.fullmatch(r"(19|20)\d\d", rakam):
             sonuc.append(s)
     return sonuc
+
+
+_BOS_SONUC = re.compile(r"döndürmedi|bulunamadı|hata verdi|Traceback|zaman aşımı|ReadTimeout|açılamadı|erişilemedi", re.I)
+_TAHMIN = re.compile(r"\bbelki\b|\bolabilir\b(?!\s*mi)|muhtemelen|büyük ihtimalle|tahminen", re.I)
+_OZEL_AD = re.compile(r"(?<![.!?:\n]\s)(?<!^)(?<!\*\*)\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})")
+
+
+def _kok(kelime: str) -> str:
+    """Türkçe ek farkını kaba yutmak için kesme işaretinden önceki ilk 5 harf (Ankara'da ~ Ankara)."""
+    return kelime.split("'")[0].split("’")[0].replace("İ", "i").replace("I", "ı").lower()[:5]
+
+
+def dayanaksiz_adlar(cift: dict) -> list[str]:
+    """Arama/sayfa sonucuna dayanan cevapta, bağlamın hiçbir yerinde geçmeyen özel adlar (cümle başı sayılmaz)."""
+    mesajlar = cift.get("mesajlar") or []
+    araclar = {t.get("function", {}).get("name") for m in mesajlar for t in m.get("tool_calls") or []}
+    if cift.get("tur") != "cevap" or not araclar & {"search_web", "read_url"}:
+        return []
+    kaynak = {_kok(w) for w in re.findall(r"\w+", json.dumps(mesajlar, ensure_ascii=False))}
+    return [w for w in _OZEL_AD.findall(cift.get("hedef") or "") if _kok(w) not in kaynak]
+
+
+def tahmin_yurutuyor(cift: dict) -> bool:
+    """Araç boş ya da hatalı döndükten sonra cevap "belki, olabilir" diye sonuçta olmayan bir açıklama uyduruyor mu."""
+    araclar = [m for m in cift.get("mesajlar") or [] if m.get("role") == "tool"]
+    if cift.get("tur") != "cevap" or not araclar:
+        return False
+    return bool(_BOS_SONUC.search(str(araclar[-1].get("content") or "")[:200]) and _TAHMIN.search(cift.get("hedef") or ""))
+
+
+def uydurma_nedeni(cift: dict) -> str | None:
+    """Cevap çifti araç sonucunun söylemediği bir şeyi söylüyorsa istatistik anahtarı, yoksa None."""
+    if dayanaksiz_sayilar(cift):
+        return "dayanaksiz_sayi"
+    if tahmin_yurutuyor(cift):
+        return "bos_sonucta_tahmin"
+    if dayanaksiz_adlar(cift):
+        return "dayanaksiz_ad"
+    return None
 
 
 def tekrarlari_ele(adaylar: list[Aday], istat: Counter) -> list[Aday]:
@@ -675,6 +719,8 @@ def calistir(uretilen: Path = ortak.URETILEN, olcek: float = 1.0, butce: int | N
               "bilinmeyen grup": istat["bilinmeyen_grup"], "geçen denemede çift yok": istat["cift_yok"],
               "kalite süzgecine takılan (aday)": istat["kalite"], "aynı kullanıcı mesajı (tekrar)": istat["tekrar"],
               "araç sonucunda geçmeyen sayı (cevap çifti)": istat["dayanaksiz_sayi"],
+              "boş/hatalı sonuçtan sonra tahmin (cevap çifti)": istat["bos_sonucta_tahmin"],
+              "arama/sayfa sonucunda geçmeyen ad (cevap çifti)": istat["dayanaksiz_ad"],
               "sızıntı (seçim sırasında)": istat["sizinti_secimde"], "sızıntı (kapıda)": istat["sizinti_kapida"],
               "kalite (kapıda)": istat["kalite_kapida"], "onarımda çıkarılan (tavan/pay)": istat["onar_cikarilan"],
               "onarımda eklenen": istat["onar_eklenen"], "bütçe: düşen cevap çifti (kolay vaka)": istat["butce_cevap_cifti"],

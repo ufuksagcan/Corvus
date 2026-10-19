@@ -97,14 +97,15 @@ def baslat(a):
     kod_b64, n = paket()
     kod = f"KOD = {kod_b64!r}\nARGUMANLAR = {arg!r}\n" + DEFTER_KODU
     compile(kod, "isle.py", "exec")
+    yalniz_sec = set(a.asamalar or []) == {"sec"}  # seçim GPU kotası harcamasın
     df = GECICI / DEFTER.split("/")[1]
     shutil.rmtree(df, ignore_errors=True)
     df.mkdir(parents=True)
     (df / "isle.py").write_text(kod, encoding="utf-8")
     (df / "kernel-metadata.json").write_text(json.dumps({
         "id": DEFTER, "title": DEFTER.split("/")[1].replace("-", " "), "code_file": "isle.py", "language": "python",
-        "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
-        "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
+        "kernel_type": "script", "is_private": True, "enable_gpu": not yalniz_sec, "enable_internet": True,
+        **({} if yalniz_sec else {"machine_shape": "NvidiaTeslaT4"}), "dataset_sources": [], "competition_sources": [],
         "kernel_sources": [a.onceki_defter] if a.onceki_defter else [], "model_sources": []}, indent=1))
     print(f"Hazır: {df} ({n} dosya, defter {len(kod) // 1024} KB) | argümanlar: {' '.join(arg)}")
     if a.kuru:

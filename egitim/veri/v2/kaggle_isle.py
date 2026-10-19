@@ -290,7 +290,7 @@ def main():
     durum.setdefault("koşular", []).append(datetime.now().isoformat(timespec="minutes"))
     gizli_testi_koru(geri_yukle=True)
     try:
-        if not a.kuru:
+        if not a.kuru and set(a.asamalar) != {"sec"}:  # yalnız seçim: GPU ve vLLM gerekmez (CPU defter)
             on_kontrol()
             kur()
         onceki_tamam = True

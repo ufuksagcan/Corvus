@@ -907,5 +907,29 @@ class DayanaksizSayi(unittest.TestCase):
         self.assertEqual(sec.dayanaksiz_sayilar(self.cift("15 km", tur="arac")), [])
 
 
+class UydurmaNedeni(unittest.TestCase):
+    def cift(self, hedef, arac="search_web", sonuc="1. Tren Biletleri\n   TCDD sitesinden alınır."):
+        return {"tur": "cevap", "hedef": hedef, "mesajlar": [
+            {"role": "user", "content": "Tren bileti nasıl alırım?"},
+            {"role": "assistant", "content": None, "tool_calls": [{"function": {"name": arac, "arguments": "{}"}}]},
+            {"role": "tool", "content": sonuc}]}
+
+    def test_sonucta_olmayan_ad_yakalanir(self):
+        self.assertEqual(sec.uydurma_nedeni(self.cift("TCDD sitesinden ya da Trendyol uygulamasından alabilirsin.")),
+                         "dayanaksiz_ad")
+        self.assertIsNone(sec.uydurma_nedeni(self.cift("Biletleri TCDD sitesinden alabilirsin.")))
+
+    def test_bos_sonuctan_sonra_tahmin_yakalanir(self):
+        bos = self.cift("Sonuç bulunamadı. Belki isim farklı yazılmıştır.", sonuc="Arama sonuç döndürmedi.")
+        self.assertEqual(sec.uydurma_nedeni(bos), "bos_sonucta_tahmin")
+        soru = self.cift("Sonuç bulunamadı. Başka bir sorgu dener misin, yardımcı olabilir miyim?",
+                         sonuc="Arama sonuç döndürmedi.")
+        self.assertIsNone(sec.uydurma_nedeni(soru))
+
+    def test_hava_gibi_kod_dunyasinda_ad_denetlenmez(self):
+        self.assertIsNone(sec.uydurma_nedeni(self.cift("Hava güzel, Kadıköy'e gidebilirsin.", arac="get_weather",
+                                                       sonuc="Ankara: 23°C")))
+
+
 if __name__ == "__main__":
     unittest.main()
