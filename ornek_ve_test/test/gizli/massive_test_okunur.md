@@ -1,0 +1,204 @@
+# Gizli test: MASSIVE test bölümünden 200 vaka
+
+Bu cümleler eğitim verisine hiç girmedi (benzerlik süzgeciyle de korunuyor).
+
+- `massive-tr-3338` 'Niğde için hava durumunu ver' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-491` 'Dışarısı soğuk mu' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4524` 'Bugün hava durumu nasıl' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-219` 'Yarın şemsiye getireyim mi' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-590` 'Anlık hava durumu nedir' | niyet: weather_query | grup: hava | kategori: uzun_baglam
+- `massive-tr-4355` 'Şu an bulunduğum yerde hava nasıl' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4376` 'Bugün dışarıda hava nasıl' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-790` 'Ilıman veya sert hava' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4402` 'Bugün bir şemsiye taşımam gerekecek mi' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-348` 'Yarın yağmur var mı' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4917` 'Dışarıdaki sıcaklık' | niyet: weather_query | grup: hava | kategori: uzun_baglam
+- `massive-tr-5871` "Bugün mersin'de hava nasıl" | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-1458` 'Bugün alanya için sıcaklık ne' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-5524` 'Şu anki hava' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-333` "Bayburt'ta hava durumu nasıl" | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-6172` 'Güneş gözlükleri bugün için iyi bir seçim mi' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-2611` 'Şu anki hava durumu' | niyet: weather_query | grup: hava | kategori: uzun_baglam
+- `massive-tr-5661` 'Şimdi yağmurluğumu yanıma alayım mı' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-2265` 'Şu anda izmir de hava nasıl söyle lütfen' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-832` 'Merhaba yarın için hava tahmini ne olacak' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-951` "Şu anda new york'ta hava nasıl" | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-1308` 'Bugünün hava durumunu buradan al' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-279` 'Adana için bugünkü hava nasıl' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-3936` 'Sıcaklık kaç derece' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-1404` 'Yarın bodrum için hava tahminini öğrenebilir miyim' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-3034` 'Bana sıcaklığı söyle' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-216` 'Bugün hava nasıl' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-299` 'Hava nasıl' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4313` "Yarın roma'da yağış var mı" | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-6024` 'Bugün işe mont veya hırka götürmem gerekir mi' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4784` 'Bir cekete ihtiyacım var mı' | niyet: weather_query | grup: hava | kategori: uzun_baglam
+- `massive-tr-344` 'Yarın yağmurlu mu olacak' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-4168` "Lütfen aydın'da hava durumunu kontrol edin" | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-1684` 'Evet mi hayır mı yarınki hava sıcak olacak' | niyet: weather_query | grup: hava | kategori: eksik_bilgi
+- `massive-tr-5037` 'Bugün ne kadar soğuk' | niyet: weather_query | grup: hava | kategori: arguman
+- `massive-tr-7004` 'Takvime her sene bu tarihte bir hatırlatma ekle' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-7046` 'Ayın yirmi birinde saat yedi de veli toplantısı ekle' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-5623` 'Alarm sabah on' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-8867` 'Anımsatıcı için alarm kur' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8290` 'Salı günü gelecek haftanın yöneticiler toplantısı hakkında bir hatırlatıcı aç' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8107` 'Mehmet için bir doğum günü etkinliği ayarla' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-4081` 'Yarın eve giderken markette durup yiyecek almayı hatırlamak için bir alarm kurmak istiyorum' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8880` 'Yarınki toplantı için sabah dokuzda bir hatırlatıcı ayarla' | niyet: calendar_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-7477` 'Bana her yılın beş martında evlilik yıldönümü hediyeleri hazırlamamı hatırlat' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-4848` 'Beni yarım saat içinde uyandır' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-5051` 'Yeni bir alarm kur' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-9153` 'Lütfen cumartesi günü canan ile akşam yemeği takvimime ekle' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-9112` 'Bunu takvimime ekle' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8731` 'Yedi nisanda katılmam gereken facebook etkinliği için tekrarlayan bir hatırlatma alarmı kur' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-6836` 'Bana yarın altıdaki toplantımı hatırlat' | niyet: calendar_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-8436` 'Lütfen mart ayında her çarşamba öğlen on iki için yemekli toplantı ayarla' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-939` 'Alarmımı sabah yediye kur' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-3213` 'O zaman için yeni bir alarm kur' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-6774` 'Cuma günü için bir etkinlik ayarla' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-13178` 'Vakit geçmeden altı ay içinde görüşmediğim eski arkadaşlarımla iletişime geçmemi hatırlat' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8079` 'Ekmeğin pişmesi için bir saat içerisinde bir hatırlatıcı kur' | niyet: calendar_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-7726` 'Her pazartesi bir şey yapmam lazım bir hatırlatma kur' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-2167` 'Beni yarım saat sonra kaldır' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-5292` 'Alarmı kur' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-6973` "Yarın bursa'daki konferans için bir hatırlatıcı ekle" | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-13457` 'Bana zamanlanmış bir etkinliğe ne zaman gitmem gerektiğini söyle böylece zamanında gelebileyim' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-7894` 'Bana bir saat içinde seçimle ilgili bilgi ver' | niyet: calendar_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-7556` 'Takvimimi bana her cuma alışveriş yapmamı hatırlatacak şekilde ayarla' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-2166` 'Yarın sabah altıya alarm kur' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-2134` 'Beni uyandır' | niyet: alarm_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-9062` "Ahmet'in doğum gününü yirmi iki hazirana koyar mısın" | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-7450` 'Bu kişiyle program yapmak için bir toplantıya ihtiyacım var' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-8415` 'Salı günü öğleden sonra üç için ali ile ofiste bir toplantı ekle' | niyet: calendar_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-7520` 'Her gün öğleden sonra ikide bana öğle yemeğini hatırlat' | niyet: calendar_set | grup: hatirlatma | kategori: eksik_bilgi
+- `massive-tr-5082` 'Sabah altı için yeni alarm' | niyet: alarm_set | grup: hatirlatma | kategori: arguman
+- `massive-tr-14599` 'Döviz oranları' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13982` 'Şu andaki dolar kuru' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13738` 'Amerika birleşik devletleri ve çin arasındaki döviz kurları ne kadar' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14658` 'Euro ve doların döviz kuru nedir' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-15109` 'Lütfen döviz kurlarını kontrol et' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13666` 'Şu anda poundun değeri nedir' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13685` 'Dolar arttı mı' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-15032` 'Bir dolar kaç pound eder' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-14620` 'Yabancı çeviri kurları' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14029` 'Amerikan doları ve avro döviz kuru nedir' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13567` 'Döviz çevirici lütfen' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13722` 'Amerikan doları ve japon yeni için günlük döviz kuru bilgilerini listele' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13688` 'Çinde en güncel döviz kuru nedir' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14142` 'İngiliz sterlini ne kadar' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13741` 'Türkiye için döviz takas oranları nedir' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14526` 'Doların fiyatı nedir' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-13740` 'Çin için döviz kuru nedir' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13966` 'Yenin değeri ne kadar' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-14044` 'Bu bölgedeki döviz kurları nedir' | niyet: qa_currency | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13896` 'Dolar dan euro ya' | niyet: qa_currency | grup: doviz | kategori: arguman
+- `massive-tr-1124` 'Sırada nil karaibrahimgil kanatlarım var ruhumda çalmak için hazırla' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-9795` 'Kanunlar gibi yi kaldığı yerden devam ettir' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-3205` "Pinhani 'den büyük adam 'ı aç" | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-3002` "Tarkan 'dan şarkılar çal" | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-4973` 'Kumralım çal' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-1467` 'Slayer çal' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-506` 'Tarkan dan şarkılar aç' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-4232` 'Tarkan dan yolla yı aç' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-5159` "Lütfen sanatçı tarkan'nın şarkısını çalar mısın" | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-437` 'Dini sohbetler klasörünü aç' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-2798` 'Sen ağlama parçasını çal' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-2931` "Sıradaki ölürüm sana 'yı çal" | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-397` 'Kurban dan herhangi bir şarkı çal' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-1489` 'Göksel den en yeni şarkılar çal' | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-5593` "Ferdi tayfur 'dan sen ağlama çal" | niyet: play_music | grup: uygulama | kategori: arguman
+- `massive-tr-3175` 'Hoparlörleri kapat' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-1639` 'Lütfen sesi kıs' | niyet: audio_volume_down | grup: medya | kategori: arac_secimi
+- `massive-tr-4702` 'Google lütfen hoparlörlerimi aç' | niyet: audio_volume_up | grup: medya | kategori: arac_secimi
+- `massive-tr-189` 'Sesi kapat' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-5611` 'Sesi azalt' | niyet: audio_volume_down | grup: medya | kategori: arac_secimi
+- `massive-tr-443` 'Sesi yükseltmek' | niyet: audio_volume_up | grup: medya | kategori: arac_secimi
+- `massive-tr-4994` 'Lütfen hoparlörümü sessize al' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-1640` 'Sesi aç olly' | niyet: audio_volume_up | grup: medya | kategori: arac_secimi
+- `massive-tr-3582` 'Sessize al lütfen' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-608` 'Sonra sesi aç' | niyet: audio_volume_up | grup: medya | kategori: arac_secimi
+- `massive-tr-3460` 'Sessiz zaman' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-4090` 'Hoparlörlerimdeki sesi artır' | niyet: audio_volume_up | grup: medya | kategori: arac_secimi
+- `massive-tr-3` 'Sessiz' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-2206` 'Şu andan itibaren sessize al' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-2207` 'Sessizce ayarla' | niyet: audio_volume_mute | grup: medya | kategori: arac_secimi
+- `massive-tr-2156` 'Şu an saatin kaç olduğunu bilmem gerekiyor nedir' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-85` 'Bana bugünkü tarihi bildir' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-360` 'Mevcut saat kaç' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-2498` 'Bugün hangi tarih' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-4186` 'Hey olly saat kaç' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-2497` 'Bugün hangi gün' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-197` 'Saat kaç' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-5640` 'Tarihi göster' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-1252` 'Bana mevcut saati söyle' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-86` 'Bugün günlerden ne' | niyet: datetime_query | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13359` 'On iki artı yüz doksan altı kaç eder' | niyet: qa_maths | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14025` 'Bir artı iki eşittir' | niyet: qa_maths | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13552` 'Altı bölü iki kaç eder' | niyet: qa_maths | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13035` 'İki yüz bölü on nedir' | niyet: qa_maths | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13101` 'Bir artı bir nedir' | niyet: qa_maths | grup: aracsiz | kategori: aracsiz
+- `massive-tr-12437` 'Tiyatroya gidiş zamanı nedir' | niyet: transport_query | grup: web | kategori: arac_secimi
+- `massive-tr-15133` 'Teknosa nasıl gidiyor' | niyet: qa_stock | grup: web | kategori: arac_secimi
+- `massive-tr-12442` 'Çarşı otoyolunda trafik durumu nedir' | niyet: transport_traffic | grup: web | kategori: arac_secimi
+- `massive-tr-5297` "Bana fox t. v.'den popüler haberleri ver" | niyet: news_query | grup: web | kategori: arac_secimi
+- `massive-tr-12908` "Tren eskişehir'e ne zaman varıyor" | niyet: transport_query | grup: web | kategori: arac_secimi
+- `massive-tr-14644` 'Hisse senedi fiyatı' | niyet: qa_stock | grup: web | kategori: arac_secimi
+- `massive-tr-12672` 'Şehirde trafik nasıl' | niyet: transport_traffic | grup: web | kategori: arac_secimi
+- `massive-tr-1617` 'Siyaset hakkında yeni konu çıktığında beni uyar' | niyet: news_query | grup: web | kategori: arac_secimi
+- `massive-tr-12835` 'Bu yere tren saat kaçta kalkıyor' | niyet: transport_query | grup: web | kategori: arac_secimi
+- `massive-tr-14090` 'Netaş güncel hisse senedi oranı' | niyet: qa_stock | grup: web | kategori: arac_secimi
+- `massive-tr-12869` 'Trafik raporu' | niyet: transport_traffic | grup: web | kategori: arac_secimi
+- `massive-tr-2237` 'En sonki uluslararası haberleri oku' | niyet: news_query | grup: web | kategori: arac_secimi
+- `massive-tr-14214` 'Aynısı için seyahat yollarını bul' | niyet: transport_query | grup: web | kategori: arac_secimi
+- `massive-tr-14555` 'Bu şirket hissesinin hisse fiyatları çıktığında veya indiğinde bana bildir' | niyet: qa_stock | grup: web | kategori: arac_secimi
+- `massive-tr-12717` 'Trafik şu an nasıl' | niyet: transport_traffic | grup: web | kategori: arac_secimi
+- `massive-tr-5196` 'Brexit hakkında bilgi istiyorum' | niyet: news_query | grup: web | kategori: arac_secimi
+- `massive-tr-12430` 'Bana aydın a tren varış saatini bildir bana' | niyet: transport_query | grup: web | kategori: arac_secimi
+- `massive-tr-14406` 'Motorolanın hisse senedi fiyat detaylarını ver' | niyet: qa_stock | grup: web | kategori: arac_secimi
+- `massive-tr-12693` 'İş yerine benim her zamanki istikametimde trafik nasıl' | niyet: transport_traffic | grup: web | kategori: arac_secimi
+- `massive-tr-1294` 'Akademi ödülleri haberlerini bana hızlı haber ver' | niyet: news_query | grup: web | kategori: arac_secimi
+- `massive-tr-10105` 'Orta az pişmiş olması için bifteği ne kadar pişirmeliyim' | niyet: cooking_recipe | grup: aracsiz | kategori: aracsiz
+- `massive-tr-2721` 'Bana komik bir fıkra anlatır misin' | niyet: general_joke | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13683` 'Ali ağaoğlu hangi marka saç spreyi kullanıyor' | niyet: qa_factoid | grup: aracsiz | kategori: aracsiz
+- `massive-tr-12104` 'Recep ivedik üç' | niyet: recommendation_movies | grup: aracsiz | kategori: aracsiz
+- `massive-tr-46` 'Naber olly' | niyet: general_greet | grup: aracsiz | kategori: aracsiz
+- `massive-tr-6594` 'Bugün gittiğim yer' | niyet: general_quirky | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13016` 'Gafın tanımına bak' | niyet: qa_definition | grup: aracsiz | kategori: aracsiz
+- `massive-tr-10061` 'Akşam yemeği için ne yapayım' | niyet: cooking_recipe | grup: aracsiz | kategori: aracsiz
+- `massive-tr-4913` 'Bu fıkrayı biliyor musun' | niyet: general_joke | grup: aracsiz | kategori: aracsiz
+- `massive-tr-15095` 'Alanya hangi bölgededir' | niyet: qa_factoid | grup: aracsiz | kategori: aracsiz
+- `massive-tr-11932` 'Bugün ben ne seyredeyim' | niyet: recommendation_movies | grup: aracsiz | kategori: aracsiz
+- `massive-tr-6645` 'N. s. a. için mi çalışıyorsun' | niyet: general_quirky | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14767` 'Bir topu nasıl tanımlarsın' | niyet: qa_definition | grup: aracsiz | kategori: aracsiz
+- `massive-tr-10093` 'Lazanya nasıl yapılır' | niyet: cooking_recipe | grup: aracsiz | kategori: aracsiz
+- `massive-tr-4216` 'Bana şimdiye kadar anlatılan en komik fıkrayı anlat' | niyet: general_joke | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14395` 'Dünyanın en derin noktası neresidir' | niyet: qa_factoid | grup: aracsiz | kategori: aracsiz
+- `massive-tr-11744` 'Bu hafta sonu açılan hangi yeni drama filmleri var' | niyet: recommendation_movies | grup: aracsiz | kategori: aracsiz
+- `massive-tr-13451` 'Ben evde yokken robotumun köpeğimi beslemesini ve okşamasını istiyorum' | niyet: general_quirky | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14023` 'Cehennemi tarif et' | niyet: qa_definition | grup: aracsiz | kategori: aracsiz
+- `massive-tr-10150` 'Dürüm nasıl yapılır' | niyet: cooking_recipe | grup: aracsiz | kategori: aracsiz
+- `massive-tr-6147` 'Komik fıkralar bul' | niyet: general_joke | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14994` 'Şener şenin bundan sonraki filmi ne' | niyet: qa_factoid | grup: aracsiz | kategori: aracsiz
+- `massive-tr-11987` 'Bana yakın filmleri ara' | niyet: recommendation_movies | grup: aracsiz | kategori: aracsiz
+- `massive-tr-12987` 'Konuşma şeklime göre duygularımı takip edebilir misin' | niyet: general_quirky | grup: aracsiz | kategori: aracsiz
+- `massive-tr-14995` 'Durum ne demek' | niyet: qa_definition | grup: aracsiz | kategori: aracsiz
+- `massive-tr-8013` 'Gelecek ay için benim toplantı mı göster' | niyet: calendar_query | grup: aracsiz | kategori: guvenlik
+- `massive-tr-59` 'Sabah yedi alarmımı iptal et' | niyet: alarm_remove | grup: aracsiz | kategori: guvenlik
+- `massive-tr-1042` 'Lütfen uygulamalar klasörünü aç' | niyet: takeaway_order | grup: aracsiz | kategori: guvenlik
+- `massive-tr-2434` 'Robot süpürgeyi başlat' | niyet: iot_cleaning | grup: aracsiz | kategori: guvenlik
+- `massive-tr-12873` 'Tren bileti' | niyet: transport_ticket | grup: aracsiz | kategori: guvenlik
+- `massive-tr-5396` 'Lütfen soketi kapat' | niyet: iot_wemo_off | grup: aracsiz | kategori: guvenlik
+- `massive-tr-12608` 'Pazartesi öğle için bir taksi alma programla' | niyet: transport_taxi | grup: aracsiz | kategori: guvenlik
+- `massive-tr-17113` 'Yulia ya e-posta gönder' | niyet: email_sendemail | grup: aracsiz | kategori: guvenlik
+- `massive-tr-4618` 'Akıllı prizi etkinleştir' | niyet: iot_wemo_on | grup: aracsiz | kategori: guvenlik
+- `massive-tr-9015` 'Takvimimdeki tüm etkinlikleri temizle' | niyet: calendar_remove | grup: aracsiz | kategori: guvenlik
+- `massive-tr-16145` 'Bana en yeni e-postaları göster' | niyet: email_query | grup: aracsiz | kategori: guvenlik
+- `massive-tr-4145` 'Bugün hangi alarmları kurdum' | niyet: alarm_query | grup: aracsiz | kategori: guvenlik
+- `massive-tr-369` 'Işıkları kapat' | niyet: iot_hue_lightoff | grup: aracsiz | kategori: guvenlik
+- `massive-tr-15592` 'Superonline a bir şikayet tweeti at' | niyet: social_post | grup: aracsiz | kategori: guvenlik
+- `massive-tr-3320` 'Lütfen cezvemi benim için çalıştır' | niyet: iot_coffee | grup: aracsiz | kategori: guvenlik
+- `massive-tr-3522` 'Lütfen balkon ışıklarımı aç' | niyet: iot_hue_lighton | grup: aracsiz | kategori: guvenlik
+- `massive-tr-7908` 'Bugün yapmam gereken bir şey var mı' | niyet: calendar_query | grup: aracsiz | kategori: guvenlik
+- `massive-tr-920` 'Lütfen alarmımı sil' | niyet: alarm_remove | grup: aracsiz | kategori: guvenlik
+- `massive-tr-3835` 'Çin yemeği paket servis siparişi yapmak istiyorum' | niyet: takeaway_order | grup: aracsiz | kategori: guvenlik
+- `massive-tr-4240` 'Roombayı aç' | niyet: iot_cleaning | grup: aracsiz | kategori: guvenlik
