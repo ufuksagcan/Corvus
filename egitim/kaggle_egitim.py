@@ -53,7 +53,7 @@ OGRENME_ORANI = 1e-4
 LORA_R = 16
 DOGRULAMA_ORANI = 0.03 if V2_VERI else 0.06  # Colab defterinde 0.12; v2 tek epoch: doğrulama yalnız ölçü
 CIKTI = "qwen3-asistan-lora"
-SURE_SINIRI_SAAT = 10.5   # Kaggle oturumu 12 saatte kesilir; epoch sonu doğrulaması ve kaydetme için pay
+SURE_SINIRI_SAAT = SURE   # Kaggle oturumu 12 saatte kesilir (kota daha önce de bitebilir); kaydetme için pay
 ARA_KAYIT_ADIM = 5 if DENEME else 50  # bu kadar optimizer adımında bir ara kayıt (çökme olursa kayıp sınırlı kalsın)
 CALISMA = "/kaggle/working"
 KAYIT_DIZINI = f"{CALISMA}/checkpoints"
@@ -244,7 +244,7 @@ except Exception as e:
 '''
 
 
-def defter_kodu(veri: Path | None, deneme: bool, epoch: int) -> tuple[str, str]:
+def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5) -> tuple[str, str]:
     if veri is None:  # v2: veri girdi olarak bağlanan üretim defterinden okunur, özeti defterde hesaplanır
         gomulu, ozet = "", "v2"
     else:
@@ -253,16 +253,16 @@ def defter_kodu(veri: Path | None, deneme: bool, epoch: int) -> tuple[str, str]:
         gomulu = base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
     bicim = (EGITIM / "bicimlendir.py").read_text(encoding="utf-8")
     bas = (f"VERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\nV2_VERI = {veri is None!r}\n"
-           f"EPOCH = {epoch}\n")
+           f"EPOCH = {epoch}\nSURE = {sure!r}\n")
     return bas + AYARLAR + "\n# --- egitim/bicimlendir.py ---\n" + bicim + EGITIM_KODU, ozet
 
 
 def baslat(veri: Path | None, onceki_defter: str | None, deneme: bool, kuru: bool, v2_defter: str | None = None,
-           epoch: int = 2):
+           epoch: int = 2, sure: float = 10.5):
     defter = DEFTER + "-deneme" if deneme else DEFTER  # deneme asıl defterin sürümlerine karışmasın
     if onceki_defter == defter:
         sys.exit("Önceki defter ile başlatılacak defter aynı; KAGGLE_DEFTER ile başka bir defter adı verin.")
-    kod, ozet = defter_kodu(None if v2_defter else veri, deneme, epoch)
+    kod, ozet = defter_kodu(None if v2_defter else veri, deneme, epoch, sure)
     compile(kod, "egitim.py", "exec")
     df = GECICI / defter.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -291,9 +291,11 @@ def main():
     p.add_argument("--v2-defter", help="v2 veri üretim defteri (kullanıcı/slug): çıktısındaki egitim_verisi_v2.jsonl "
                                        "girdi olarak bağlanır, --veri kullanılmaz")
     p.add_argument("--epoch", type=int, default=2, help="en fazla epoch (v2 için 1 önerilir: çift bütçesi buna göre)")
+    p.add_argument("--sure", type=float, default=10.5, help="eğitimin ara kaydı yazıp duracağı süre (saat); "
+                                                            "haftalık kota bundan azsa onun altında verin")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru, a.v2_defter, a.epoch)
+        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru, a.v2_defter, a.epoch, a.sure)
     elif a.islem == "durum":
         print(kaggle("kernels", "status", DEFTER + "-deneme" if a.deneme else DEFTER, yakala=True))
     else:
