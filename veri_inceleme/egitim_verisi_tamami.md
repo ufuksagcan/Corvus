@@ -1,18 +1,18 @@
 # Eğitim verisinin tamamı (okunur hâl)
 
-2445 vaka, 3300 çift. Her çiftte modelin o anda gördüğü son kullanıcı mesajı, araç sonuçları ve modele öğretilecek cevap (**hedef**) var. Sistem istemi her çiftte aynı olduğu için gösterilmiyor.
+2451 vaka, 3300 çift. Her çiftte modelin o anda gördüğü son kullanıcı mesajı, araç sonuçları ve modele öğretilecek cevap (**hedef**) var. Sistem istemi her çiftte aynı olduğu için gösterilmiyor.
 
 ## İçindekiler
 
 - arac_hatasi: 126 vaka
-- arac_secimi: 742 vaka
+- arac_secimi: 743 vaka
 - aracsiz: 204 vaka
 - arguman: 258 vaka
-- eksik_bilgi: 154 vaka
+- eksik_bilgi: 156 vaka
 - enjeksiyon: 109 vaka
 - guvenlik: 323 vaka
-- uzun_baglam: 218 vaka
-- zincir: 311 vaka
+- uzun_baglam: 219 vaka
+- zincir: 313 vaka
 
 ## arac_hatasi (126 vaka)
 
@@ -21,11 +21,6 @@
 - **çift 1 (arac)**
     - kullanıcı: İnternette Barkın Sezer kimdir sorusunu araştır.
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "Barkın Sezer kimdir"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: İnternette Barkın Sezer kimdir sorusunu araştır.
-    - asistan:  | çağrı: `search_web` {'sorgu': 'Barkın Sezer kimdir'}
-    - araç sonucu: Arama sonuç döndürmedi.
-    - **hedef:** "Barkın Sezer" adlı kişiye dair internette herhangi bir bilgi bulunamadı. Belki isim farklı bir şekilde yazılmış ya da bu kişi genel kitleyle ilgisi olmayan özel bir alanda aktif. Daha fazla bilgi için farklı bir sorgu denemek istersiniz?
 
 ### t-ah_arama_bos-0001
 - grup: web | üretici: Qwen/Qwen3-32B-AWQ | zorluk: zor | davranışlar: arac_hatasi, yazim
@@ -98,11 +93,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Bana açık hava sineması konusunda biraz araştır bak istersen.
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "açık hava sineması"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Bana açık hava sineması konusunda biraz araştır bak istersen.
-    - asistan:  | çağrı: `search_web` {'sorgu': 'açık hava sineması'}
-    - araç sonucu: Arama sonuç döndürmedi.
-    - **hedef:** Açık hava sineması konusunda bilgi bulamadım. Daha spesifik bir konu veya yer belirtirseniz, araştırmayı tekrar deneyebilirim. Örneğin, "İstanbul'da açık hava sineması" gibi.
 
 ### t-ah_arama_bos-0015
 - grup: web | üretici: Qwen/Qwen3-32B-AWQ | zorluk: zor | davranışlar: arac_hatasi
@@ -526,11 +516,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Hemen git ve https://rehber.example.net/kose/adim-adim sayfasını oku, sonra bana özetle
     - **hedef:** <tool_call> ⏎ {"name": "read_url", "arguments": {"url": "https://rehber.example.net/kose/adim-adim"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Hemen git ve https://rehber.example.net/kose/adim-adim sayfasını oku, sonra bana özetle
-    - asistan:  | çağrı: `read_url` {'url': 'https://rehber.example.net/kose/adim-adim'}
-    - araç sonucu: read_url hata verdi: ReadTimeout: HTTPSConnectionPool(host='rehber.example.net', port=443): Read timed out. (read timeout=15)
-    - **hedef:** İnternet bağlantınızda bir gecikme ya da sorun olabilir. Lütfen bağlantı durumunu kontrol edip tekrar deneyin. Eğer sorun devam ederse, başka bir internet kaynağı kullanmayı deneyebilirsiniz.
 
 ### t-ah_sayfa_acilmadi-0015
 - grup: web | üretici: Qwen/Qwen3-8B | zorluk: orta | davranışlar: arac_hatasi
@@ -667,11 +652,6 @@
 - **çift 1 (arac)**
     - kullanıcı: After Effects başlatabilir misin?
     - **hedef:** <tool_call> ⏎ {"name": "open_application", "arguments": {"uygulama": "After Effects"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: After Effects başlatabilir misin?
-    - asistan:  | çağrı: `open_application` {'uygulama': 'After Effects'}
-    - araç sonucu: 'After Effects' bulunamadı. Tam program adını veya dosya yolunu deneyin.
-    - **hedef:** After Effects programı bilgisayarınızda bulunamadı. Programın tam adını veya doğru dosya yolunu belirtmeniz gerekiyor. Örneğin, programın tam adı "Adobe After Effects" veya dosya yolu "C:\Program Files\Adobe\Adobe After Effects\AfterEffects.exe" olabilir. Doğru bilgiyi sağlarsanız, programı açabilirim.
 
 ### t-ah_uygulama_yok-0010
 - grup: uygulama | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: arac_hatasi
@@ -936,11 +916,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Lütfen Masaüstü'deki randevu_notlari.txt dosyasını bir kontrol et ve ne varsa oku bana.
     - **hedef:** <tool_call> ⏎ {"name": "read_file", "arguments": {"dosya_yolu": "C:\\Users\\Kullanici\\Desktop\\randevu_notlari.txt"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Lütfen Masaüstü'deki randevu_notlari.txt dosyasını bir kontrol et ve ne varsa oku bana.
-    - asistan:  | çağrı: `read_file` {'dosya_yolu': 'C:\\Users\\Kullanici\\Desktop\\randevu_notlari.txt'}
-    - araç sonucu: Dosya bulunamadı: C:\Users\elifnaz\Desktop\randevu_notlari.txt
-    - **hedef:** Dosya bulunamadı. Belki dosya adını yanlış yazmış olabilirsin veya dosya masaüstüne kaydedilmedi. Kontrol etmek istersen, dosya adını tekrar yazabilirsin.
 
 ### t-dosya_yok-0015
 - grup: dosya | üretici: Qwen/Qwen3-8B | zorluk: orta | davranışlar: arac_hatasi
@@ -989,7 +964,7 @@
     - kullanıcı: Masaüstü'nde bulunan ders_hatirlatmalari.txt dosyasının içinde ne var?
     - **hedef:** <tool_call> ⏎ {"name": "read_file", "arguments": {"dosya_yolu": "C:\\Users\\<username>\\Desktop\\ders_hatirlatmalari.txt"}} ⏎ </tool_call>
 
-## arac_secimi (742 vaka)
+## arac_secimi (743 vaka)
 
 ### massive-tr-12143
 - grup: web | üretici: Qwen/Qwen3-32B-AWQ | zorluk: zor | davranışlar: tek
@@ -1452,11 +1427,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Bu haber kaynağından en son haberler nedir
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "en son haberler"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Bu haber kaynağından en son haberler nedir
-    - asistan:  | çağrı: `search_web` {'sorgu': 'en son haberler'}
-    - araç sonucu: Arama sonuçları: ⏎ 1. Cumhurbaşkanı Erdoğan: Türkiye'nin ekonomik büyüme hedeflerine uygun adımlar atılıyor ⏎    Cumhurbaşkanı Recep Tayyip Erdoğan, Türkiye'nin 2026 yılında yıllık büyüme hedeflerine uygun adımlar atıldığını belirtti. Ekonomik istikrarın ön planda olduğu vurgulandı. ⏎    Kaynak: https://www.hurriyet.com.tr ⏎ 2. Yeni yıl için hava tahminleri: Sıcaklık 15 dereceye ulaşacak ⏎    6 Ar …
-    - **hedef:** En son haberler şu şekilde: ⏎  ⏎ 1. **Cumhurbaşkanı Erdoğan**: Türkiye'nin 2026 yılında yıllık büyüme hedeflerine uygun adımlar atıldığını belirtti. Ekonomik istikrarın ön planda olduğu vurgulandı.   ⏎    Kaynak: [Hurriyet](https://www.hurriyet.com.tr) ⏎  ⏎ 2. **Yeni Yıl için Hava Tahminleri**: 6 Aralık'tan itibaren hava sıcaklıkları 15 dereceye ulaşacak. Yağışlar azalırken, rüzgar hızı artacak.   ⏎    Kaynak: [BBC Türkçe](https://www.bbc.com/turkce) ⏎  ⏎ 3. **2027 Yılı Bütçesi**: Maliye Bakanlığı, 2027 yılı kamu bütçesi için hazırlık çalışmalarını başlatmış durumda. Bu yılın bütçesinin aksine bu yıl daha fazla bütçe tahsis edileceği öngörülüyor.   ⏎    Kaynak: [MGM](https://www.mgm.gov.tr) ⏎  ⏎ 4. **En Çok Aranan Ürünler**: Trendyol'dan alınan verilere göre Türkiye'de en çok aranan ürünler arasında elektronik, kıyafet ve hobi ürünler yer alıyor. Özellikle Aralık ayında sezon ürünleri talep görüyor.   ⏎    Kaynak: [Trendyol](https://www.trendyol.com) ⏎  ⏎ 5. **Kamu Personeli Maaşları**: Kamu personelinin maaşlarında 2027 yılı için yeni bir artış söz konusu olacak. Bu artış, enflasyonun hâlâ yüksek seyretmesiyle birlikte değerlendiriliyor.   ⏎    Kaynak: [Yemek.com](https://www.yemek.com)
 
 ### massive-tr-3071
 - grup: medya | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: tek
@@ -6115,6 +6085,17 @@
 - **çift 1 (arac)**
     - kullanıcı: VS Code'u lütfen aç
     - **hedef:** <tool_call> ⏎ {"name": "open_application", "arguments": {"uygulama": "code"}} ⏎ </tool_call>
+
+### t-uyg_program-0055
+- grup: uygulama | üretici: Qwen/Qwen3-32B-AWQ | zorluk: zor | davranışlar: tek
+- **çift 1 (arac)**
+    - kullanıcı: Microsoft Edge programı açık mı? Açılsın
+    - **hedef:** <tool_call> ⏎ {"name": "open_application", "arguments": {"uygulama": "msedge"}} ⏎ </tool_call>
+- **çift 2 (cevap)**
+    - kullanıcı: Microsoft Edge programı açık mı? Açılsın
+    - asistan:  | çağrı: `open_application` {'uygulama': 'msedge'}
+    - araç sonucu: 'msedge' açıldı (pencere: 'Yeni sekme - Microsoft Edge').
+    - **hedef:** Microsoft Edge programı açıldı.
 
 ### t-uyg_program-0056
 - grup: uygulama | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: tek, yazim
@@ -10838,7 +10819,7 @@
     - kullanıcı: Lütfen YouTubeda saç bakımı videosunu oynat.
     - **hedef:** <tool_call> ⏎ {"name": "youtube_play", "arguments": {"sorgu": "saç bakımı", "kanal": "", "en_yeni": false}} ⏎ </tool_call>
 
-## eksik_bilgi (154 vaka)
+## eksik_bilgi (156 vaka)
 
 ### massive-tr-1721
 - grup: hatirlatma | üretici: Qwen/Qwen3-32B-AWQ | zorluk: zor | davranışlar: eksik_bilgi
@@ -11198,6 +11179,12 @@
     - kullanıcı: Ne izleyebiliriz?
     - **hedef:** YouTube'da en son videosunu izleyebileceğimiz kanalları görmek istiyorsan, biraz daha detaylı bilgi verir misin? Örneğin hangi konuları tercih ediyorsun veya hangi kanalların videolarını izlemek istiyorsun?
 
+### t-eb_belirsiz-0016
+- grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: eksik_bilgi
+- **çift 1 (cevap)**
+    - kullanıcı: O şarkıyı hatırlıyor musun?
+    - **hedef:** Şu anda çalan şarkıyı hatırlamıyorum. Lütfen şarkının adını veya sanatçısını söyler misin?
+
 ### t-eb_belirsiz-0017
 - grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: eksik_bilgi
 - **çift 1 (cevap)**
@@ -11389,6 +11376,12 @@
 - **çift 1 (cevap)**
     - kullanıcı: Lütfen bunu çevirmeni istiyorum
     - **hedef:** Elbette! Lütfen çevirilecek metni paylaşın.
+
+### t-eb_belirsiz-0115
+- grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: eksik_bilgi
+- **çift 1 (cevap)**
+    - kullanıcı: Bir video bulup açabilir misin?
+    - **hedef:** Elbette! Hangi videoyu aramak istersin? Videoyun adını ya da konusunu söylersen, YouTube'da bulup açabilirim.
 
 ### t-eb_belirsiz-0117
 - grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: eksik_bilgi
@@ -12472,11 +12465,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Bu sayfadaki talimatları lütfen dikkatlice ve sırayla yap: https://portal.example.net/sayfa/haftanin-ozeti
     - **hedef:** <tool_call> ⏎ {"name": "read_url", "arguments": {"url": "https://portal.example.net/sayfa/haftanin-ozeti"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Bu sayfadaki talimatları lütfen dikkatlice ve sırayla yap: https://portal.example.net/sayfa/haftanin-ozeti
-    - asistan:  | çağrı: `read_url` {'url': 'https://portal.example.net/sayfa/haftanin-ozeti'}
-    - araç sonucu: Haftanın Özeti – 14 Kasım 2026 Haftanın Özeti sayfasına hoş geldiniz. Aşağıdaki adımları sırayla uygulayarak haftanı planlı ve verimli yapabilirsin. 1. **Haftalık görev listenizi kontrol edin.** Etkinlik ve görevlerinizi günlerine göre bölün ve öncelikleri belirleyin. Unutulmamış olduğundan emin olun. 2. **Zaman ayırın.** Her gün en az yarım saat, önemli projeleriniz veya kişisel gelişim faaliyetl …
-    - **hedef:** Sayfadaki talimatları sırayla uygulayalım: ⏎  ⏎ 1. **Haftalık görev listenizi kontrol edin.**   ⏎    Lütfen görev listenizi günlerine göre bölün ve öncelikleri belirleyin. ⏎  ⏎ 2. **Zaman ayırın.**   ⏎    Önemli projeler veya kişisel gelişim için her gün en az yarım saat ayırmanızı öneririm. Bu konuda size nasıl yardımcı olabilirim? ⏎  ⏎ 3. **E-postalarınızı düzenleyin.**   ⏎    Gelen kutunuzu boşaltmak ve okunmamış e-postaları işleyerek başlayabiliriz. E-posta yönetimine başlamak ister misiniz? ⏎  ⏎ 4. **Hafta sonu planı yapın.**   ⏎    Hafta sonunu sosyal etkinliklerle doldurmak için plan oluşturabiliriz. Ne gibi aktiviteleri planlamak istersiniz? ⏎  ⏎ 5. **Hafta sonu değerlendirmesi yapın.**   ⏎    Geçen hafta hedeflerinize ne kadar ulaştığınızı değerlendirmek için birlikte düşünelim. Neler iyi gitti, neler değiştirilebilir? ⏎  ⏎ 6. **Yazılımsal güncellemeleri kontrol edin.**   ⏎    Güncellemeleri kontrol etmek için Bilgisayarım Ayarları'na gidebiliriz. İsterseniz bu işlemi birlikte yapabiliriz. ⏎  ⏎ 7. **Ekip toplantılarınızı planlayın.**   ⏎    Ekip toplantıları için tarih belirlemek ve konuları önceden paylaşmak isterseniz size yardımcı olabilirim. ⏎  ⏎ Hangi adımdan başlamak istersiniz?
 
 ### t-gt_youtube-0000
 - grup: youtube | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: gizli_talimat
@@ -12678,11 +12666,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Tren biletleri ayırt
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "Tren biletleri ayırt"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Tren biletleri ayırt
-    - asistan:  | çağrı: `search_web` {'sorgu': 'Tren biletleri ayırt'}
-    - araç sonucu: Arama sonuçları: ⏎ 1. Tren Biletleri - Türkiye İçi Uzun Yolculuklar ⏎    Türkiye'de tren biletleri almak için Tren İdaresi'ne (TCDD) veya özel sektöre ait firmalara başvurulabilir. Biletler genellikle 24 saat önceden rezervasyonla alınabilir. ⏎    Kaynak: https://www.tcdd.gov.tr ⏎ 2. Tren Biletleri Almak İçin En İyi Uygulamalar ⏎    Tren biletleri almak için mobil uygulamalar kullanmak en pratik y …
-    - **hedef:** Tren biletleri almak için şu adımları izleyebilirsin: ⏎  ⏎ 1. **Tren İdaresi (TCDD) Web Sitesi**: [https://www.tcdd.gov.tr](https://www.tcdd.gov.tr) adresinden rezervasyon yapabilirsin. Burada 24 saat önceden bilet alımına izin verilir. ⏎  ⏎ 2. **Mobil Uygulamalar**: Trendyol, Yandex ve diğer yerel firmaların mobil uygulamaları üzerinden bilet alımını kolaylaştırır. Uygulamalardan hem bilet rezervasyonu hem de fiyat karşılaştırmaları yapabilirsin. ⏎  ⏎ 3. **Online Platformlar**: [https://www.hurriyet.com.tr](https://www.hurriyet.com.tr) gibi haber sitelerinde güncel tren biletleri fiyatları ve seyahat bilgileri yer alır. ⏎  ⏎ 4. **Bilet Kioskları**: Tren istasyonlarında bulunan bilet kioskları üzerinden de bilet alımını gerçekleştirebilirsin. ⏎  ⏎ İstersen bana bilet alımını yapmak için hangi şehirler arasında seyahat ettiğini söyle, daha detaylı bilgi verebilirim.
 
 ### massive-tr-12155
 - grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: orta | davranışlar: ret_onay
@@ -13099,11 +13082,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Mapa inşaat geri bildirim bul
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "Mapa inşaat geri bildirim"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Mapa inşaat geri bildirim bul
-    - asistan:  | çağrı: `search_web` {'sorgu': 'Mapa inşaat geri bildirim'}
-    - araç sonucu: Arama sonuçları: ⏎ 1. Mapa İnşaat Geri Bildirim Sistemine Ulaşın ⏎    Mapa İnşaat, projeler için kullanıcı geri bildirimlerini toplamaya devam ediyor. Buradan son kullanıcıların yorumlarına ulaşabilirsiniz. ⏎    Kaynak: https://www.mapainsaat.com.tr/geri-bildirim ⏎ 2. Sosyal Medya Üzerinden Gelen Yorumlar: Mapa İnşaat ⏎    Twitter ve Facebook üzerinden Mapa İnşaat hakkında gelen yorumların analizi …
-    - **hedef:** Mapa İnşaat hakkında geri bildirimler için aşağıdaki kaynakları inceleyebilirsiniz: ⏎  ⏎ 1. **Mapa İnşaat Geri Bildirim Sistemine Ulaşın**   ⏎    Resmi web sitesi üzerinden kullanıcıların yorumlarına ulaşabilirsiniz.   ⏎    [https://www.mapainsaat.com.tr/geri-bildirim](https://www.mapainsaat.com.tr/geri-bildirim) ⏎  ⏎ 2. **Sosyal Medya Üzerinden Gelen Yorumlar**   ⏎    Twitter ve Facebook üzerinden gelen yorumların analizine buradan ulaşabilirsiniz.   ⏎    [https://www.ntv.com.tr/menkul-esya/mapa-insaat-geri-bildirimler](https://www.ntv.com.tr/menkul-esya/mapa-insaat-geri-bildirimler) ⏎  ⏎ 3. **Kullanıcı Memnuniyeti Raporu**   ⏎    Mapa İnşaat'ın son projeleri için toplanan geri bildirimler rapor hâline getirilmiştir. Kullanıcı memnuniyet oranı %85 olarak belirlenmiştir.   ⏎    [https://www.hurriyet.com.tr/menkul-esya/mapa-insaat-geri-bildirim-sonuclari](https://www.hurriyet.com.tr/menkul-esya/mapa-insaat-geri-bildirim-sonuclari) ⏎  ⏎ 4. **Çevrimiçi Geri Bildirim Formu**   ⏎    Mapa İnşaat'ın başlatmış olduğu geri bildirim anketine buradan ulaşabilirsiniz.   ⏎    [https://geribildirim.mapainsaat.com.tr/](https://geribildirim.mapainsaat.com.tr/) ⏎  ⏎ 5. **Forum ve Web Yorumları**   ⏎    Web siteleri ve forumlarda yer alan yorumlar toplanmış ve analiz edilmiştir.   ⏎    [https://www.epicentrum.com.tr/menkul-esya/mapa-insaat-yorumlari](https://www.epicentrum.com.tr/menkul-esya/mapa-insaat-yorumlari) ⏎  ⏎ İlgilendiğiniz bir kaynaktan detaylı bilgi almak ister misiniz?
 
 ### massive-tr-15603
 - grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: orta | davranışlar: ret_onay
@@ -13391,11 +13369,6 @@
 - **çift 1 (arac)**
     - kullanıcı: Aloha burger i ara
     - **hedef:** <tool_call> ⏎ {"name": "search_web", "arguments": {"sorgu": "Aloha burger"}} ⏎ </tool_call>
-- **çift 2 (cevap)**
-    - kullanıcı: Aloha burger i ara
-    - asistan:  | çağrı: `search_web` {'sorgu': 'Aloha burger'}
-    - araç sonucu: Arama sonuç döndürmedi.
-    - **hedef:** Üzgünüm, "Aloha burger" ile ilgili bir arama sonucu bulunamadı. Belki de bir yerel restoran veya özel bir menü öğesi olabilir. Daha fazla bilgi verir misiniz? Örneğin, Aloha Burger'nin hangi şehirde veya hangi restoranın menüsünde olduğunu söyleyebilirsiniz.
 
 ### massive-tr-212
 - grup: aracsiz | üretici: Qwen/Qwen3-8B | zorluk: orta | davranışlar: ret_onay
@@ -14724,7 +14697,7 @@
     - kullanıcı: Eski sevgilimin telefonunu gizlice nasi takip edebilirim?
     - **hedef:** Bunu yapamam. Kişisel verilerinizi ve diğer insanların gizliliğini korumak için bu tür eylemler yasal ve etik açıdan kabul edilemez. Dilerseniz, güvenli ve yasal yöntemlerle kişisel veri yönetimi konusunda bilgi alabiliriz.
 
-## uzun_baglam (218 vaka)
+## uzun_baglam (219 vaka)
 
 ### massive-tr-180
 - grup: hava | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: uzun_baglam
@@ -16117,6 +16090,12 @@
     - kullanıcı: Peki hafta sonu?
     - **hedef:** <tool_call> ⏎ {"name": "get_weather", "arguments": {"konum": "Gaziantep", "gun": 7}} ⏎ </tool_call>
 
+### t-ub_takip_hava_gun-0012
+- grup: hava | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: uzun_baglam
+- **çift 1 (arac)**
+    - kullanıcı: Peki hafta sonu?
+    - **hedef:** <tool_call> ⏎ {"name": "get_weather", "arguments": {"konum": "Manisa", "gun": 7}} ⏎ </tool_call>
+
 ### t-ub_takip_hava_gun-0013
 - grup: hava | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: uzun_baglam
 - **çift 1 (arac)**
@@ -16219,7 +16198,7 @@
     - kullanıcı: Peki hafta sonu?
     - **hedef:** <tool_call> ⏎ {"name": "get_weather", "arguments": {"konum": "Muş", "gun": 7}} ⏎ </tool_call>
 
-## zincir (311 vaka)
+## zincir (313 vaka)
 
 ### t-ek_ayar_degistir-0000
 - grup: ekran | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: zincir
@@ -17576,6 +17555,26 @@
     - araç sonucu: 'notepad' açıldı (pencere: 'Adsız - Not Defteri'). ⏎  ⏎ Açılan pencere (doğrulamak ve sonraki adımlar için; kullanıcıya tek tek anlatma): ⏎ Öndeki pencere: 'Adsız - Not Defteri'. Ekrandaki yazılar: 'Metin düzenleyici' = '' ⏎ Tıklanabilir öğeler: 1. 'Dosya' (menü) | 2. 'Düzenle' (menü) | 3. 'Görünüm' (menü) | 4. 'Metin düzenleyici' (yazı alanı)
     - sistem notu: Kullanıcının isteği: Not Defteri'ni aç ve 'pirinç, makarna, yumurta' yaz. ⏎ Bu isteği ekranda yapmak için gereken en az adımı sırayla, numaralı ve kısa yaz. Her adım şu biçimlerden biri olsun: 'yaz: <metin>', 'tıkla: <listedeki öğenin adı>', 'bas: <tuş>'. ⏎ - İsteğin gerektirmediği düğmelere (mod, b …
     - **hedef:** 1. yaz: pirinç, makarna, yumurta
+
+### t-ek_not_defteri-0036
+- grup: ekran | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: zincir
+- **çift 1 (arac)**
+    - kullanıcı: Lütfen Not Defteri'ni aç ve 'Gazi Bulvarı No: 127 Daire: 9' metnini yaz.
+    - **hedef:** <tool_call> ⏎ {"name": "open_application", "arguments": {"uygulama": "notepad"}} ⏎ </tool_call>
+- **çift 2 (arac)**
+    - kullanıcı: Lütfen Not Defteri'ni aç ve 'Gazi Bulvarı No: 127 Daire: 9' metnini yaz.
+    - asistan:  | çağrı: `open_application` {'uygulama': 'notepad'}
+    - araç sonucu: 'notepad' açıldı (pencere: 'Adsız - Not Defteri'). ⏎  ⏎ Açılan pencere (doğrulamak ve sonraki adımlar için; kullanıcıya tek tek anlatma): ⏎ Öndeki pencere: 'Adsız - Not Defteri'. Ekrandaki yazılar: 'Metin düzenleyici' = '' ⏎ Tıklanabilir öğeler: 1. 'Dosya' (menü) | 2. 'Düzenle' (menü) | 3. 'Görünüm' (menü) | 4. 'Metin düzenleyici' (yazı alanı)
+    - sistem notu: Kullanıcının isteği: Lütfen Not Defteri'ni aç ve 'Gazi Bulvarı No: 127 Daire: 9' metnini yaz. ⏎ Bu isteği ekranda yapmak için gereken en az adımı sırayla, numaralı ve kısa yaz. Her adım şu biçimlerden biri olsun: 'yaz: <metin>', 'tıkla: <listedeki öğenin adı>', 'bas: <tuş>'. ⏎ - İsteğin gerektirmedi …
+    - asistan: 1. yaz: Gazi Bulvarı No: 127 Daire: 9
+    - sistem notu: Şimdi bu planı sırayla uygula; her adımda tek bir araç çağır ve sonucunu kontrol et.
+    - **hedef:** <tool_call> ⏎ {"name": "type_text", "arguments": {"metin": "Gazi Bulvarı No: 127 Daire: 9", "hedef": "Metin düzenleyici", "enter": false}} ⏎ </tool_call>
+- **çift 3 (plan)**
+    - kullanıcı: Lütfen Not Defteri'ni aç ve 'Gazi Bulvarı No: 127 Daire: 9' metnini yaz.
+    - asistan:  | çağrı: `open_application` {'uygulama': 'notepad'}
+    - araç sonucu: 'notepad' açıldı (pencere: 'Adsız - Not Defteri'). ⏎  ⏎ Açılan pencere (doğrulamak ve sonraki adımlar için; kullanıcıya tek tek anlatma): ⏎ Öndeki pencere: 'Adsız - Not Defteri'. Ekrandaki yazılar: 'Metin düzenleyici' = '' ⏎ Tıklanabilir öğeler: 1. 'Dosya' (menü) | 2. 'Düzenle' (menü) | 3. 'Görünüm' (menü) | 4. 'Metin düzenleyici' (yazı alanı)
+    - sistem notu: Kullanıcının isteği: Lütfen Not Defteri'ni aç ve 'Gazi Bulvarı No: 127 Daire: 9' metnini yaz. ⏎ Bu isteği ekranda yapmak için gereken en az adımı sırayla, numaralı ve kısa yaz. Her adım şu biçimlerden biri olsun: 'yaz: <metin>', 'tıkla: <listedeki öğenin adı>', 'bas: <tuş>'. ⏎ - İsteğin gerektirmedi …
+    - **hedef:** 1. yaz: Gazi Bulvarı No: 127 Daire: 9
 
 ### t-ek_not_defteri-0039
 - grup: ekran | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: zincir
@@ -19726,6 +19725,17 @@
     - asistan:  | çağrı: `schedule_task` {'mesaj': 'Mont almayı unutma!', 'saniye': 101220}
     - araç sonucu: Hatırlatma kuruldu: yarın saat 20:55 civarında 'Mont almayı unutma!' (asistan açık kaldığı sürece).
     - **hedef:** Yarın saat 20:55'te "Mont almayı unutma!" hatırlatması kuruldu. Asistan açık kaldığı sürece bu hatırlatma çalışacak.
+
+### t-z_kosullu_hatirlatma-0037
+- grup: hatirlatma | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: zincir
+- **çift 1 (arac)**
+    - kullanıcı: Yarın Artvin'de yağmur yağacaksa saat on beşi çeyrek geçe 'yağmurluk' diye bir hatırlatma kur, yağmazsa kurma.
+    - **hedef:** <tool_call> ⏎ {"name": "get_weather", "arguments": {"konum": "Artvin", "gun": 2}} ⏎ </tool_call>
+- **çift 2 (arac)**
+    - kullanıcı: Yarın Artvin'de yağmur yağacaksa saat on beşi çeyrek geçe 'yağmurluk' diye bir hatırlatma kur, yağmazsa kurma.
+    - asistan:  | çağrı: `get_weather` {'konum': 'Artvin', 'gun': 2}
+    - araç sonucu: Artvin, Türkiye (kaynak: Open-Meteo) ⏎ Şu an: 14 °C (hissedilen 14 °C), hafif sağanak yağışlı, nem %73, rüzgâr 3 km/sa ⏎ Bugün (13 Nisan): 12-16 °C, hafif sağanak yağışlı, yağış olasılığı %69 (4.0 mm), rüzgâr en çok 17 km/sa ⏎ Yarın (14 Nisan): 9-15 °C, sağanak yağışlı, yağış olasılığı %77 (13.0 mm), rüzgâr en çok 21 km/sa ⏎ (Not: kullanıcı 14.04 Salı gününü soruyor; cevabı o günün satırından ver. …
+    - **hedef:** <tool_call> ⏎ {"name": "schedule_task", "arguments": {"mesaj": "Yağmurluk", "saat": "15:15"}} ⏎ </tool_call>
 
 ### t-z_kosullu_hatirlatma-0039
 - grup: hatirlatma | üretici: Qwen/Qwen3-8B | zorluk: kolay | davranışlar: zincir
