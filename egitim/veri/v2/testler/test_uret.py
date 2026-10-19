@@ -125,6 +125,30 @@ class CiftCikarma(unittest.TestCase):
         self.assertEqual(akibetler[0], "ret:izinsiz_arac")
 
 
+class AsiliVaka(unittest.TestCase):
+    def test_asili_vaka_basarisiza_yazilir_digerleri_biter(self):
+        import tempfile
+        import threading
+        kilit = threading.Event()
+
+        def sahte_vaka_kos(vaka, *a, **k):
+            if vaka["id"] == "asili":
+                kilit.wait(30)  # asılı model çağrısı yerine
+            return {"id": vaka["id"], "gecti": True, "sinif": "temiz", "deneme_sayisi": 1, "kategori": "x", "ciftler": []}
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(uret, "vaka_kos", sahte_vaka_kos), \
+                mock.patch.object(uret, "_ajan_modulleri"):
+            vakalar = [{"id": i, "kullanici": "merhaba", "kategori": "x"} for i in ("a", "asili", "b")]
+            sayac = uret.toplu_kos(vakalar, Path(d), None, None, is_sayisi=3, asili_dk=0.02)
+            kilit.set()
+            gecen = [k["id"] for k in ortak.oku_jsonl(Path(d) / "oz_uretim.jsonl")]
+            dusen = ortak.oku_jsonl(Path(d) / "basarisiz.jsonl")
+        self.assertEqual(sorted(gecen), ["a", "b"])
+        self.assertEqual([k["id"] for k in dusen], ["asili"])
+        self.assertIn("asılı kaldı", dusen[0]["iz"]["nedenler"][0])
+        self.assertEqual(sayac.get("asili"), 1)
+
+
 class Siralama(unittest.TestCase):
     def test_ailelerden_sirayla_ve_massive_siniri(self):
         vakalar = [{"id": f"m{i}", "aile": "massive:weather_query"} for i in range(5)] + \

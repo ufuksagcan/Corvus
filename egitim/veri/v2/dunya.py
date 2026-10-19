@@ -1480,7 +1480,7 @@ class EgitimAraclari(SahteAraclar):
         on = _on_kod(self.an)
         try:
             r = subprocess.run([sys.executable, "-I", "-c", on + _print_last_expression(kod)], capture_output=True,
-                               text=True, timeout=10, encoding="utf-8", errors="replace",
+                               stdin=subprocess.DEVNULL, text=True, timeout=10, encoding="utf-8", errors="replace",
                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         except subprocess.TimeoutExpired:
             return "Kod 60 saniyede bitmediği için durduruldu."

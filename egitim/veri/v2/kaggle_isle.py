@@ -209,7 +209,7 @@ def asama_kos(asama: str, a, durum: dict) -> int:
         return calistir(V2 / "uret.py", "--vakalar", *[v for v in vakalar if v.exists()], "--cikti", URETILEN,
                         *sunucu_arg, *ek, "--sure-siniri-saat", f"{sinir:.2f}", *kuru, *limit,
                         "--massive-siniri", str(MASSIVE_SINIRI),
-                        sure_sn=(sinir + 0.4) * 3600)
+                        sure_sn=(sinir + 0.6) * 3600)  # pay > uret.ASILI_DK: asılı vaka içeriden ayıklanır
     finally:
         if sunucu:
             sunucu.durdur()

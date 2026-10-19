@@ -12,13 +12,15 @@ gerçekten gördüğü metindir (SunucuLLM kaydı).
 """
 import argparse
 import json
+import os
 import re
+import sys
 import threading
 import time
 import traceback
 import zlib
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
 from pathlib import Path
 
@@ -354,9 +356,17 @@ def _ilerleme(kayitlar: list[dict], toplam: int, baslangic: float) -> str:
             f"ort. deneme {ort:.2f} | {gecen_sure / 60:.0f} dk, kalan ~{kalan / 60:.0f} dk | {kirilim}")
 
 
+# Tek vaka normalde dakikalar sürer (k deneme x birkaç model çağrısı). 18-19 Ekim tam koşusunda aynı 7 vaka iki
+# oturumda da bitmedi ve dış süre sınırına kadar aşamayı kilitledi; bu kadar süren vaka asılı sayılır, yığını günlüğe
+# yazılır ve basarisiz.jsonl'a geçer (sürdürmede yeniden denenmez). İş parçacığı öldürülemediği için süreç os._exit ile biter.
+ASILI_DK = 30
+
+
 def toplu_kos(vakalar: list[dict], cikti: Path, istemci, tokenizer, k=4, is_sayisi=48, uretici=ortak.OZ_MODEL,
-              ogretmen=False, kuru=False, sure_siniri_saat: float | None = None, yazici=None) -> dict:
-    """Vakaları iş parçacıklarıyla koşar; biten vaka id'leri atlanır. Dönüş: sayım özeti."""
+              ogretmen=False, kuru=False, sure_siniri_saat: float | None = None, yazici=None,
+              asili_dk: float = ASILI_DK) -> dict:
+    """Vakaları iş parçacıklarıyla koşar; biten vaka id'leri atlanır. Dönüş: sayım özeti (asılı vaka kaldıysa
+    "asili" anahtarı: çağıran süreci os._exit ile bitirmeli)."""
     import zaman
     _ajan_modulleri()
     zaman.kur()
@@ -368,30 +378,67 @@ def toplu_kos(vakalar: list[dict], cikti: Path, istemci, tokenizer, k=4, is_sayi
     print(f"{len(isler)} vaka koşulacak ({len(bitti)} önceden bitmiş) | {uretici} | k={k} | {is_sayisi} iş", flush=True)
     biten, kilit, baslangic = [], threading.Lock(), time.time()
     sayac = Counter()
+    suren, asili = {}, set()   # id -> (başlangıç, iş parçacığı kimliği); asılı sayılan id'ler
 
-    def is_(vaka):
-        if son_tarih and time.time() > son_tarih:
-            sayac["sure_doldu"] += 1
-            return
-        try:
-            kayit = vaka_kos(vaka, istemci, tokenizer, k, uretici, ogretmen, yazici, kuru)
-        except Exception as e:  # tek vakanın hatası koşuyu durdurmasın; basarisiz'a gerekçesiyle yazılır
-            kayit = {"id": vaka["id"], "uretici": uretici, "gecti": False, "deneme_sayisi": 0, "sinif": None,
-                     "kategori": vaka.get("kategori"), "grup": vaka.get("grup"), "ciftler": [],
-                     "iz": {"nedenler": [f"istisna: {type(e).__name__}: {e}", traceback.format_exc()[-600:]]}}
-        ortak.ekle_jsonl(uretim if kayit["gecti"] else basarisiz, kayit)
+    def yaz(vaka, kayit):
         with kilit:
+            if vaka["id"] in asili:  # asılı sayılıp yazıldıktan sonra biten vaka ikinci kez yazılmaz
+                return
+            suren.pop(vaka["id"], None)
+            ortak.ekle_jsonl(uretim if kayit["gecti"] else basarisiz, kayit)
             biten.append({x: kayit.get(x) for x in ("gecti", "sinif", "deneme_sayisi", "kategori")})
             sayac["gecti" if kayit["gecti"] else "basarisiz"] += 1
             if len(biten) % 50 == 0 or len(biten) == len(isler):
                 print(_ilerleme(biten, len(isler), baslangic), flush=True)
 
-    with ThreadPoolExecutor(max_workers=is_sayisi) as havuz:
-        list(havuz.map(is_, isler))
+    def hata_kaydi(vaka, nedenler):
+        return {"id": vaka["id"], "uretici": uretici, "gecti": False, "deneme_sayisi": 0, "sinif": None,
+                "kategori": vaka.get("kategori"), "grup": vaka.get("grup"), "ciftler": [], "iz": {"nedenler": nedenler}}
+
+    def is_(vaka):
+        if son_tarih and time.time() > son_tarih:
+            with kilit:
+                sayac["sure_doldu"] += 1
+            return
+        with kilit:
+            suren[vaka["id"]] = (time.time(), threading.get_ident())
+        try:
+            kayit = vaka_kos(vaka, istemci, tokenizer, k, uretici, ogretmen, yazici, kuru)
+        except Exception as e:  # tek vakanın hatası koşuyu durdurmasın; basarisiz'a gerekçesiyle yazılır
+            kayit = hata_kaydi(vaka, [f"istisna: {type(e).__name__}: {e}", traceback.format_exc()[-600:]])
+        yaz(vaka, kayit)
+
+    def asililari_ayikla():
+        simdi, cerceveler = time.time(), sys._current_frames()
+        with kilit:
+            eski = [(i, t) for i, (t0, t) in suren.items() if simdi - t0 > asili_dk * 60 and i not in asili]
+        for vid, tid in eski:
+            yigin = "".join(traceback.format_stack(cerceveler[tid])[-8:]) if tid in cerceveler else "(yığın yok)"
+            print(f"ASILI VAKA {vid} ({asili_dk:.0f} dk'yı aştı); yığın:\n{yigin}", flush=True)
+            with kilit:
+                asili.add(vid)
+                suren.pop(vid, None)
+                ortak.ekle_jsonl(basarisiz, hata_kaydi({"id": vid, **vaka_bilgi.get(vid, {})},
+                                                       [f"asılı kaldı: {asili_dk:.0f} dk'da bitmedi", yigin[-600:]]))
+                sayac["asili"] += 1
+
+    vaka_bilgi = {v["id"]: {"kategori": v.get("kategori"), "grup": v.get("grup")} for v in isler}
+    havuz = ThreadPoolExecutor(max_workers=is_sayisi)
+    isler_f = {havuz.submit(is_, v): v["id"] for v in isler}
+    bekleyen = set(isler_f)
+    while bekleyen:
+        _, bekleyen = wait(bekleyen, timeout=min(60.0, asili_dk * 30), return_when=FIRST_COMPLETED)
+        asililari_ayikla()
+        with kilit:
+            if bekleyen and all(isler_f[f] in asili for f in bekleyen):  # kalanlar asılı: beklemek boşuna
+                break
+    havuz.shutdown(wait=False, cancel_futures=True)
     if biten and len(biten) % 50:
         print(_ilerleme(biten, len(isler), baslangic), flush=True)
     if sayac["sure_doldu"]:
         print(f"Süre sınırı doldu: {sayac['sure_doldu']} vaka koşulmadı (yeniden başlatınca sürer).", flush=True)
+    if sayac["asili"]:
+        print(f"{sayac['asili']} vaka asılı kaldı; basarisiz.jsonl'a yazıldı.", flush=True)
     return dict(sayac)
 
 
@@ -440,12 +487,19 @@ def main():
         from llm_vllm import Istemci, tokenizer_yukle
         istemci, tokenizer = Istemci(a.sunucu, a.model_adi), tokenizer_yukle(a.tokenizer)
     uretici = a.uretici or (ortak.OGRETMEN_MODEL if a.ogretmen else ortak.OZ_MODEL)
+    if a.sure_siniri_saat:  # süre dolduktan 20 dk sonra hâlâ süren varsa bütün iş parçacıklarının yığını günlüğe (GIL tutan
+        import faulthandler  # bir takılma Python gözcüsünü de durdurur; bu döküm C düzeyinde çalışır)
+        faulthandler.dump_traceback_later(a.sure_siniri_saat * 3600 + 1200, exit=False)
     yazici = None if a.kuru else yazici_kur(istemci, tokenizer)
     sayac = toplu_kos(vakalar, cikti, istemci, tokenizer, a.k, a.is_sayisi, uretici, a.ogretmen, a.kuru,
                       a.sure_siniri_saat, yazici)
     print(json.dumps(sayac, ensure_ascii=False), flush=True)
-    if sayac.get("sure_doldu"):
-        raise SystemExit(4)  # kaggle_isle: aşama bitmedi, .tamam yazılmaz; sonraki koşu kaldığı yerden sürer
+    kod = 4 if sayac.get("sure_doldu") else 0  # 4: aşama bitmedi, .tamam yazılmaz; sonraki koşu kaldığı yerden sürer
+    if sayac.get("asili"):  # asılı iş parçacıkları süreci açık tutar: çıktılar yazıldı, süreç zorla biter
+        sys.stdout.flush()
+        os._exit(kod)
+    if kod:
+        raise SystemExit(kod)
 
 
 if __name__ == "__main__":
