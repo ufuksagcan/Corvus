@@ -887,5 +887,25 @@ class UcUcaKuru(unittest.TestCase):
             self.assertIn("`get_weather` {", m)
 
 
+class DayanaksizSayi(unittest.TestCase):
+    def cift(self, hedef, sonuc="Ankara: 23,4°C, nem %61", tur="cevap"):
+        return {"tur": tur, "hedef": hedef, "mesajlar": [
+            {"role": "user", "content": "Ankara'da hava kaç derece?"},
+            {"role": "assistant", "content": None, "tool_calls": [{"function": {"name": "get_weather"}}]},
+            {"role": "tool", "content": sonuc}]}
+
+    def test_sonuctaki_sayi_bicim_farkiyla_gecer(self):
+        self.assertEqual(sec.dayanaksiz_sayilar(self.cift("Ankara'da 23.4 derece, nem yüzde 61.")), [])
+
+    def test_uydurulan_sayi_yakalanir(self):
+        self.assertEqual(sec.dayanaksiz_sayilar(self.cift("23,4 derece, rüzgâr 15 km/sa.")), ["15"])
+
+    def test_tek_hane_yil_ve_aracsiz_cevap_sayilmaz(self):
+        self.assertEqual(sec.dayanaksiz_sayilar(self.cift("2026 yazından beri 3 kez böyle oldu.")), [])
+        aracsiz = {"tur": "cevap", "hedef": "Yaklaşık 45 dakika sürer.", "mesajlar": [{"role": "user", "content": "x"}]}
+        self.assertEqual(sec.dayanaksiz_sayilar(aracsiz), [])
+        self.assertEqual(sec.dayanaksiz_sayilar(self.cift("15 km", tur="arac")), [])
+
+
 if __name__ == "__main__":
     unittest.main()

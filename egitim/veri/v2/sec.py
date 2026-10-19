@@ -24,6 +24,7 @@ import argparse
 import heapq
 import json
 import random
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -103,6 +104,10 @@ def adaylari_kur(vakalar: dict, denemeler: list, tohum: int, istat: Counter,
                 istat["cift_yok"] += 1
             continue
         kaynak, d = secilen
+        ciftler = [c for c in d["ciftler"] if not dayanaksiz_sayilar(c)]
+        istat["dayanaksiz_sayi"] += len(d["ciftler"]) - len(ciftler)
+        if not ciftler:
+            continue
         davranislar = list(v.get("davranislar") or ["tek"])
         if v.get("gurultu") and "yazim" not in davranislar:  # gürültülü istek = yazım davranışı
             davranislar.append("yazim")
@@ -113,9 +118,31 @@ def adaylari_kur(vakalar: dict, denemeler: list, tohum: int, istat: Counter,
             tekil=str(tekil) if tekil not in (None, "") else None, araclar=cagri_adlari(d.get("iz")),
             zorluk=d.get("zorluk") if d.get("zorluk") in ZORLUK_SIRA else "orta",
             uretici=d.get("uretici") or (ortak.OGRETMEN_MODEL if kaynak == "ogretmen" else ortak.OZ_MODEL),
-            kaynak=kaynak, sinif=d.get("sinif") or "kirli", tum_ciftler=d["ciftler"], vaka=v, deneme=d,
+            kaynak=kaynak, sinif=d.get("sinif") or "kirli", tum_ciftler=ciftler, vaka=v, deneme=d,
             tie=random.Random(f"{tohum}#{id_}").random()))
     return tekrarlari_ele(adaylar, istat)
+
+
+
+_SAYI = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def dayanaksiz_sayilar(cift: dict) -> list[str]:
+    """Araç sonucu görmüş bir cevap çiftinde, bağlamın hiçbir yerinde geçmeyen (2+ haneli, yıl olmayan) sayılar.
+
+    Dünyayı üretici modelin kendisi doldurduğunda cevap, sonuçta olmayan bir rakam uydurabilir; böyle bir
+    hedef modele "araç sonucunu değil hafızanı söyle" öğretir. Biçim farkı (1.234 / 1234, 3,5 / 3.5) sayılmaz.
+    """
+    if cift.get("tur") != "cevap" or not any(m.get("role") == "tool" for m in cift.get("mesajlar") or []):
+        return []
+    baglam = json.dumps(cift.get("mesajlar") or [], ensure_ascii=False)
+    kaynak = {re.sub(r"\D", "", x) for x in _SAYI.findall(baglam)}
+    sonuc = []
+    for s in _SAYI.findall(cift.get("hedef") or ""):
+        rakam = re.sub(r"\D", "", s)
+        if len(rakam) >= 2 and rakam not in kaynak and not re.fullmatch(r"(19|20)\d\d", rakam):
+            sonuc.append(s)
+    return sonuc
 
 
 def tekrarlari_ele(adaylar: list[Aday], istat: Counter) -> list[Aday]:
