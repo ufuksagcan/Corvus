@@ -674,6 +674,7 @@ def calistir(uretilen: Path = ortak.URETILEN, olcek: float = 1.0, butce: int | N
     atilan = {"üretim kaydı olmayan vaka": istat["uretimsiz_vaka"], "vaka kaydı bulunamayan deneme": istat["vaka_kaydi_yok"],
               "bilinmeyen grup": istat["bilinmeyen_grup"], "geçen denemede çift yok": istat["cift_yok"],
               "kalite süzgecine takılan (aday)": istat["kalite"], "aynı kullanıcı mesajı (tekrar)": istat["tekrar"],
+              "araç sonucunda geçmeyen sayı (cevap çifti)": istat["dayanaksiz_sayi"],
               "sızıntı (seçim sırasında)": istat["sizinti_secimde"], "sızıntı (kapıda)": istat["sizinti_kapida"],
               "kalite (kapıda)": istat["kalite_kapida"], "onarımda çıkarılan (tavan/pay)": istat["onar_cikarilan"],
               "onarımda eklenen": istat["onar_eklenen"], "bütçe: düşen cevap çifti (kolay vaka)": istat["butce_cevap_cifti"],
