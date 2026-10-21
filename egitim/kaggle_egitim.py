@@ -43,7 +43,7 @@ GECICI = EGITIM / "veri" / "uretilen" / "kaggle_bulut" / "egitim"
 AYARLAR = '''
 import glob, json, lzma, base64, os, random, shutil, subprocess, sys, time
 BASLANGIC = time.time()
-os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # Unsloth tek GPU kullanır; iki T4 görünürse hata verebilir
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # Unsloth tek GPU kullanır; Slurm kendi verdiğini zaten ayarlar
 TABAN_MODEL = "unsloth/Qwen3-8B-bnb-4bit"  # asistanın bilgisayarda kullandığı modelle aynı
 TOKENIZER = "Qwen/Qwen3-8B"               # resmi sohbet şablonu (asistanla birebir aynı)
 MAX_UZUNLUK = 6144
@@ -55,8 +55,8 @@ DOGRULAMA_ORANI = 0.03 if V2_VERI else 0.06  # Colab defterinde 0.12; v2 tek epo
 CIKTI = "qwen3-asistan-lora"
 SURE_SINIRI_SAAT = SURE   # Kaggle oturumu 12 saatte kesilir (kota daha önce de bitebilir); kaydetme için pay
 ARA_KAYIT_ADIM = 5 if DENEME else 50  # bu kadar optimizer adımında bir ara kayıt (çökme olursa kayıp sınırlı kalsın)
-CALISMA = "/kaggle/working"
 KAYIT_DIZINI = f"{CALISMA}/checkpoints"
+os.makedirs(CALISMA, exist_ok=True)
 os.chdir(CALISMA)
 
 
@@ -64,14 +64,15 @@ def gecen():
     return f"{(time.time() - BASLANGIC) / 3600:.2f} sa"
 
 
-subprocess.run("pip install -q --upgrade unsloth 2>&1 | tail -n 2", shell=True)
-subprocess.run("pip install -q peft bitsandbytes accelerate 2>&1 | tail -n 2", shell=True)
+if KUR:  # Kaggle: her oturumda kurulur; EVREN: paketler konteynerde hazır
+    subprocess.run("pip install -q --upgrade unsloth 2>&1 | tail -n 2", shell=True)
+    subprocess.run("pip install -q peft bitsandbytes accelerate 2>&1 | tail -n 2", shell=True)
 print("Kurulum bitti:", gecen(), flush=True)
 subprocess.run("nvidia-smi --query-gpu=name,memory.total --format=csv", shell=True)
 
 if V2_VERI:  # v2: veri üretim defterinin çıktısı girdi olarak bağlı (gömülmez); çağrı başına çiftler + manifest
     import hashlib
-    yollar = sorted(glob.glob("/kaggle/input/**/uretilen_v2/egitim_verisi_v2.jsonl", recursive=True))
+    yollar = sorted(glob.glob(f"{GIRDI}/**/uretilen_v2/egitim_verisi_v2.jsonl", recursive=True))
     assert yollar, "egitim_verisi_v2.jsonl bulunamadı: veri üretim defterinin çıktısı girdi olarak bağlı değil."
     ham = open(yollar[0], "rb").read()
     VERI_OZETI = hashlib.sha1(ham).hexdigest()[:12]
@@ -98,7 +99,7 @@ from transformers import (AutoTokenizer, DataCollatorForSeq2Seq, EarlyStoppingCa
                           TrainingArguments)
 
 # Önceki koşunun ara kaydı girdi olarak bağlıysa oradan sürer; veri değiştiyse sürdürmez.
-onceki = sorted(glob.glob("/kaggle/input/**/checkpoints", recursive=True))
+onceki = sorted(glob.glob(f"{GIRDI}/**/checkpoints", recursive=True))
 if onceki and not os.path.exists(KAYIT_DIZINI):
     eski_ozet = open(os.path.join(onceki[0], "veri_ozeti.txt")).read().strip()
     if eski_ozet != VERI_OZETI:
@@ -244,7 +245,9 @@ except Exception as e:
 '''
 
 
-def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5) -> tuple[str, str]:
+def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5, girdi: str = repr("/kaggle/input"),
+                calisma: str = repr("/kaggle/working"), kur: bool = True) -> tuple[str, str]:
+    """Eğitim betiği. `girdi` ve `calisma` Python ifadesidir (EVREN paketi betiğin kendi klasörünü kullanır)."""
     if veri is None:  # v2: veri girdi olarak bağlanan üretim defterinden okunur, özeti defterde hesaplanır
         gomulu, ozet = "", "v2"
     else:
@@ -252,8 +255,8 @@ def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5)
         ozet = hashlib.sha1(ham).hexdigest()[:12]
         gomulu = base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
     bicim = (EGITIM / "bicimlendir.py").read_text(encoding="utf-8")
-    bas = (f"VERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\nV2_VERI = {veri is None!r}\n"
-           f"EPOCH = {epoch}\nSURE = {sure!r}\n")
+    bas = (f"import os\nVERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\nV2_VERI = {veri is None!r}\n"
+           f"EPOCH = {epoch}\nSURE = {sure!r}\nGIRDI = {girdi}\nCALISMA = {calisma}\nKUR = {kur!r}\n")
     return bas + AYARLAR + "\n# --- egitim/bicimlendir.py ---\n" + bicim + EGITIM_KODU, ozet
 
 
