@@ -1,0 +1,8 @@
+Bootstrap: docker
+From: pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel
+
+%post
+    pip install --no-cache-dir unsloth peft bitsandbytes accelerate
+
+%environment
+    export HF_HOME=${HF_HOME:-$PWD/hf_onbellek}
