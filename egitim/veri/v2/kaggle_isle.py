@@ -180,7 +180,8 @@ def asama_kos(asama: str, a, durum: dict) -> int:
             gizli_testi_koru(geri_yukle=False)
         return kod
     if asama == "tohum":  # deneme: aile başına 3 tohum (yazım ve öz üretim her aileyi az sayıda dener)
-        return calistir(V2 / "tohumlar.py", "--olcek", a.olcek, *kuru, *(["--limit", "3"] if a.limit else []))
+        return calistir(V2 / "tohumlar.py", "--olcek", a.olcek, *kuru, *(["--limit", "3"] if a.limit else []),
+                        *(["--aile", *a.aile] if a.aile else []))
     if asama == "sec":  # deneme koşusunda aile başına 3 tohum var: dağılım tabanları tutmaz, yalnız raporlanır
         return calistir(V2 / "sec.py", "--olcek", a.olcek, *kuru, *(["--dagilim-uyari"] if a.limit else []))
 
@@ -279,6 +280,7 @@ def main():
     p.add_argument("--olcek", type=float, default=1.0, help="tohum sayısı çarpanı")
     p.add_argument("--limit", type=int, help="deneme: öz üretim/öğretmen bu kadar vaka (aileler arasında sırayla), "
                                           "tohumlar aile başına 3")
+    p.add_argument("--aile", nargs="+", help="hedefli koşu: yalnız bu ailelerin tohumları (massive aşamasını verme)")
     p.add_argument("--kuru", action="store_true", help="GPU'suz, modelsiz uçtan uca deneme")
     a = p.parse_args()
 
@@ -299,7 +301,8 @@ def main():
             if asama in a.yeniden:
                 isaret.unlink(missing_ok=True)
             if asama not in a.asamalar:
-                onceki_tamam = onceki_tamam and isaret.exists()
+                # hedefli koşuda (--aile) MASSIVE vakası istenmez: eksikliği sonraki aşamaları yarım saydırmaz
+                onceki_tamam = onceki_tamam and (isaret.exists() or (asama == "massive" and bool(a.aile)))
                 continue
             adim(f"Aşama: {asama}")
             if isaret.exists():
