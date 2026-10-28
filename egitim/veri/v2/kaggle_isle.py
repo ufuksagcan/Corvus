@@ -181,7 +181,7 @@ def asama_kos(asama: str, a, durum: dict) -> int:
         return kod
     if asama == "tohum":  # deneme: aile başına 3 tohum (yazım ve öz üretim her aileyi az sayıda dener)
         return calistir(V2 / "tohumlar.py", "--olcek", a.olcek, *kuru, *(["--limit", "3"] if a.limit else []),
-                        *(["--aile", *a.aile] if a.aile else []))
+                        *(["--aile", *a.aile] if a.aile else []), "--baslangic", str(a.baslangic))
     if asama == "sec":  # deneme koşusunda aile başına 3 tohum var: dağılım tabanları tutmaz, yalnız raporlanır
         return calistir(V2 / "sec.py", "--olcek", a.olcek, *kuru, *(["--dagilim-uyari"] if a.limit else []))
 
@@ -281,6 +281,7 @@ def main():
     p.add_argument("--limit", type=int, help="deneme: öz üretim/öğretmen bu kadar vaka (aileler arasında sırayla), "
                                           "tohumlar aile başına 3")
     p.add_argument("--aile", nargs="+", help="hedefli koşu: yalnız bu ailelerin tohumları (massive aşamasını verme)")
+    p.add_argument("--baslangic", type=int, default=0, help="ilk tohum sırası (tohumlar.py --baslangic)")
     p.add_argument("--kuru", action="store_true", help="GPU'suz, modelsiz uçtan uca deneme")
     a = p.parse_args()
 

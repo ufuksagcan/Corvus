@@ -156,12 +156,15 @@ def tohum_kur(aile: Aile, sira: int, kok_tohum: int = 2026) -> dict:
     return vaka
 
 
-def uret_tohumlar(aileler=None, olcek: float = 1.0, kok_tohum: int = 2026, limit: int | None = None) -> list[dict]:
+def uret_tohumlar(aileler=None, olcek: float = 1.0, kok_tohum: int = 2026, limit: int | None = None,
+                  baslangic: int = 0) -> list[dict]:
+    """`baslangic`: ilk tohumun sırası. Sıra hem tohumun rastgeleliğini hem kimliğini (dolayısıyla yazarın vLLM
+    tohumunu) belirler; aynı aile yeniden koşulduğunda 0'dan başlamak aynı cümleleri yeniden yazdırır."""
     aileler = list(aileler or AILELER.values())
     out = []
     for aile in aileler:
         n = max(1, round(aile.adet * olcek))
         if limit:
             n = min(n, limit)
-        out += [tohum_kur(aile, i, kok_tohum) for i in range(n)]
+        out += [tohum_kur(aile, i, kok_tohum) for i in range(baslangic, baslangic + n)]
     return out

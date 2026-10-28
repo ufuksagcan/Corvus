@@ -96,6 +96,8 @@ def baslat(a):
         arg += ["--yeniden", *a.yeniden]
     if a.aile:
         arg += ["--aile", *a.aile]
+    if a.baslangic:
+        arg += ["--baslangic", str(a.baslangic)]
     kod_b64, n = paket()
     kod = f"KOD = {kod_b64!r}\nARGUMANLAR = {arg!r}\n" + DEFTER_KODU
     compile(kod, "isle.py", "exec")
@@ -162,6 +164,8 @@ def main():
     p.add_argument("--olcek", type=float, default=1.0)
     p.add_argument("--limit", type=int)
     p.add_argument("--aile", nargs="+", help="hedefli koşu: yalnız bu aileler (tohumlar.py --aile)")
+    p.add_argument("--baslangic", type=int, default=0, help="ilk tohum sırası: aynı aileleri yeniden koşarken "
+                   "önceki cümleler tekrar yazılmasın diye (tohumlar.py --baslangic)")
     p.add_argument("--deneme", action="store_true", help="küçük ölçekli gerçek koşu, ayrı defterde (<defter>-deneme); "
                    "durum/rapor/log ile de verilir")
     p.add_argument("--kuru", action="store_true", help="defteri hazırla, gönderme")

@@ -52,7 +52,8 @@ def aileler() -> dict:
     return dict(TC.AILELER)
 
 
-def uret(olcek: float = 1.0, limit: int | None = None, secilen: list[str] | None = None) -> tuple[list[dict], list[str]]:
+def uret(olcek: float = 1.0, limit: int | None = None, secilen: list[str] | None = None,
+         baslangic: int = 0) -> tuple[list[dict], list[str]]:
     """(tohumlar, sorunlar). Her tohumun beklenenini vaka.dogrula_beklenen ile denetler; sorun = '<id>: <neden>'."""
     kayitli = aileler()
     if secilen:
@@ -62,7 +63,7 @@ def uret(olcek: float = 1.0, limit: int | None = None, secilen: list[str] | None
         kullanilacak = [kayitli[a] for a in secilen]
     else:
         kullanilacak = list(kayitli.values())
-    tohumlar = TC.uret_tohumlar(kullanilacak, olcek=olcek, limit=limit)
+    tohumlar = TC.uret_tohumlar(kullanilacak, olcek=olcek, limit=limit, baslangic=baslangic)
     sorunlar = []
     for t in tohumlar:
         for neden in vaka.dogrula_beklenen(t.get("beklenen")):
@@ -108,12 +109,14 @@ def main() -> int:
     p.add_argument("--limit", type=int, help="her aileden en çok bu kadar tohum (küçük deneme)")
     p.add_argument("--aile", nargs="+", help="yalnız bu aileler (ad ad ...)")
     p.add_argument("--kuru", action="store_true", help="kuru mod (tohum üretimi modelsiz; bayrak uyumluluk için)")
+    p.add_argument("--baslangic", type=int, default=0,
+                   help="ilk tohum sırası; önceki koşudan farklı cümleler için önceki koşunun tohum sayısından büyük ver")
     a = p.parse_args()
 
     yok = [ad for ad, m in MODULLER.items() if m is None]
     if yok:
         print(f"Uyarı: {', '.join(yok)} bulunamadı; o dosyaların aileleri üretilmiyor.", file=sys.stderr)
-    tohumlar, sorunlar = uret(a.olcek, a.limit, a.aile)
+    tohumlar, sorunlar = uret(a.olcek, a.limit, a.aile, a.baslangic)
     ortak.yaz_jsonl(ortak.URETILEN / "tohumlar.jsonl", tohumlar)
     rapor_yaz(tohumlar, sorunlar, ortak.URETILEN / "tohumlar_rapor.md")
     print(f"{len(tohumlar)} tohum yazıldı: {ortak.URETILEN / 'tohumlar.jsonl'}")
