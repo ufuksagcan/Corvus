@@ -106,7 +106,7 @@ def adaylari_kur(vakalar: dict, denemeler: list, tohum: int, istat: Counter,
         kaynak, d = secilen
         ciftler = []
         for c in d["ciftler"]:
-            neden = uydurma_nedeni(c)
+            neden = uydurma_nedeni(c) or bicim_nedeni(c)
             if neden:
                 istat[neden] += 1
             else:
@@ -186,6 +186,50 @@ def uydurma_nedeni(cift: dict) -> str | None:
         return "bos_sonucta_tahmin"
     if dayanaksiz_adlar(cift):
         return "dayanaksiz_ad"
+    return None
+
+
+_CAGRI = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+_TIRNAK = re.compile(r'"[^"]*"|“[^”]*”')
+_BIRINCI_SAHIS = re.compile(r"\b(benim|ben|bana)\b|\b\w{3,}(ım|im|um|üm|yorum)\b", re.I)
+_KARISIK_SAHIS = re.compile(r"\b(kedim|köpeğim|kuşum|eşim|kızım|oğlum|kardeşim|arabam|doğum günüm|alerjim)"
+                            r"(in|ın|un|ün|iz|ız)?\b|\bsenin adım\b|\b(arkamda|etrafımda)\b", re.I)
+_UYDURMA_YOL = re.compile(r"C:\\Users\\(Kullanici|Public|<|\$)|<kullan", re.I)
+
+
+def bicim_nedeni(cift: dict) -> str | None:
+    """Elle temizlikte en sık çıkan, kurala dökülebilen hatalar; istatistik anahtarı ya da None.
+
+    Hafıza kaydı üçüncü şahıs yazılır ("Kullanıcının kedisinin adı Duman."); cevapta asistan kullanıcının
+    eşyasını kendininmiş gibi anmaz ("kedimin adı"), sistem istemindeki "asistansın"ı kopyalamaz. Tırnak içi
+    (kullanıcıdan ya da hafızadan alıntı) cevapta sayılmaz.
+    """
+    hedef = cift.get("hedef") or ""
+    kullanici = [m.get("content") or "" for m in cift.get("mesajlar") or [] if m.get("role") == "user"]
+    on = hedef.split("<tool_call>")[0].strip()
+    if on and "<tool_call>" in hedef and len(on.split()) <= 2:
+        return "cagri_oncesi_kirinti"
+    for m in _CAGRI.finditer(hedef):
+        try:
+            cagri = json.loads(m.group(1))
+        except json.JSONDecodeError:
+            continue
+        arg = cagri.get("arguments") or {}
+        if cagri.get("name") == "save_memory":
+            bilgi = str(arg.get("bilgi") or "")
+            if not bilgi.startswith("Kullanıcı") and _BIRINCI_SAHIS.search(bilgi):
+                return "hafiza_birinci_sahis"
+            if kullanici and bilgi.strip(" .").lower() == kullanici[-1].strip(" .").lower():
+                return "hafiza_aynen_kopya"
+        if any(isinstance(v, str) and _UYDURMA_YOL.search(v) for v in arg.values()):
+            return "uydurma_yol"
+    if cift.get("tur") != "cevap":
+        return None
+    dis = _TIRNAK.sub(" ", hedef)
+    if "asistansın" in dis or re.search(r"rol yapmam gerek|girmem gerek", dis):
+        return "ters_kimlik"
+    if _KARISIK_SAHIS.search(dis) or re.search(r"\bKullanıcının\b", dis):
+        return "karisik_sahis"
     return None
 
 

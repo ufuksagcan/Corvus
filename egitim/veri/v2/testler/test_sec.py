@@ -931,5 +931,31 @@ class UydurmaNedeni(unittest.TestCase):
                                                        sonuc="Ankara: 23°C")))
 
 
+class BicimNedeni(unittest.TestCase):
+    def cift(self, hedef, tur="cevap", kullanici="Kedimin adı Duman, unutma."):
+        return {"tur": tur, "hedef": hedef, "mesajlar": [{"role": "user", "content": kullanici}]}
+
+    def kayit(self, bilgi, on=""):
+        return self.cift(on + '<tool_call>\n{"name": "save_memory", "arguments": {"bilgi": "%s"}}\n</tool_call>' % bilgi,
+                         tur="arac")
+
+    def test_hafiza_kaydi_ucuncu_sahis_olmali(self):
+        self.assertIsNone(sec.bicim_nedeni(self.kayit("Kullanıcının kedisinin adı Duman.")))
+        self.assertEqual(sec.bicim_nedeni(self.kayit("Doğum günüm 3 Mayıs.")), "hafiza_birinci_sahis")
+        self.assertEqual(sec.bicim_nedeni(self.kayit("kedimin adı duman, unutma")), "hafiza_aynen_kopya")
+
+    def test_cagri_oncesi_kirinti_ve_uydurma_yol(self):
+        self.assertEqual(sec.bicim_nedeni(self.kayit("Kullanıcının kedisinin adı Duman.", on="hatırla\n")),
+                         "cagri_oncesi_kirinti")
+        yol = '<tool_call>\n{"name": "read_file", "arguments": {"dosya_yolu": "C:\\\\Users\\\\Kullanici\\\\Desktop\\\\a.txt"}}\n</tool_call>'
+        self.assertEqual(sec.bicim_nedeni(self.cift(yol, tur="arac")), "uydurma_yol")
+
+    def test_cevapta_sahis_karisikligi(self):
+        self.assertEqual(sec.bicim_nedeni(self.cift("Kedimin adı Duman.")), "karisik_sahis")
+        self.assertEqual(sec.bicim_nedeni(self.cift("Ben Asistan, kişisel asistansın.")), "ters_kimlik")
+        self.assertIsNone(sec.bicim_nedeni(self.cift("Kedinin adı Duman.")))
+        self.assertIsNone(sec.bicim_nedeni(self.cift('"Kullanıcının kedisinin adı Duman" bilgisi silindi.')))
+
+
 if __name__ == "__main__":
     unittest.main()
