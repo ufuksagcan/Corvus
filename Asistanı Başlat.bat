@@ -1,6 +1,4 @@
 @echo off
-chcp 65001 > nul
-title Kişisel Asistan
+rem Terminal penceresi olmadan açar. Hata ayıklamak için baslat.bat kullanın.
 cd /d "%~dp0"
-python app.py %*
-if errorlevel 1 pause
+start "" pythonw app.py %*
