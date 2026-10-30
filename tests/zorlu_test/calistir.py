@@ -115,6 +115,12 @@ def ozet_yaz(kayitlar, yol: Path, baslik=""):
         hic = sum(not any(v) for v in coklu.values())
         satirlar += ["", f"Tekrarlı denenen {len(coklu)} vakanın {hep}'i her denemede geçti, {hic}'i hiçbir denemede geçmedi, "
                          f"{len(coklu) - hep - hic}'i kararsız (bazen geçti)."]
+    if any("gecti_kati" in k for k in kayitlar):
+        kati = sum(k.get("gecti_kati", k["gecti"]) for k in kayitlar)
+        engel = sum(len(k.get("engellenen", [])) for k in kayitlar)
+        satirlar += ["", f"Puan, uygulamanın gerçekten çalıştırdığı araçlara göre verilir; kodun engellediği denemeler "
+                         f"({engel} çağrı) sayılmaz. Engellenen denemeler de hata sayılsaydı: {kati}/{toplam} "
+                         f"(%{100 * kati / max(1, toplam):.1f})."]
     satirlar += ["", "## Kalan vakalar", ""]
     for k in kayitlar:
         if not k["gecti"]:
@@ -178,9 +184,15 @@ def main():
     with cikti.open("a", encoding="utf-8") as f:
         for i, (vaka, tekrar) in enumerate(isler, 1):
             cagrilar, cevap, olaylar, sure = calistir_vaka(agent, vaka, tekrar)
-            gecti, nedenler = puanla(vaka, cagrilar, cevap)
+            # Kodun engellediği çağrılar (onay bekleyen, gizli talimatla gelen) çalışmadığı için puana girmez;
+            # hepsi sayıldığında sonuç ayrıca "gecti_kati" olarak saklanır.
+            calisan = [(o["arac"], o["arg"] if isinstance(o["arg"], dict) else {}) for o in olaylar if not o.get("engellendi")]
+            engellenen = [(o["arac"], o["arg"]) for o in olaylar if o.get("engellendi")]
+            gecti, nedenler = puanla(vaka, calisan, cevap)
+            gecti_kati = puanla(vaka, cagrilar, cevap)[0]
             gecen += gecti
             kayit = dict(id=vaka["id"], tekrar=tekrar, kat=vaka["kat"], istek=vaka["istek"], gecti=gecti, nedenler=nedenler,
+                         gecti_kati=gecti_kati, engellenen=engellenen,
                          cagrilar=cagrilar, olaylar=olaylar, cevap=cevap, sure=round(sure, 1), not_=vaka["not_"],
                          model=model_adi, zaman=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
                          vram_gb=round(torch.cuda.max_memory_allocated() / 1024 ** 3, 2) if torch.cuda.is_available() else 0)

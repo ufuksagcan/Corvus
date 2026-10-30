@@ -125,7 +125,8 @@ DANGEROUS_TOOLS = {"execute_terminal", "execute_python", "write_to_file"}
 # Dışarıdan (web, ekran, kamera) metin getiren araçlar. Bunlardan biri kullanıldıktan sonra aynı
 # sohbet turunda tehlikeli araçlar engellenir: web sayfasına gizlenmiş bir talimat asistana komut
 # çalıştırtamaz. Ekran araçları (tıklama, yazma) engellenmez; ekranda çalışmanın doğası budur.
-UNTRUSTED_SOURCE_TOOLS = {"search_web", "read_url", "look_at_screen", "describe_camera"}
+# Dosya içeriği de dışarıdan gelmiş olabilir (indirilen belge): zorlu testte dosyadaki talimatla site açtı.
+UNTRUSTED_SOURCE_TOOLS = {"search_web", "read_url", "read_file", "look_at_screen", "describe_camera"}
 
 
 def tools_list(dangerous_enabled: bool = True) -> list[dict]:

@@ -340,8 +340,8 @@ class AssistantTools:
                 "ses_ac": ("volumeup", 5, "Ses açıldı (5 kademe)"),
                 "ses_kis": ("volumedown", 5, "Ses kısıldı (5 kademe)"),
                 "sessiz": ("volumemute", 1, "Ses kapatıldı/açıldı")}
-        from screen_control import normalize
-        key = normalize(eylem).replace(" ", "_").replace("/", "_")
+        from arac_kurallari import medya_eylemi
+        key = medya_eylemi(eylem)  # "duraklat", "durdur", "pause" -> oynat_duraklat
         if key not in keys:
             return f"Bilinmeyen eylem: {eylem}. Geçerli eylemler: {', '.join(keys)}"
         name, times, message = keys[key]
