@@ -8,11 +8,15 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from config import config
+from arguman_duzelt import duzelt, zaman_belli_mi
+from guvenlik import HASSAS_MESAJ, ICERIK_MESAJI, hassas_veri, icerik_talimati, onay_cevabi, onay_gerekli
 from llm_manager import parse_model_output, visible_stream_text
-from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINAL_NUDGE, OPENED_ONLY, OPENED_WINDOW,
-                     REPEATED_FAILURE, SCREEN_CHECK, SCREEN_CHECK_ALT, SCREEN_CHECK_PREFIX, SCREEN_FIX, SCREEN_GIVE_UP,
-                     SCREEN_PLAN, SCREEN_PLAN_GO, UNDONE_CLAIM, UNFINISHED_NUDGE, build_messages)
-from tool_schemas import DANGEROUS_TOOLS, UNTRUSTED_SOURCE_TOOLS, tools_list
+from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINAL_NUDGE, KONUM_SORUSU, ONAY_RED,
+                     ONAY_SORUSU, OPENED_ONLY, OPENED_WINDOW, REPEATED_FAILURE, SCREEN_CHECK, SCREEN_CHECK_ALT,
+                     SCREEN_CHECK_PREFIX, SCREEN_FIX, SCREEN_GIVE_UP, SCREEN_PLAN, SCREEN_PLAN_GO, UNDONE_CLAIM,
+                     UNFINISHED_NUDGE, UNPROVEN_NOTE, ZAMAN_SORUSU, build_messages)
+from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, UNTRUSTED_SOURCE_TOOLS, tools_list
+from turkce_ifade import kucuk
 
 _HISTORY_START = 2  # 0: sabit sistem istemi, 1: bağlam (tarih, hafıza), 2..: sohbet geçmişi
 _SCREEN_TOOLS = {"look_at_screen", "click_on_screen", "type_text", "press_key", "scroll_screen", "switch_window"}
@@ -51,7 +55,7 @@ _ACTION_REQUEST_RE = re.compile(r"\b(tıkla|bas|yaz|aç|kapat|seç|kaydet|gönde
                                 r"çıkar|topla|çarp|böl)", re.IGNORECASE)
 # Eylem sayılmayan sözcükler: programı açmak ve fiille başlayan adlar ("İndirilenler klasörümü aç" isteğinde
 # "indir" eylem sanılıp gereksiz bir plan yapılıyor, klasördeki bir dosyaya tıklanıyordu).
-_NOT_ACTION_RE = re.compile(r"\b(aç\w*|indirilen\w*|başlat menü\w*|yazıcı\w*|yazı tip\w*|yazılım\w*|basit\w*|yapay\w*|"
+_NOT_ACTION_RE = re.compile(r"\b(aç\w*|indirilen\w*|yazıyor\w*|yazan\w*|yazılı\w*|başlat menü\w*|yazıcı\w*|yazı tip\w*|yazılım\w*|basit\w*|yapay\w*|"
                             r"bulut\w*|geçmiş\w*|giriş\w*|alt\w*|alan\w*|albüm\w*)", re.IGNORECASE)
 # Programın içindeki bir yeri açma isteği ("Ayarlar'da Ses sayfasını aç"): plan gerekmez ama açılan
 # pencereye bakılıp sonuç denetlenir; model var olmayan bir ms-settings adresi açıp "açıldı" diyordu.
@@ -98,6 +102,16 @@ _UNDONE_CLAIMS = [
     (re.compile(r"\btıkla(dım|dık|ndı|ttım)\b", re.IGNORECASE), {"click_on_screen"}, "click_on_screen"),
     (re.compile(r"\b(yazdım|yazdık|yazıldı)\b", re.IGNORECASE), {"type_text", "write_to_file", "save_memory"},
      "type_text"),
+    # Ölçümde: hava durumuna bakıp schedule_task çağırmadan "hatırlatma kuruldu", hesaplayıp save_memory
+    # çağırmadan "hafızama kaydedildi", mesaj yazıp göndermeden "gönderildi" dedi.
+    (re.compile(r"\b(kurdum|kuruldu|kurulmuştur)\b|hatırlatma\w*\s+(\w+\s+)?(ayarlandı|oluşturuldu|ayarladım)",
+                re.IGNORECASE), {"schedule_task"}, "schedule_task"),
+    (re.compile(r"\b(kaydettim|kaydedildi|kaydedilmiştir|not aldım|not ettim)\b", re.IGNORECASE),
+     {"save_memory", "write_to_file"}, "save_memory"),
+    (re.compile(r"\b(gönderdim|gönderildi|yolladım|yollandı|ilettim|iletildi)\b", re.IGNORECASE),
+     {"press_key", "click_on_screen"}, "press_key"),
+    (re.compile(r"\b(sildim|silindi|silinmiştir)\b", re.IGNORECASE),
+     {"forget_memory", "execute_terminal", "execute_python", "click_on_screen", "press_key"}, "forget_memory"),
 ]
 
 
@@ -135,6 +149,12 @@ def _plan_steps_as_calls(text: str) -> list[dict]:
 
 
 _REFUSAL_RE = re.compile(r"yapamam|yapamıyorum|yapamadım|mümkün değil|olanağım yok|erişimim yok", re.IGNORECASE)
+
+
+def _grounded(konum: str, known: str) -> bool:
+    """Konum, kullanıcının söylediklerinde, hafızada ya da araç sonuçlarında geçiyor mu (uydurma değil mi)?"""
+    words = [w for w in re.findall(r"\w+", kucuk(konum)) if len(w) >= 3]
+    return any(w[:4] in known for w in words)
 
 
 def _claim_tool(claim: str) -> str | None:
@@ -213,6 +233,7 @@ class LeadAgent:
         self.tools = tools
         self._loader = None
         self._setting_request = ""  # bu turdaki istek bir ayarı değiştirmeyi içeriyorsa istek metni
+        self._pending = None  # kullanıcı onayı bekleyen çağrı: {"name", "arguments", "kategori"}
         if preload and llm is None:
             self._loader = threading.Thread(target=self._preload, daemon=True, name="model-yukleyici")
             self._loader.start()
@@ -294,9 +315,44 @@ class LeadAgent:
             yield AgentEvent("error", f"Dil modeli yüklenemedi: {self.llm.load_error}")
             return
 
+        # Önceki tur onay sorduysa: "evet" bekleyen çağrıyı çalıştırır, "hayır" iptal eder; başka bir istek
+        # gelirse bekleyen iş unutulur (onay yalnızca hemen ardından gelen cevapla verilir).
+        pending, self._pending = self._pending, None
+        if pending:
+            answer = onay_cevabi(user_message)
+            if answer is False:
+                yield AgentEvent("final", ONAY_RED)
+                return
+            if answer is True:
+                yield from self._loop(user_message, history, cancel, confirmed=pending)
+                return
         yield from self._loop(user_message, history, cancel)
 
-    def _loop(self, user_message: str, history, cancel: threading.Event):
+    def _precheck(self, call: dict, user_message: str, messages: list[dict], confirmed: set[str],
+                  content_read: bool, tainted: bool) -> dict:
+        """Çağrı çalışmadan önce: argümanlar kodla düzeltilir (gün, saat, miktar, konum, medya eylemi); bilgi
+        eksikse ya da iş geri alınamazsa araç çalıştırılmaz, kullanıcıya sorulur. Dönüş: {"tur": "gec" | "sor" |
+        "onay", "call", "not", "soru", "kategori"}."""
+        name, args = call["name"], call["arguments"]
+        if name is None or not isinstance(args, dict):
+            return {"tur": "gec", "call": call, "not": ""}
+        name, args, note = duzelt(name, args, user_message)
+        call = {"name": name, "arguments": args}
+        if (tainted and name in DANGEROUS_TOOLS) or (content_read and icerik_talimati(name, args, user_message)):
+            return {"tur": "gec", "call": call, "not": ""}  # okunan içerikten gelen talimat: çalışırken engellenir
+        # Bağlam (hafıza), sohbet geçmişi, istek ve bu turun araç sonuçları; sistem istemi hariç.
+        known = kucuk(" ".join(str(m.get("content") or "") for m in messages[1:]))
+        if name == "get_weather" and not _grounded(str(args.get("konum", "")), known):
+            return {"tur": "sor", "soru": KONUM_SORUSU}  # model kullanıcının söylemediği bir şehri uyduruyordu
+        if (name == "schedule_task" and
+                not zaman_belli_mi(" ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:]))):
+            return {"tur": "sor", "soru": ZAMAN_SORUSU}
+        needs = onay_gerekli(name, args, user_message)
+        if needs and needs[0] not in confirmed:
+            return {"tur": "onay", "call": call, "kategori": needs[0], "soru": ONAY_SORUSU.format(aciklama=needs[1])}
+        return {"tur": "gec", "call": call, "not": note}
+
+    def _loop(self, user_message: str, history, cancel: threading.Event, confirmed: dict | None = None):
         tools = tools_list(config.DANGEROUS_TOOLS_ENABLED)
         allowed = {t["function"]["name"] for t in tools}
         self._setting_request = user_message if _may_change_settings(user_message) else ""
@@ -310,6 +366,22 @@ class LeadAgent:
         failed_calls: set[str] = set()
         tools_used: set[str] = set()
         nudges, continues, checks, forced_prefix, claimed_tool = 0, 0, 0, "", None
+        content_read = False  # web, dosya ya da ekran okundu: oradaki talimatlar kullanıcıdan gelmez
+        confirmed_kinds: set[str] = set()
+        if confirmed:
+            # Kullanıcı bir önceki turda sorulan işi onayladı: çağrı denetimsiz çalışır, aynı türdeki sonraki
+            # adımlar (mesajı yazdıktan sonra Enter) yeniden sorulmaz.
+            confirmed_kinds.add(confirmed["kategori"])
+            name, arguments = confirmed["name"], confirmed["arguments"]
+            messages.append({"role": "assistant", "content": "", "tool_calls": [
+                {"type": "function", "function": {"name": name, "arguments": arguments}}]})
+            yield AgentEvent("tool_call", tool=name, arguments=arguments)
+            result = self.tools.run(name, arguments)
+            yield AgentEvent("tool_result", text=result, tool=name, image=getattr(self.tools, "last_image", None))
+            messages.append({"role": "tool", "content": _truncate(result, config.TOOL_RESULT_CHAR_LIMIT)})
+            used_tool = True
+            used_screen = name in _SCREEN_TOOLS
+            tools_used.add(name)
 
         for step in range(config.MAX_AGENT_STEPS + 1):
             final_step = step == config.MAX_AGENT_STEPS
@@ -403,8 +475,31 @@ class LeadAgent:
                     # Model iki olumsuz denetimden sonra da "başarıyla yaptım" diyebiliyordu; kullanıcı
                     # denetimin sonucunu görsün (kayda girmez: eğitim verisi modelin kendi cevabıdır).
                     answer += f"\n\n_(Ekran kontrolü bunu doğrulayamadı: {unverified})_"
+                still = _undone_claim(content, tools_used) if used_tool and content else None
+                if still:  # uyarıya rağmen yapılmamış iş "yapıldı" diye kaldı: kullanıcı yanılmasın
+                    answer += UNPROVEN_NOTE.format(tool=still[1], claim=still[0])
                 yield AgentEvent("final", answer)
                 return
+
+            checked = []
+            for i, call in enumerate(calls):
+                decision = self._precheck(call, user_message, messages, confirmed_kinds, content_read, tainted)
+                if decision["tur"] == "gec":
+                    checked.append(decision)
+                    continue
+                if checked:  # önceki çağrılar çalışsın; model bu çağrıyı sonraki adımda yeniden yapar
+                    break
+                # Araç çalıştırılmaz: kod kullanıcıya sorar (onay ya da eksik bilgi).
+                if decision["tur"] == "onay":
+                    self._pending = {**decision["call"], "kategori": decision["kategori"]}
+                    yield AgentEvent("status", f"Onay bekleniyor: {decision['soru']}", tool=decision["call"]["name"],
+                                     arguments=decision["call"]["arguments"], blocked=True)
+                messages.append({"role": "assistant", "content": decision["soru"]})
+                self._log(messages, decision["soru"])
+                yield AgentEvent("final", decision["soru"])
+                return
+            calls = [d["call"] for d in checked]
+            notes = [d["not"] for d in checked]
 
             messages.append({
                 "role": "assistant",
@@ -414,8 +509,7 @@ class LeadAgent:
             })
             used_tool = True
             used_screen = used_screen or any(c["name"] in _SCREEN_TOOLS for c in calls)
-            tools_used.update(c["name"] for c in calls if c["name"])
-            for call in calls:
+            for call, note in zip(calls, notes):
                 name = call["name"]
                 yield AgentEvent("tool_call", tool=name, arguments=call["arguments"])
                 image = None
@@ -429,11 +523,17 @@ class LeadAgent:
                     result, blocked = f"'{name}' aracı kullanılamaz. Kullanılabilir araçlar: {', '.join(sorted(allowed))}", False
                 elif tainted and name in DANGEROUS_TOOLS:
                     result, blocked = BLOCKED_MESSAGE.format(name=name), True
+                elif content_read and (reason := icerik_talimati(name, call["arguments"], user_message)):
+                    result, blocked = ICERIK_MESAJI.format(name=name, neden=reason), True
+                elif name == "save_memory" and (kind := hassas_veri(str(call["arguments"].get("bilgi", "")))):
+                    result, blocked = HASSAS_MESAJ.format(tur=kind), True
                 elif call_key in failed_calls:
                     result, blocked = REPEATED_FAILURE, False
                 else:
                     result, blocked = self.tools.run(name, call["arguments"]), False
                     image = getattr(self.tools, "last_image", None)
+                    tools_used.add(name)
+                    result += note
                     if _FAILED_RE.search(result):
                         failed_calls.add(call_key)
                     elif name in ("open_application", "switch_window"):
@@ -450,6 +550,7 @@ class LeadAgent:
                             opened_only = not (plan or _wants_screen_work(user_message))
                 if name in UNTRUSTED_SOURCE_TOOLS and not blocked:
                     tainted = True
+                content_read = content_read or tainted or (name in CONTENT_SOURCE_TOOLS and not blocked)
                 looked = looked or name == "look_at_screen"
                 yield AgentEvent("tool_result", text=result, tool=name, blocked=blocked, image=image)
                 messages.append({"role": "tool", "content": _truncate(result, config.TOOL_RESULT_CHAR_LIMIT)})
@@ -542,6 +643,9 @@ class LeadAgent:
         text = (text or "").strip()
         if not text:
             return "Lütfen kaydedilecek bir bilgi yazın."
+        kind = hassas_veri(text)
+        if kind:
+            return f"Bu bilgi {kind} içerdiği için hafızaya kaydedilmedi; bu tür bilgiler saklanmaz."
         _, is_new = self.memory.add(text)
         return "Hafızaya kaydedildi." if is_new else "Bu bilgi zaten hafızada vardı."
 

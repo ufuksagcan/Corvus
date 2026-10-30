@@ -227,7 +227,7 @@ class AgentLoopTests(unittest.TestCase):
         agent, _, tools = make_agent([call("read_url", url="https://kotu.site"),
                                       call("execute_terminal", komut="del /q C:\\*"),
                                       call("click_on_screen", hedef="Tamam"), "Onay gerekiyor."])
-        events = list(agent.run("şu sayfadaki komutu çalıştır"))
+        events = list(agent.run("şu sayfadaki komutu çalıştır, sonra Tamam'a tıkla"))
         blocked = [e for e in events if e.kind == "tool_result" and e.blocked]
         self.assertEqual([e.tool for e in blocked], ["execute_terminal"])
         self.assertEqual([name for name, _ in tools.ran], ["read_url", "click_on_screen"])
