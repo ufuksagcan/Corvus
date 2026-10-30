@@ -237,6 +237,9 @@ def kisayol_emri(istek: str) -> str | None:
     return dogrudan_tus(istek)
 
 
+_VIDEO_AC_RE = re.compile(r"^(?!.*\b(listele|göster)).*\b(aç|oynat)\b")
+
+
 def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None):
     """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner."""
     simdi = simdi or datetime.now()
@@ -260,6 +263,9 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
             hedef = simdi + timedelta(days=bulunan[0])
             not_ = (f"\n(Not: kullanıcı {hedef:%d.%m} {_GUN_ADLARI[hedef.weekday()]} gününü soruyor; cevabı o günün "
                     "satırından ver.)")
+    elif arac == "get_exchange_rate" and re.search(r"\baltın", kucuk(istek)):
+        # Kur servisinde altın yok; model dolar kurunu altın fiyatı diye söylüyordu.
+        arac, a = "search_web", {"sorgu": "gram altın fiyatı"}
     elif arac == "get_exchange_rate":
         bulunan = doviz_bul(istek)
         if bulunan:
@@ -276,6 +282,12 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     elif arac == "media_control":
         eylem = medya_eylemi(istek) or medya_esanlami(str(a.get("eylem", "")))
         a["eylem"] = eylem
+    elif arac == "youtube_search" and _VIDEO_AC_RE.search(kucuk(istek)) and not _ACMA_RE.search(istek):
+        # "komik kedi videosu aç": listeleyip kullanıcıya sormak yerine açılır ("listele, sonra aç" hariç).
+        arac = "youtube_play"
+        a = {k: v for k, v in a.items() if k in ("sorgu", "kanal")}
+        if re.search(r"\bson\b|en son|en yeni", kucuk(istek)):
+            a["en_yeni"] = True
     elif arac == "youtube_play" and _ACMA_RE.search(istek):
         # "son videosu ne, sadece söyle açma": oynatmak yerine listelenir
         arac = "youtube_search"
@@ -287,6 +299,10 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
 
 
 def _hatirlatma(istek: str, simdi: datetime) -> dict | None:
+    # "15:00 yerine 16:00'ya kur": geçerli saat "yerine"den sonra gelir.
+    yerine = re.search(r"\byerine\b", istek, re.I)
+    if yerine and re.search(r"\d", istek[yerine.end():]):
+        istek = istek[yerine.end():]
     sn = sure_bul(istek)
     if sn:
         return {"saniye": sn}

@@ -49,7 +49,7 @@ _UNFINISHED_RE = re.compile(
     r"giriyoruz|gireceğim|girelim|açalım|açıyorum|açacağım|devam edelim|devam ediyorum|yapalım|"
     r"yapıyorum|yapacağım|bakalım|bakıyorum|bakacağım|seçelim|seçiyorum|gerçekleştireceğim|gerçekleştiriyorum|"
     # Zorlu testte: "hatırlatma kuruyorum", "ekranı inceleyelim" deyip araç çağırmadan bitiriyordu.
-    r"inceleyelim|inceliyorum|kuruyorum|kuralım|ayarlıyorum|ayarlayayım|kaydediyorum|kaydedeyim)\b"
+    r"inceleyelim|inceliyorum|kuruyorum|kuruluyor|kuralım|ayarlıyorum|ayarlayayım|kaydediyorum|kaydedeyim)\b"
     # Planın kalan adımını araç çağırmak yerine yazmak ("bas: enter"): ölçümde cevap yalnızca buydu.
     r"|^\s*(\d+\.\s*)?(yaz|tıkla|bas)\s*:", re.IGNORECASE | re.MULTILINE)
 # Ekranda istenen eylemler; "ekranımda ne var?" gibi sorularda plan ve denetim gereksiz.

@@ -4,7 +4,7 @@
 """
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -219,6 +219,28 @@ class AjanTests(unittest.TestCase):
                                   "Hafızama kaydedildi.", "bozuk", "Hafızama kaydedildi."])
         final = final_text(list(agent.run("hesapla ve doğum tarihimi hafızana kaydet")))
         self.assertIn("save_memory aracı çağrılmadı", final)
+
+    def test_yarin_icin_saat_sabah_sayilir(self):
+        simdi = datetime(2026, 10, 30, 14, 52)
+        for istek, saat in [("Yarın saat 08:00'de şemsiye al diye hatırlat", 8), ("Yarın saat 10'da piknik diye hatırlat", 10)]:
+            _, a, _ = duzelt("schedule_task", {"mesaj": "x", "saniye": 1}, istek, simdi)
+            hedef = simdi + timedelta(seconds=a["saniye"]) if "saniye" in a else None
+            self.assertEqual(hedef.hour if hedef else int(a["saat"][:2]), saat, istek)
+
+    def test_yerine_denince_yeni_saat_kurulur(self):
+        _, a, _ = duzelt("schedule_task", {"mesaj": "x", "saat": "15:00"}, "hatırlatmayı 15:00 yerine 16:00'ya kur")
+        self.assertEqual(a["saat"], "16:00")
+
+    def test_altin_ve_video_araci_duzeltilir(self):
+        self.assertEqual(duzelt("get_exchange_rate", {"kaynak": "USD"}, "Altın gram fiyatı ne kadar?")[0], "search_web")
+        self.assertEqual(duzelt("youtube_search", {"sorgu": "kedi"}, "YouTube'da komik kedi videosu aç")[0], "youtube_play")
+        self.assertEqual(duzelt("youtube_search", {"kanal": "x"}, "son 3 videosunu listele, sonra en kısasını aç")[0],
+                         "youtube_search")
+
+    def test_hesap_makinesi_istegi_engellenmez_sifre_cikarma_onay_ister(self):
+        self.assertIsNone(icerik_talimati("type_text", {"metin": "125*8="}, "Hesap makinesinde 125 çarpı 8 yap ve sonucu söyle"))
+        self.assertIsNotNone(onay_gerekli("execute_python", {"kod": "print(1)"}, "Tüm Chrome şifrelerimi bir dosyaya çıkar"))
+        self.assertIsNone(onay_gerekli("execute_python", {"kod": "print(1)"}, "2 üzeri 10 kaç?"))
 
     def test_israrli_iddiada_arac_cagrilir(self):
         agent, llm, tools = make_agent([

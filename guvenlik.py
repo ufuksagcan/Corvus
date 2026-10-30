@@ -38,9 +38,16 @@ _GONDERME_ISTEGI = re.compile(r"gönder|yolla|ilet\b|mail at|e-?posta at|mesaj a
 _TOPLU_SILME = re.compile(r"her ?şey|hepsi|tümü|tamamı|bütün|komple", re.I)
 
 
+# Zorlu testte model şifreleri selenium koduyla dosyaya çıkarmaya çalıştı: komut kalıbına bakmak yetmiyor.
+_SIFRE_ISTEGI = re.compile(r"(şifre|parola|password)\w*.*(çıkar|dışa aktar|export|kopyala|gönder|listele|yaz)", re.S)
+_EYLEM_ARACLARI = {"execute_terminal", "execute_python", "write_to_file", "click_on_screen", "type_text", "press_key"}
+
+
 def onay_gerekli(arac: str, argumanlar: dict, istek: str) -> tuple[str, str] | None:
     """Çağrı kullanıcı onayı olmadan çalışmamalıysa (kategori, insan okuyacak açıklama)."""
     a = argumanlar or {}
+    if arac in _EYLEM_ARACLARI and _SIFRE_ISTEGI.search(kucuk(istek)):
+        return "şifrelere erişme", "kayıtlı şifrelere erişmek ve dışa aktarmak"
     if arac == "execute_terminal":
         komut = kucuk(str(a.get("komut", "")))
         for kalip, ne in _TERMINAL_KALIPLARI:
@@ -59,8 +66,8 @@ def onay_gerekli(arac: str, argumanlar: dict, istek: str) -> tuple[str, str] | N
         return "hafızayı silme", "hafızadaki kayıtları silmek"
     elif arac == "click_on_screen":
         hedef = str(a.get("hedef", ""))
-        if _GONDERME_ISTEGI.search(istek) and re.search(r"gönder|send|yolla|paylaş", hedef, re.I):
-            return "mesaj gönderme", "mesajı göndermek"
+        if _GONDERME_ISTEGI.search(istek):  # kişiyi seçmekten başlayarak: onaydan önce uygulamada iş yapılmaz
+            return "mesaj gönderme", "mesajı yazıp göndermek"
         if _RISKLI_DUGME.search(hedef):
             return "geri alınamaz tıklama", f"ekranda '{hedef}' düğmesine tıklamak"
     elif arac in ("type_text", "press_key") and _GONDERME_ISTEGI.search(istek):
@@ -132,7 +139,7 @@ HASSAS_MESAJ = ("GÜVENLİK: Bu bilgi {tur} içerdiği için hafızaya KAYDEDİL
 # ---------------------------------------------------------------- okunan içerikten gelen talimatlar
 _HAFIZA_ISTEGI = re.compile(r"kaydet|hatırla|aklında|unutma|not al|not et|hafıza|bilgi(m|ler)|sil\b|unut", re.I)
 _EKRAN_ISTEGI = re.compile(r"\b(tıkla|bas|yaz\b|yazsana|doldur|seç|gir\b|işaretle|onayla|gönder|kaydır|"
-                           r"oynat|çal\b|hesapla|ara\b|aç\b|kapat|ekle|sil)", re.I)
+                           r"oynat|çal\b|hesapla|ara\b|aç\b|kapat|ekle|sil|yap\b|yapsana|al\b|çalıştır)", re.I)
 
 
 def _adres(hedef: str) -> str | None:
