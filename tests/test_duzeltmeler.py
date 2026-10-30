@@ -214,10 +214,36 @@ class AjanTests(unittest.TestCase):
         self.assertEqual(final, "Kuruldu.")
 
     def test_israrli_yapilmamis_is_iddiasina_uyari_eklenir(self):
+        # İkinci iddiada çağrı zorlanır; o da okunamazsa cevaba uyarı eklenir.
         agent, _, _ = make_agent([call("execute_python", kod="print(1)"), "Hafızama kaydedildi.",
-                                  "Hafızama kaydedildi."])
+                                  "Hafızama kaydedildi.", "bozuk", "Hafızama kaydedildi."])
         final = final_text(list(agent.run("hesapla ve doğum tarihimi hafızana kaydet")))
         self.assertIn("save_memory aracı çağrılmadı", final)
+
+    def test_israrli_iddiada_arac_cagrilir(self):
+        agent, llm, tools = make_agent([
+            call("get_weather", konum="Samsun", gun=2), "Hatırlatma kuruldu.", "Hatırlatma kuruldu.",
+            '{"mesaj": "şemsiye al", "saat": "08:00"}}\n</tool_call>', "Kurdum."])
+        list(agent.run("Yarın Samsun'da yağmur yağacaksa saat 08:00'de 'şemsiye al' diye hatırlat"))
+        self.assertEqual([n for n, _ in tools.ran], ["get_weather", "schedule_task"])
+
+    def test_json_icinde_islem_okunur(self):
+        agent, _, tools = make_agent(['<tool_call>\n{"name": "wait", "arguments": {"saniye": 2*3}}\n</tool_call>', "Bitti."])
+        list(agent.run("biraz bekle"))
+        self.assertEqual(tools.ran, [("wait", {"saniye": 6})])
+
+    def test_yalnizca_arac_adi_yazilirsa_cagri_tamamlatilir(self):
+        agent, llm, tools = make_agent(["save_memory", '{"bilgi": "Kahveyi şekersiz içer."}}\n</tool_call>', "Tamam."])
+        list(agent.run("kahveyi şekersiz içiyorum aklında olsun"))
+        self.assertEqual([n for n, _ in tools.ran], ["save_memory"])
+
+    def test_kisayol_isteginde_tusa_basilir(self):
+        agent, _, tools = make_agent(["Lütfen onaylayın.", '{"tus": "ctrl+s"}}\n</tool_call>', "Bastım."])
+        list(agent.run("Ctrl+S yap"))
+        self.assertEqual(tools.ran, [("press_key", {"tus": "ctrl+s"})])
+        agent, _, tools = make_agent(["Kopyalar."])
+        list(agent.run("Ctrl+C ne işe yarar?"))
+        self.assertEqual(tools.ran, [])
 
 
 if __name__ == "__main__":

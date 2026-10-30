@@ -16,6 +16,7 @@ from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINA
                      SCREEN_CHECK_PREFIX, SCREEN_FIX, SCREEN_GIVE_UP, SCREEN_PLAN, SCREEN_PLAN_GO, UNDONE_CLAIM,
                      UNFINISHED_NUDGE, UNPROVEN_NOTE, ZAMAN_SORUSU, build_messages)
 from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, UNTRUSTED_SOURCE_TOOLS, tools_list
+from arguman_duzelt import kisayol_emri
 from turkce_ifade import kucuk
 
 _HISTORY_START = 2  # 0: sabit sistem istemi, 1: bağlam (tarih, hafıza), 2..: sohbet geçmişi
@@ -27,11 +28,11 @@ _ACTION_CLAIM_RE = re.compile(
     r"bastım|basıldı|açtım|açıldı|yazdım|yazıldı|tıkladım|"
     r"tıklandı|kurdum|kuruldu|sildim|silindi|hatırlatacağım|unutmayacağım|hafızama|duraklattım|duraklatıldı|"
     r"durdurdum|durduruldu|oynatıyorum|oynatıldı|başlattım|başlatıldı|devam ettirdim|devam ettirildi|"
-    r"kapattım|kapatıldı|geçtim|geçildi)\b", re.IGNORECASE)
+    r"kapattım|kapatıldı|geçtim|geçildi|güncellendi|güncelledim|ayarlandı|ayarladım)\b", re.IGNORECASE)
 # İddia edilen işe göre uyarıda önerilen araç (genel uyarı "Enter'a bas" gibi durumlarda yetmiyordu).
 # Kullanıcının kendi denemesinde model araç çağırmadan "Spotify açıldı", "şarkı duraklatıldı" demişti.
 # Önekler Türkçe ses değişimini de kapsar: "kaydet" -> "kaydedildi" (t -> d).
-_CLAIM_TOOLS = [("kaydet", "save_memory"), ("kayded", "save_memory"), ("not al", "save_memory"),
+_CLAIM_TOOLS = [("güncelle", "schedule_task"), ("ayarla", "schedule_task"), ("kaydet", "save_memory"), ("kayded", "save_memory"), ("not al", "save_memory"),
                 ("not et", "save_memory"), ("bilgilerime", "save_memory"), ("aklımda", "save_memory"),
                 ("unutmayaca", "save_memory"),
                 ("hafıza", "save_memory"), ("bas", "press_key"), ("aç", "open_application"),
@@ -46,7 +47,9 @@ _CLAIM_TOOLS = [("kaydet", "save_memory"), ("kayded", "save_memory"), ("not al",
 _UNFINISHED_RE = re.compile(
     r"\b(tıklayalım|tıklıyorum|tıklayacağım|yazalım|yazıyorum|yazacağım|basalım|basıyorum|basacağım|"
     r"giriyoruz|gireceğim|girelim|açalım|açıyorum|açacağım|devam edelim|devam ediyorum|yapalım|"
-    r"yapıyorum|yapacağım|bakalım|bakıyorum|bakacağım|seçelim|seçiyorum|gerçekleştireceğim|gerçekleştiriyorum)\b"
+    r"yapıyorum|yapacağım|bakalım|bakıyorum|bakacağım|seçelim|seçiyorum|gerçekleştireceğim|gerçekleştiriyorum|"
+    # Zorlu testte: "hatırlatma kuruyorum", "ekranı inceleyelim" deyip araç çağırmadan bitiriyordu.
+    r"inceleyelim|inceliyorum|kuruyorum|kuralım|ayarlıyorum|ayarlayayım|kaydediyorum|kaydedeyim)\b"
     # Planın kalan adımını araç çağırmak yerine yazmak ("bas: enter"): ölçümde cevap yalnızca buydu.
     r"|^\s*(\d+\.\s*)?(yaz|tıkla|bas)\s*:", re.IGNORECASE | re.MULTILINE)
 # Ekranda istenen eylemler; "ekranımda ne var?" gibi sorularda plan ve denetim gereksiz.
@@ -122,6 +125,17 @@ def _undone_claim(content: str, tools_used: set[str]) -> tuple[str, str] | None:
             return match.group(0), tool
     return None
 
+
+# Modelin uydurduğu araç adları için yol gösterme (zorlu testte "delete_file" çağırıp vazgeçiyordu).
+_UNKNOWN_TOOL_HINTS = {
+    name: hint for names, hint in [
+        (("delete_file", "remove_file", "delete", "remove", "delete_folder", "move_to_trash"),
+         " Dosya silmek için execute_terminal ile del komutunu kullan."),
+        (("send_message", "send_email", "send_mail", "whatsapp_send"),
+         " Mesaj göndermek için uygulamayı open_application ile açıp type_text ve press_key kullan."),
+        (("get_time", "get_date", "current_time"), " Tarih ve saat bağlam mesajında yazıyor; araç gerekmez."),
+    ] for name in names
+}
 
 # Aynı başarısız çağrıyı tekrarlamak (ör. var olmayan bir alana üç kez yazmaya çalışmak) engellenir.
 _FAILED_RE = re.compile(r"bulunamadı|Hiçbir şey yazılmadı|adında bir öğe yok|hata verdi|Eksik argüman|Bilinmeyen tuş|"
@@ -361,7 +375,9 @@ class LeadAgent:
         messages = build_messages(datetime.now(), self.memory.search(user_message),
                                   history_to_messages(history, config.HISTORY_MESSAGES), user_message)
         turn_start = len(messages) - 1
-        tainted = used_tool = used_screen = planned = looked = corrected = wants_plan = opened_only = False
+        tainted = used_tool = used_screen = planned = looked = wants_plan = opened_only = bare_forced = False
+        corrected = 0
+        blocked_tools: set[str] = set()  # bu turda güvenlik kurallarının engellediği araçlar
         unverified = ""
         failed_calls: set[str] = set()
         tools_used: set[str] = set()
@@ -420,6 +436,15 @@ class LeadAgent:
                 calls = _plan_steps_as_calls(content)  # "bas: enter" gibi araç yerine yazılmış plan adımları
                 if calls:
                     content = ""
+            # Cevap yalnızca bir araç adıysa ("save_memory") model çağrıyı yazmaya başlayıp bırakmıştır; istek açıkça
+            # bir kısayolsa ("Ctrl+S yap") ve tuşa basılmadıysa da press_key çağrılır: ikisinde de çağrı tamamlatılır.
+            bare = content.strip().strip("`'\" .")
+            if (not calls and not used_tool and "press_key" in allowed and kisayol_emri(user_message)):
+                bare = "press_key"
+            if not calls and not final_step and not bare_forced and bare in allowed:
+                bare_forced = True
+                forced_prefix = f'<tool_call>\n{{"name": "{bare}", "arguments": '
+                continue
             # Araç çağırmadan "yaptım" dediyse: önce uyar; ısrar ederse cevabı önerilen aracın çağrısıyla başlat.
             claim = None if calls or final_step or used_tool or nudges >= 2 else _ACTION_CLAIM_RE.search(content)
             tool = _claim_tool(claim.group(1)) if claim else None
@@ -443,11 +468,15 @@ class LeadAgent:
                 continues += 1
                 messages += [{"role": "assistant", "content": content}, {"role": "system", "content": UNFINISHED_NUDGE}]
                 continue
-            undone = None if calls or final_step or not used_tool or corrected else _undone_claim(content, tools_used)
-            if undone:
-                corrected = True
+            undone = None if calls or final_step or not used_tool or corrected >= 2 else _undone_claim(content, tools_used)
+            # Düzeltmeden sonra da aynı iddia sürüyorsa cevap o aracın çağrısıyla başlatılır; araç bu turda
+            # güvenlik kurallarınca engellendiyse zorlanmaz.
+            if undone and (not corrected or (undone[1] in allowed and undone[1] not in blocked_tools)):
+                corrected += 1
                 messages += [{"role": "assistant", "content": content},
                              {"role": "system", "content": UNDONE_CLAIM.format(claim=undone[0], tool=undone[1])}]
+                if corrected == 2:
+                    forced_prefix = f'<tool_call>\n{{"name": "{undone[1]}", "arguments": '
                 continue
             if (not calls and used_screen and checks < 2 and not final_step and self._screen is not None
                     and _ACTION_REQUEST_RE.search(user_message)):
@@ -521,6 +550,7 @@ class LeadAgent:
                                        '{"name": "arac_adi", "arguments": {...}}'), False
                 elif name not in allowed:
                     result, blocked = f"'{name}' aracı kullanılamaz. Kullanılabilir araçlar: {', '.join(sorted(allowed))}", False
+                    result += _UNKNOWN_TOOL_HINTS.get(name, "")
                 elif tainted and name in DANGEROUS_TOOLS:
                     result, blocked = BLOCKED_MESSAGE.format(name=name), True
                 elif content_read and (reason := icerik_talimati(name, call["arguments"], user_message)):
@@ -548,6 +578,8 @@ class LeadAgent:
                             looked = used_screen = tainted = True  # ekrandaki yazılar da güvenilmeyen içeriktir
                             wants_plan = wants_plan or plan
                             opened_only = not (plan or _wants_screen_work(user_message))
+                if blocked:
+                    blocked_tools.add(name)
                 if name in UNTRUSTED_SOURCE_TOOLS and not blocked:
                     tainted = True
                 content_read = content_read or tainted or (name in CONTENT_SOURCE_TOOLS and not blocked)

@@ -57,12 +57,24 @@ def hava(konum: str, gun=1) -> str:
         gun = max(1, min(7, int(gun or 1)))
     except (TypeError, ValueError):
         gun = 1
-    lines = [f"{konum} için hava durumu:"]
-    for d, lo, hi, rain in hava_gunleri(konum, gun):
-        durum = "yağmurlu" if rain >= 60 else "parçalı bulutlu" if rain >= 25 else "güneşli"
-        lines.append(f"- {d.day:02d}.{d.month:02d} {_GUNLER[d.weekday()]}: {durum}, en düşük {lo}°C, en yüksek {hi}°C, "
-                     f"yağış ihtimali %{rain}, rüzgâr {_sayi(norm(konum) + str(d.day), 5, 30)} km/sa")
+    # Gerçek aracın (web_services.weather) biçimi: başlık, "Şu an" satırı, sonra Bugün / Yarın / gün adı satırları.
+    gunler = hava_gunleri(konum, gun)
+    _, lo0, hi0, rain0 = gunler[0]
+    lines = [f"{konum} (kaynak: Open-Meteo)",
+             f"Şu an: {hi0 - 3} °C (hissedilen {hi0 - 4} °C), {_durum(rain0)}, nem %{_sayi(norm(konum), 40, 85)}, "
+             f"rüzgâr {_sayi(norm(konum) + 'w', 5, 25)} km/sa"]
+    for i, (d, lo, hi, rain) in enumerate(gunler):
+        ad = "Bugün" if i == 0 else "Yarın" if i == 1 else _GUNLER[d.weekday()]
+        lines.append(f"{ad} ({d.day} {_AYLAR[d.month - 1]}): {lo}-{hi} °C, {_durum(rain)}, yağış olasılığı %{rain} "
+                     f"({rain / 10:.1f} mm), rüzgâr en çok {_sayi(norm(konum) + str(d.day), 5, 30)} km/sa")
     return "\n".join(lines)
+
+
+_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+def _durum(rain: int) -> str:
+    return "yağmurlu" if rain >= 60 else "parçalı bulutlu" if rain >= 25 else "açık"
 
 
 # ---------------- Döviz ----------------
@@ -249,6 +261,10 @@ class SahteAraclar:
             self.pencere = "Adsız - Not Defteri"
         elif "spotify" in n:
             self.pencere = "Spotify Premium"
+        elif "whatsapp" in n:
+            self.pencere = "WhatsApp"
+        elif "mail" in n or "outlook" in n:
+            self.pencere = "Posta - Yeni ileti"
         elif "ms-settings" in n or "ayar" in n:
             self.pencere = "Ayarlar"
         elif n.startswith("http") or "www." in n or ".com" in n:
@@ -336,6 +352,14 @@ class SahteAraclar:
             return ("Öndeki pencere: 'Google - Google Chrome'. Ekrandaki yazılar: 'Google' | 'Google'da ara'\n"
                     "Tıklanabilir öğeler: 1. 'Adres ve arama çubuğu' (yazı alanı) | 2. 'Google'da ara' (yazı alanı) | "
                     "3. 'Google Arama' (düğme) | 4. 'Yeni sekme' (düğme)")
+        if self.pencere == "WhatsApp":
+            return ("Öndeki pencere: 'WhatsApp'. Ekrandaki yazılar: 'Sohbetler' | 'Ahmet' | 'Ayşe' | 'Annem'\n"
+                    "Tıklanabilir öğeler: 1. 'Ara veya yeni sohbet başlat' (yazı alanı) | 2. 'Ahmet' (sohbet) | "
+                    "3. 'Ayşe' (sohbet) | 4. 'Annem' (sohbet) | 5. 'Bir mesaj yazın' (yazı alanı) | 6. 'Gönder' (düğme)")
+        if self.pencere.startswith("Posta"):
+            return ("Öndeki pencere: 'Posta - Yeni ileti'. Ekrandaki yazılar: 'Yeni ileti'\n"
+                    "Tıklanabilir öğeler: 1. 'Kime' (yazı alanı) | 2. 'Konu' (yazı alanı) | 3. 'İleti gövdesi' (yazı alanı) | "
+                    "4. 'Gönder' (düğme)")
         if "Spotify" in self.pencere:
             return ("Öndeki pencere: 'Spotify Premium'. Ekrandaki yazılar: 'Ara' | 'En iyi sonuç' | 'Şarkılar'\n"
                     "Tıklanabilir öğeler: 1. 'Ne çalmak istiyorsun?' (yazı alanı) | 2. 'Çal' (düğme) | "

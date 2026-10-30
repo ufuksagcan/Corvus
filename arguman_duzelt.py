@@ -215,11 +215,35 @@ _ACMA_RE = re.compile(r"\baçma\b|\boynatma\b|sadece (söyle|listele|göster|yaz
                       r"açmadan|açmana gerek yok", re.I)
 
 
+# ---------------------------------------------------------------- kısayollar
+def dogrudan_tus(istek: str) -> str | None:
+    """İstek açıkça bir tuş/kısayol ise o tuş: 'Ctrl+S yap' -> ctrl+s, 'hepsini seç' -> ctrl+a."""
+    t = kucuk(istek)
+    m = re.search(r"\b((?:ctrl|alt|shift|win)(?:\s*\+\s*(?:ctrl|alt|shift|win|[a-z0-9]+))+)\b", t)
+    if m:
+        return re.sub(r"\s+", "", m.group(1))
+    if re.search(r"\b(hepsini|tümünü|tamamını) seç", t):
+        return "ctrl+a"
+    if re.search(r"pencereleri\s+(kapat\s+)?(hepsini\s+)?küçült|hepsini küçült|masaüstünü göster", t):
+        return "win+d"
+    return None
+
+
+def kisayol_emri(istek: str) -> str | None:
+    """Kısayolu yapma isteği ('Ctrl+S yap'); kısayol hakkında soru ('Ctrl+C ne işe yarar?') değil."""
+    t = kucuk(istek)
+    if "?" in istek or not (len(t.split()) <= 3 or re.search(r"\b(yap|bas|uygula|seç|küçült|göster)", t)):
+        return None
+    return dogrudan_tus(istek)
+
+
 def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None):
     """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner."""
     simdi = simdi or datetime.now()
     a = dict(argumanlar or {})
     not_ = ""
+    if arac == "press_key" and kisayol_emri(istek):
+        a["tus"] = kisayol_emri(istek)
     if arac == "get_weather":
         if a.get("konum"):
             a["konum"] = konum_duzelt(str(a["konum"]), istek)
