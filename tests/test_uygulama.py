@@ -60,6 +60,55 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(make_title("  Merhaba   dünya "), "Merhaba dünya")
 
 
+class OneDriveLockTests(unittest.TestCase):
+    """OneDrive yeni oluşan sohbet dosyasını kısa süre kilitleyince kaydetme hata veriyor, tur sessizce ölüyor ve
+    arayüz cevabı sonsuza kadar bekliyordu (kullanıcının "bayadır düşünüyor" şikâyeti)."""
+
+    def test_save_retries_while_file_is_locked(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ConversationStore(Path(tmp))
+            conv = store.create("merhaba")
+            conv["mesajlar"].append({"rol": "user", "metin": "merhaba"})
+            real_replace, calls = Path.replace, []
+
+            def flaky(self, target):
+                calls.append(1)
+                if len(calls) < 3:
+                    raise PermissionError(32, "Dosya başka bir işlem tarafından kullanılıyor")
+                return real_replace(self, target)
+
+            with mock.patch.object(Path, "replace", flaky), mock.patch("conversation_store.time.sleep"):
+                store.save(conv)
+            self.assertEqual(store.get(conv["id"])["mesajlar"][0]["metin"], "merhaba")
+            self.assertEqual(len(calls), 3)
+
+    def test_save_never_raises_when_lock_does_not_go_away(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ConversationStore(Path(tmp))
+            conv = store.create("merhaba")
+            conv["mesajlar"].append({"rol": "user", "metin": "merhaba"})
+            with mock.patch.object(Path, "replace", side_effect=PermissionError(32, "kilitli")), \
+                    mock.patch("conversation_store.time.sleep"):
+                store.save(conv)  # doğrudan yazmaya düşer
+            self.assertEqual(len(store.get(conv["id"])["mesajlar"]), 1)
+            self.assertFalse(list(Path(tmp).glob("*.tmp")))
+
+    def test_turn_error_is_shown_instead_of_hanging(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ConversationStore(Path(tmp))
+            client = TestClient(create_app(FakeAgent(), store))
+            with mock.patch.object(store, "save", side_effect=OSError("disk dolu")), \
+                    client.websocket_connect("/ws") as ws:
+                ws.send_json({"tip": "gonder", "sohbet_id": None, "metin": "Spotify'da müzik çal"})
+                while (event := ws.receive_json())["tip"] != "son":
+                    pass
+                self.assertTrue(event["hata"])
+                self.assertIn("disk dolu", event["metin"])
+
+
 class ServerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

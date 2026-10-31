@@ -273,6 +273,12 @@ class SahteAraclar:
             self.pencere = uygulama
         return f"'{uygulama}' açıldı (pencere: '{self.pencere}')."
 
+    def _spotify_play(self, sorgu="", tur="", **_):
+        self.pencere = "Spotify Premium"
+        if not sorgu:
+            return "Spotify'da kaldığın yerden çalmaya devam ettim. Şu an çalan: Duman - Bu Akşam."
+        return f"Spotify uygulamasında '{sorgu}' çalınıyor. Şu an çalan: Sanatçı - {sorgu}."
+
     def _media_control(self, eylem="", **_):
         gecerli = ["oynat_duraklat", "sonraki", "onceki", "ses_ac", "ses_kis", "sessiz"]
         if eylem not in gecerli:

@@ -270,6 +270,37 @@ def _same_app_window(a: int, b: int) -> bool:
     return False
 
 
+def spotify_window() -> tuple[int, str] | None:
+    """Spotify'ın ana penceresi. Başlığı çalarken "Sanatçı - Şarkı" olur, adla aranınca bulunmuyordu; bu yüzden
+    pencereyi açan programa (Spotify.exe) bakılır."""
+    import win32api
+    import win32con
+    import win32gui
+    import win32process
+    found = []
+
+    def check(hwnd, _):
+        if not win32gui.IsWindowVisible(hwnd) or win32gui.GetClassName(hwnd) != "Chrome_WidgetWin_1":
+            return
+        title = win32gui.GetWindowText(hwnd)
+        if not title:
+            return
+        try:
+            pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+            handle = win32api.OpenProcess(win32con.PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            try:
+                exe = win32process.GetModuleFileNameEx(handle, 0)
+            finally:
+                win32api.CloseHandle(handle)
+        except Exception:
+            return
+        if exe.lower().endswith("spotify.exe"):
+            found.append((hwnd, title))
+
+    win32gui.EnumWindows(check, None)
+    return found[0] if found else None
+
+
 def find_window(name: str) -> tuple[int, str] | None:
     wanted = normalize(name)
     wanted = _WINDOW_ALIASES.get(wanted, wanted)
@@ -507,6 +538,40 @@ class ScreenController:
                         (r.xcenter(), r.ycenter()))
             guard.settle(hwnd, 0.5)
             return " Açık belge boş olmadığı için yeni bir sekme açıldı; yazılanlar oraya gider."
+
+    def press_matching(self, hwnd: int, score, double: bool = False, max_nodes: int = 4000) -> str | None:
+        """Penceredeki öğeleri (ekrana bakma listesindeki 70 öğe sınırı olmadan) gezer, adına score(ad) ile en
+        yüksek puanı alan öğeye basar ve adını döndürür; puanı 0'dan büyük öğe yoksa None. Spotify gibi uzun
+        listeli uygulamalarda model adım adım bakıp tıklamadan tek seferde iş yapmak için."""
+        with self._lock, self._uia().UIAutomationInitializerInThread():
+            auto = self._uia()
+            window = auto.ControlFromHandle(hwnd)
+            if window is None:
+                return None
+            best, best_score = None, 0.0
+            for count in range(2):  # Chromium erişilebilirlik ağacını ilk sorguda hazırlar
+                for i, (control, _) in enumerate(auto.WalkControl(window, maxDepth=40)):
+                    if i > max_nodes:
+                        break
+                    name = (control.Name or "").strip()
+                    if not name:
+                        continue
+                    value = score(name)
+                    if value > best_score:
+                        best, best_score = control, value
+                if best is not None:
+                    break
+                time.sleep(0.6)
+            if best is None:
+                return None
+            r = best.BoundingRectangle
+            element = Element(0, _ROLES.get(best.ControlTypeName, "öğe"), best.Name,
+                              (r.left, r.top, r.right, r.bottom), control=best)
+            set_work_window(hwnd)
+            guard = FocusGuard()
+            self._press(element, (r.xcenter(), r.ycenter()), double)
+            guard.settle(hwnd, 0.3)
+            return best.Name
 
     def switch_window(self, pencere: str) -> str:
         with self._lock:

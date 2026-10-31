@@ -36,6 +36,13 @@ TOOLS = {
         kaynak=("string", "Kaynak para birimi kodu, ör. USD", True),
         hedef=("string", "Hedef para birimi kodu, varsayılan TRY", False),
         miktar=("number", "Çevrilecek miktar, varsayılan 1", False)),
+    "spotify_play": _tool(
+        "spotify_play", "Bilgisayardaki Spotify uygulamasında müzik çalar: şarkı, sanatçı, albüm ya da kullanıcının "
+        "kendi çalma listesi ('Türkçe şarkılarım', 'beğendiğim şarkılar'). Müzik çalma isteklerinin varsayılanı "
+        "budur; YouTube yalnızca kullanıcı YouTube ya da video derse.",
+        sorgu=("string", "Şarkı, sanatçı, albüm ya da liste adı; kullanıcının söylediği gibi (ör. 'Türkçe şarkılarım'). "
+               "Belirli bir şey istenmediyse boş: kaldığı yerden çalar", False),
+        tur=("string", "sarki, sanatci, album, liste ya da begenilenler (emin değilsen boş bırak)", False)),
     "youtube_search": _tool(
         "youtube_search", "YouTube'da video arar ve listeler (açmaz). Yalnızca kanal verilirse kanalın son "
         "videolarını listeler.",
@@ -59,7 +66,7 @@ TOOLS = {
         "open_application", "Program, klasör, dosya veya web sitesi açar (ör. notepad, calc, spotify, Belgeler, "
         "İndirilenler, https://...). Windows Ayarlar sayfaları: ms-settings:display (ekran), ms-settings:sound (ses), "
         "ms-settings:bluetooth, ms-settings:network-wifi, ms-settings:personalization, ms-settings:windowsupdate. "
-        "Spotify'da şarkı aramak için 'spotify:search:şarkı adı'.",
+        "Müzik çalmak için bunu değil spotify_play'i kullan.",
         uygulama=("string", "Program adı, dosya yolu veya adres", True)),
     "media_control": _tool(
         "media_control", "Çalan müziği/videoyu kontrol eder (Spotify, YouTube vb.): oynat/duraklat, sonraki, önceki, ses.",

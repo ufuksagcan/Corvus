@@ -268,5 +268,46 @@ class AjanTests(unittest.TestCase):
         self.assertEqual(tools.ran, [])
 
 
+class SpotifyTests(unittest.TestCase):
+    """Müzik istekleri Spotify uygulamasına gider; kullanıcının listesi adından bulunur."""
+
+    def test_muzik_istegi_spotifya_yonlenir(self):
+        istek = ("spotfy uygulamasında türkçe şarkılarıma geçsene ordan çal müziği ve bundan sonra her müzik "
+                 "başlatmanı istediğimde uygulamadan yap bunu")
+        self.assertEqual(duzelt("open_application", {"uygulama": "spotify"}, istek, SIMDI)[:2],
+                         ("spotify_play", {"sorgu": "türkçe şarkılarıma"}))
+        self.assertEqual(duzelt("youtube_play", {"sorgu": "Sezen Aksu"}, "Sezen Aksu şarkısı çal", SIMDI)[:2],
+                         ("spotify_play", {"sorgu": "Sezen Aksu"}))
+        self.assertEqual(duzelt("open_application", {"uygulama": "spotify:search:Duman Bu Akşam"},
+                                "Spotify'da Duman'dan Bu Akşam'ı çal", SIMDI)[:2],
+                         ("spotify_play", {"sorgu": "Duman Bu Akşam"}))
+
+    def test_youtube_ve_uygulama_acma_degismez(self):
+        self.assertEqual(duzelt("youtube_play", {"sorgu": "lofi"}, "YouTube'da lofi müzik aç", SIMDI)[0], "youtube_play")
+        self.assertEqual(duzelt("open_application", {"uygulama": "spotify"}, "Spotify'ı aç", SIMDI)[0],
+                         "open_application")
+        self.assertEqual(duzelt("youtube_search", {"sorgu": "kedi"}, "kedi videoları listele", SIMDI)[0],
+                         "youtube_search")
+
+    def test_kendi_listesi_adindan_bulunur(self):
+        from spotify_kontrol import en_iyi_eslesme, kendi_kitapligi_mi
+        listeler = ["Spor", "Türkçe Rap", "Türkçe", "Yabancı Pop", "Beğenilen Şarkılar"]
+        self.assertTrue(kendi_kitapligi_mi("türkçe şarkılarıma"))
+        self.assertFalse(kendi_kitapligi_mi("Tarkan"))
+        self.assertEqual(listeler[en_iyi_eslesme("türkçe şarkılarıma", listeler)], "Türkçe")
+        self.assertEqual(listeler[en_iyi_eslesme("yabancı listem", listeler)], "Yabancı Pop")
+        self.assertIsNone(en_iyi_eslesme("rock listem", listeler))
+
+    def test_ekran_yolunda_dogru_dugme_secilir(self):
+        from spotify_kontrol import _arama_cal_puani, _buyuk_cal_dugmesi, _kitaplik_puani, _liste_cal_puani
+        self.assertGreater(_liste_cal_puani("türkçe şarkılarım", "Türkçe öğesini çal", 0.6), 0)
+        self.assertEqual(_liste_cal_puani("türkçe şarkılarım", "Spor öğesini çal", 0.6), 0)
+        self.assertGreater(_kitaplik_puani("türkçe şarkılarım", "Türkçe Çalma listesi • UFUK", 0.6), 0)
+        self.assertEqual(_kitaplik_puani("türkçe şarkılarım", "Türkçe öğesini çal", 0.6), 0)
+        self.assertEqual(_buyuk_cal_dugmesi("Çal"), 1.0)
+        self.assertEqual(_arama_cal_puani("Tarkan", "Çal"), 0)  # alttaki oynatıcının düğmesi
+        self.assertGreater(_arama_cal_puani("Tarkan", "Tarkan öğesini çal"), _arama_cal_puani("Tarkan", "Sezen Aksu çal"))
+
+
 if __name__ == "__main__":
     unittest.main()

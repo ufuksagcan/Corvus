@@ -128,6 +128,7 @@ class AssistantTools:
         self.notify = notify
         self.last_image = None  # son aracın ürettiği görüntü (arayüzde gösterilir)
         self.window_appeared = True  # son open_application penceresini öne getirebildi mi
+        self._spotify = None
         self._registry = {name: getattr(self, name) for name in TOOLS}
 
     def run(self, name: str, arguments: dict) -> str:
@@ -334,6 +335,12 @@ class AssistantTools:
         if self._get_screen and re.search(r"notepad|not defteri", normalize(f"{target} {title}")) and work_window():
             note = self._get_screen().ensure_blank_document(work_window())
         return f"'{name}' açıldı (pencere: '{title}')." + note
+
+    def spotify_play(self, sorgu: str = "", tur: str = "") -> str:
+        if self._spotify is None:
+            from spotify_kontrol import SpotifyPlayer
+            self._spotify = SpotifyPlayer(self._get_screen)
+        return self._spotify.play(sorgu, tur)
 
     def media_control(self, eylem: str) -> str:
         """Klavyenin medya tuşlarını kullanır: hangi oynatıcı çalıyorsa (Spotify, tarayıcı) onu kontrol eder."""
