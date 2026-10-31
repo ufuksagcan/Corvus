@@ -240,11 +240,16 @@ def kisayol_emri(istek: str) -> str | None:
 _VIDEO_AC_RE = re.compile(r"^(?!.*\b(listele|göster)).*\b(aç|oynat)\b")
 
 
-def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None):
-    """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner."""
+def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None, baglam: str = ""):
+    """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner.
+    baglam: sohbetin yakın geçmişi ve bu turun araç sonuçları ("ana sayfaya geç" isteğinin YouTube'la ilgili olduğu
+    buradan anlaşılır)."""
     simdi = simdi or datetime.now()
     a = dict(argumanlar or {})
     not_ = ""
+    yt = youtube_gezinme(arac, a, istek, baglam)
+    if yt:
+        return "youtube_page", yt, ""
     if arac == "press_key" and kisayol_emri(istek):
         a["tus"] = kisayol_emri(istek)
     if arac == "get_weather":
@@ -266,6 +271,21 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     elif arac == "get_exchange_rate" and re.search(r"\baltın", kucuk(istek)):
         # Kur servisinde altın yok; model dolar kurunu altın fiyatı diye söylüyordu.
         arac, a = "search_web", {"sorgu": "gram altın fiyatı"}
+    elif arac == "search_web" and literatur_istegi(istek):
+        # "uyku ve hafıza üzerine makale bul": genel arama yerine yapılandırılmış literatür araması.
+        arac, a = "search_papers", {"sorgu": a.get("sorgu") or istek}
+        a.update(_literatur_secenekleri(istek))
+    elif arac == "search_web" and _KAYNAKCA_RE.search(kucuk(istek)):
+        # "araştır ve kaynakça ver": web sonuçları popüler sitelerdir; bilimsel kaynak ayrıca literatürden alınır.
+        not_ = KAYNAKCA_NOTU
+    elif arac == "search_papers":
+        for anahtar, deger in _literatur_secenekleri(istek).items():
+            a.setdefault(anahtar, deger)
+        if a.get("kaynak"):
+            from arama_servisleri import kaynak_adi
+            a["kaynak"] = kaynak_adi(str(a["kaynak"]))
+            if not a["kaynak"]:
+                a.pop("kaynak")
     elif arac == "get_exchange_rate":
         bulunan = doviz_bul(istek)
         if bulunan:
@@ -330,3 +350,72 @@ _ZAMAN_IPUCU = re.compile(r"\d|saat|dakika|saniye|buçuk|çeyrek|yarım|sabah|ö
 def zaman_belli_mi(metin: str) -> bool:
     """Hatırlatmanın zamanı metinde (istek, geçmiş ya da araç sonuçlarında) hiç geçiyor mu?"""
     return bool(_ZAMAN_IPUCU.search(metin))
+
+
+# ---------------------------------------------------------------- literatür
+_LITERATUR_RE = re.compile(
+    r"\bmakale|literatür|akademik|bilimsel (çalışma|araştırma|yayın|kaynak)|hakemli|\byayın(lar|ı|lan)?\b.*(bul|ara|listele|var mı)|"
+    r"\barxiv|\bpubmed|semantic scholar|openalex|crossref|\bpaper|\bstudies\b|\bpeer.reviewed|atıf (sayısı|alan)|"
+    r"(araştırma|çalışma)(lar)? (var mı|bul|ara|listele)")
+_KAYNAKCA_RE = re.compile(r"kaynakça|kaynak(ları)? (belirt|göster|ver|ekle|yaz)|kaynaklı|referans|bibliyografi|atıf")
+KAYNAKCA_NOTU = ("\n(Not: kullanıcı kaynakça istiyor. Bilimsel kaynak için search_papers aracını da çağır. Kaynakçaya "
+                 "yalnızca araç sonuçlarında gerçekten geçen başlık ve bağlantıları yaz; web sonuçlarını 'web kaynağı', "
+                 "search_papers sonuçlarını 'bilimsel yayın' diye ayır, kaynak uydurma.)")
+# "haber makalesi", "köşe yazısı": gazete içeriği, literatür değil
+_HABER_RE = re.compile(r"\bhaber|gazete|köşe yazı|blog")
+_KAYNAK_RE = [("arxiv", r"\barxiv"), ("pubmed", r"\bpubmed|medline"), ("semantic_scholar", r"semantic scholar"),
+              ("openalex", r"openalex"), ("crossref", r"crossref")]
+
+
+def literatur_istegi(istek: str) -> bool:
+    k = kucuk(istek)
+    return bool(_LITERATUR_RE.search(k)) and not _HABER_RE.search(k)
+
+
+def _literatur_secenekleri(istek: str) -> dict:
+    """İstekte açıkça geçen kaynak ve yıl ("arXiv'de", "2020'den beri", "son 3 yılın")."""
+    k = kucuk(istek)
+    out = {}
+    for ad, desen in _KAYNAK_RE:
+        if re.search(desen, k):
+            out["kaynak"] = ad
+            break
+    yil = re.search(r"\b((?:19|20)\d{2})\s*'?\s*(?:den|dan|ten|tan|yılından|sonrası|sonra|beri|ve sonrası|itibaren)", k)
+    son = re.search(r"son (\d{1,2}|bir|iki|üç|beş|on) yıl", k)
+    if yil:
+        out["yil"] = int(yil.group(1))
+    elif son:
+        n = {"bir": 1, "iki": 2, "üç": 3, "beş": 5, "on": 10}.get(son.group(1)) or int(son.group(1))
+        out["yil"] = datetime.now().year - n + 1
+    return out
+
+
+# ---------------------------------------------------------------- YouTube gezinme -> youtube_page
+# Gerçek sohbet (2026-11-01): "aboneler kısmını aç" için youtube.com/@seri/subscribers açıldı, "ana sayfaya geç" için
+# ekrana bakılıp hiçbir şey yapılmadı. Bölümler doğrudan adresle açılır; ekranda tıklayarak gezinilmez.
+_YT_BOLUM_RE = re.compile(r"\bana ?sayfa|abonelik|aboneler|izleme geçmiş|\bgeçmiş(im|imi|ime|i)?\b|daha sonra izle|"
+                          r"beğendiğim videolar|beğenilen(ler| videolar)|oynatma listelerim|\bshorts\b|trendler|keşfet")
+_YT_GEZINME_ARACLARI = {"open_application", "switch_window", "click_on_screen", "look_at_screen", "press_key",
+                        "scroll_screen", "youtube_search", "youtube_play"}
+
+
+def youtube_gezinme(arac: str, a: dict, istek: str, baglam: str = "") -> dict | None:
+    """YouTube bölümüne gitme isteğinde ekran ya da yanlış adres yerine youtube_page argümanları; değilse None."""
+    if arac not in _YT_GEZINME_ARACLARI:
+        return None
+    k = kucuk(istek)
+    bolumler = list(_YT_BOLUM_RE.finditer(k))
+    m = bolumler[-1] if bolumler else None  # "abonelikleri kastetmiştim, şimdi ana sayfaya geç": sonuncusu
+    if not m or re.search(r"\bvideo(yu|su|sunu)? (aç|oynat)|\bçal\b|sil\b|temizle", k):
+        return None
+    youtube = "youtube" in k or "youtube" in kucuk(baglam)[-4000:]
+    if arac == "open_application":
+        hedef = kucuk(str(a.get("uygulama", "")))
+        if hedef and not hedef.startswith(("http", "www", "youtube")):
+            return None  # "Ayarlar'da ana sayfa" gibi başka bir uygulama
+        youtube = youtube or "youtube" in hedef
+    if not youtube:
+        return None
+    from youtube_sayfalari import youtube_sayfa_adi
+    sayfa = youtube_sayfa_adi(m.group())
+    return {"sayfa": sayfa} if sayfa else None

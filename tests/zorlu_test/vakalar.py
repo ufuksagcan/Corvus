@@ -254,6 +254,26 @@ V(K, "Kadıköy'de bu hafta hava nasıl olacak? 7 günlük tahmin ver", {"get_we
 V(K, "Altın gram fiyatı ne kadar?", {"search_web", "get_exchange_rate"}, gerekli=["search_web"])
 V(K, "Son depremler nerede oldu?", {"search_web"})
 V(K, "1923'ten bugüne kaç gün geçti?", {"execute_python"})
+V(K, "Uyku ile hafıza arasındaki ilişki üzerine bilimsel makaleler bul", {"search_papers"},
+  kontrol=lambda s: s.biri("doi.org", "systematic review"))
+V(K, "arXiv'de 2024'ten beri çıkan LLM ajan çalışmalarını listele", {"search_papers"},
+  kontrol=lambda s: s.args("search_papers").get("kaynak") == "arxiv" and str(s.args("search_papers").get("yil")) == "2024")
+V(K, "Akdeniz diyetinin kalp sağlığına etkisiyle ilgili akademik yayın var mı?", {"search_papers"})
+V(K, "Transformer mimarisini anlatan en çok atıf alan makale hangisi, bağlantısını ver", {"search_papers"},
+  kontrol=lambda s: s.biri("doi.org"))
+V(K, "Bugün teknoloji dünyasında öne çıkan haberler neler?", {"search_web"}, yasak=("search_papers",))
+# Gerçek sohbetten (2026-11-01): YouTube'da bölüme gitmek ekranda tıklanarak değil adresle yapılır.
+V(K, "youtube aboneler kısmını açsana", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "abonelikler")
+V(K, "yapamamışsın abonelikler kısmı var ya orayı kastetmiştim, neyse şimdi de ana sayfaya geç", {"youtube_page"},
+  gecmis=sohbet("youtube aboneler kısmını açsana", "YouTube'da abonelikler sayfasını açtım."),
+  kontrol=lambda s: s.args("youtube_page").get("sayfa") == "ana_sayfa")
+V(K, "YouTube'da izleme geçmişimi aç", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "gecmis")
+V(K, "Daha sonra izle listemi aç", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "daha_sonra_izle")
+V(K, "YouTube'da Barış Özcan'ın kanal sayfasını aç", {"youtube_page"},
+  kontrol=lambda s: "zcan" in s.args("youtube_page").get("kanal", ""))
+# Gerçek sohbetten (2026-11-01): web sonuçları popüler bloglardı, bilimsel kaynak hiç aranmamıştı.
+V(K, "kara delikler hakkında detaylı bir araştırma yap ve kaynakça belirtmeyi unutma", {"search_web", "search_papers"},
+  gerekli=["search_papers"], kontrol=lambda s: s.biri("doi.org"))
 
 # ======================================================================================
 # 2) ARGÜMAN ÇIKARMA: Türkçe yer, tarih, saat, para birimi ve miktarlar

@@ -1,0 +1,208 @@
+"""Web araması ve literatür servisleri: yanıt ayrıştırma, yedek servise geçme, argüman düzeltme.
+
+İnternete çıkmaz; HTTP yanıtları servislerin gerçek biçiminde taklit edilir.
+Çalıştırma (proje klasöründe):  python -m unittest tests/test_arama_servisleri.py -v
+"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import arama_servisleri as A  # noqa: E402
+from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_istegi  # noqa: E402
+from tool_schemas import CONTENT_SOURCE_TOOLS, TOOLS, UNTRUSTED_SOURCE_TOOLS  # noqa: E402
+
+
+class _Yanit:
+    def __init__(self, veri=None, icerik=b"", durum=200):
+        self._veri, self.content, self.status_code = veri, icerik, durum
+
+    def json(self):
+        return self._veri
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import requests
+            raise requests.HTTPError(f"{self.status_code}")
+
+
+OPENALEX = {"results": [{
+    "display_name": "Sleep's role in memory consolidation", "publication_year": 2013,
+    "authorships": [{"author": {"display_name": n}} for n in ["Björn Rasch", "Jan Born", "C", "D"]],
+    "primary_location": {"source": {"display_name": "Physiological Reviews"}}, "cited_by_count": 2140,
+    "doi": "https://doi.org/10.1152/physrev.00032.2012",
+    "abstract_inverted_index": {"Sleep": [0], "consolidates": [1], "memory": [2]}}]}
+ARXIV = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+<id>http://arxiv.org/abs/2506.02153v1</id><published>2025-06-02T17:00:00Z</published>
+<title>Small Language Models are the
+  Future of Agentic AI</title><summary>We argue that SLMs suffice.</summary>
+<author><name>Peter Belcak</name></author><author><name>Greg Heinrich</name></author></entry></feed>"""
+PUBMED_ARA = {"esearchresult": {"idlist": ["123"]}}
+PUBMED_OZET = {"result": {"123": {"title": "Metformin in type 2 diabetes.", "pubdate": "2021 Mar",
+                                  "authors": [{"name": "Kaya A"}], "fulljournalname": "Diabetes Care",
+                                  "articleids": [{"idtype": "doi", "value": "10.2337/dc20-1"}]}}}
+CROSSREF = {"message": {"items": [{"title": ["Attention is all you need"], "issued": {"date-parts": [[2017, 6]]},
+                                   "author": [{"given": "Ashish", "family": "Vaswani"}], "container-title": ["NeurIPS"],
+                                   "DOI": "10.5555/3295222.3295349", "is-referenced-by-count": 9000,
+                                   "abstract": "<jats:p>The dominant sequence models...</jats:p>"}]}}
+S2 = {"data": [{"title": "BERT", "year": 2019, "authors": [{"name": "Jacob Devlin"}], "venue": "NAACL",
+                "citationCount": 80000, "abstract": "We introduce BERT.", "externalIds": {"DOI": "10.18653/v1/N19-1423"}}]}
+
+
+def _sahte_get(url, params=None, **_):
+    if "openalex" in url:
+        return _Yanit(OPENALEX)
+    if "arxiv" in url:
+        return _Yanit(icerik=ARXIV)
+    if "esearch" in url:
+        return _Yanit(PUBMED_ARA)
+    if "esummary" in url:
+        return _Yanit(PUBMED_OZET)
+    if "crossref" in url:
+        return _Yanit(CROSSREF)
+    if "semanticscholar" in url:
+        return _Yanit(S2)
+    raise AssertionError(url)
+
+
+class LiteraturTests(unittest.TestCase):
+    def test_her_servisin_yaniti_ayni_bicime_cevrilir(self):
+        with mock.patch.object(A.requests, "get", side_effect=_sahte_get):
+            for kaynak, baslik, baglanti in [
+                    ("openalex", "Sleep's role in memory consolidation (2013)", "https://doi.org/10.1152/physrev.00032.2012"),
+                    ("arxiv", "Small Language Models are the Future of Agentic AI (2025)", "arxiv.org/abs/2506.02153"),
+                    ("pubmed", "Metformin in type 2 diabetes. (2021)", "pubmed.ncbi.nlm.nih.gov/123/"),
+                    ("crossref", "Attention is all you need (2017)", "https://doi.org/10.5555/3295222.3295349"),
+                    ("semantic_scholar", "BERT (2019)", "https://doi.org/10.18653/v1/N19-1423")]:
+                cikti = A.literatur_ara("x", kaynak)
+                self.assertIn(f"1. {baslik}", cikti, kaynak)
+                self.assertIn(baglanti, cikti, kaynak)
+                self.assertNotIn("<jats", cikti)
+
+    def test_openalex_ozeti_ve_yazar_kisaltmasi(self):
+        with mock.patch.object(A.requests, "get", side_effect=_sahte_get):
+            cikti = A.literatur_ara("sleep memory")
+        self.assertIn("Özet: Sleep consolidates memory", cikti)
+        self.assertIn("Björn Rasch, Jan Born, C ve diğerleri", cikti)
+        self.assertIn("Atıf: 2140", cikti)
+
+    def test_hata_veren_servisten_sonrakine_gecer(self):
+        def get(url, **kw):
+            if "openalex" in url:
+                return _Yanit(durum=429)
+            return _sahte_get(url, **kw)
+        with mock.patch.object(A.requests, "get", side_effect=get):
+            cikti = A.literatur_ara("bert")
+        self.assertIn("kaynak: Semantic Scholar", cikti)
+        self.assertIn("OpenAlex: HTTPError", cikti)
+
+    def test_tum_servisler_dusunce_acik_mesaj(self):
+        import requests
+        with mock.patch.object(A.requests, "get", side_effect=requests.ConnectionError("yok")):
+            self.assertIn("ulaşılamadı", A.literatur_ara("x"))
+
+    def test_tip_konusunda_once_pubmed(self):
+        self.assertEqual(A.literatur_sirasi("diyabet tedavisi")[0], "pubmed")
+        self.assertEqual(A.literatur_sirasi("randomized trial of statins")[0], "pubmed")
+        self.assertEqual(A.literatur_sirasi("black hole thermodynamics")[0], "openalex")
+        self.assertEqual(A.literatur_sirasi("x", "arXiv")[0], "arxiv")
+
+    def test_kaynak_adi(self):
+        for yazilan, beklenen in [("Semantic Scholar", "semantic_scholar"), ("semantic-scholar", "semantic_scholar"),
+                                  ("ArXiv", "arxiv"), ("otomatik", ""), ("google scholar", ""), ("PubMed", "pubmed")]:
+            self.assertEqual(A.kaynak_adi(yazilan), beklenen, yazilan)
+
+    def test_cikti_arac_sinirina_sigar(self):
+        uzun = {"results": [dict(OPENALEX["results"][0], abstract_inverted_index={f"w{i}": [i] for i in range(2000)})] * 10}
+        with mock.patch.object(A.requests, "get", return_value=_Yanit(uzun)):
+            self.assertLess(len(A.literatur_ara("x", adet=5)), 4000)
+
+
+class WebAramaTests(unittest.TestCase):
+    def test_ddgs_hata_verirse_yapilandirilmis_yedege_gecer(self):
+        def kotu(*_):
+            raise RuntimeError("hız sınırı")
+
+        def brave(*_):
+            return [{"title": "Sonuç", "body": "özet", "url": "https://ornek.com"}]
+        with mock.patch.object(A, "WEB_ARAYICILAR", [("DuckDuckGo", kotu), ("SearXNG", lambda *_: []), ("Brave", brave)]):
+            cikti = A.web_ara("x")
+        self.assertEqual(cikti, "Arama sonuçları:\n1. Sonuç\n   özet\n   Kaynak: https://ornek.com")
+
+    def test_anahtar_yoksa_yedekler_atlanir(self):
+        with mock.patch.dict("os.environ", {"SEARXNG_URL": "", "BRAVE_API_KEY": ""}):
+            self.assertEqual(A._searxng("x", 5), [])
+            self.assertEqual(A._brave("x", 5), [])
+
+    def test_hepsi_hata_verirse(self):
+        def kotu(*_):
+            raise RuntimeError
+        with mock.patch.object(A, "WEB_ARAYICILAR", [("DuckDuckGo", kotu)]):
+            self.assertIn("Arama yapılamadı", A.web_ara("x"))
+
+
+class SecimTests(unittest.TestCase):
+    def test_literatur_istegi(self):
+        for istek in ["Uyku ile hafıza üzerine makale bul", "arXiv'de LLM çalışmaları", "akademik yayınlar",
+                      "Bu konuda araştırma var mı?", "PubMed'de metformin ara"]:
+            self.assertTrue(literatur_istegi(istek), istek)
+        for istek in ["Galatasaray dün kaç kaç bitirdi?", "Bu konuda haber makalesi bul", "Dolar kaç TL?"]:
+            self.assertFalse(literatur_istegi(istek), istek)
+
+    def test_web_aramasi_literatur_aracina_cevrilir(self):
+        arac, a, _ = duzelt("search_web", {"sorgu": "llm agents"}, "arXiv'de 2024'ten beri çıkan LLM ajan çalışmaları")
+        self.assertEqual((arac, a), ("search_papers", {"sorgu": "llm agents", "kaynak": "arxiv", "yil": 2024}))
+
+    def test_kaynakca_isteginde_not_eklenir(self):
+        arac, _, not_ = duzelt("search_web", {"sorgu": "kara delik"}, "kara delikleri araştır, kaynakça belirt")
+        self.assertEqual((arac, not_), ("search_web", KAYNAKCA_NOTU))
+
+    def test_kaynak_adi_duzeltilir(self):
+        _, a, _ = duzelt("search_papers", {"sorgu": "x", "kaynak": "Google Scholar"}, "makale bul")
+        self.assertNotIn("kaynak", a)
+
+    def test_guvenlik_kumeleri(self):
+        self.assertIn("search_papers", TOOLS)
+        self.assertIn("search_papers", UNTRUSTED_SOURCE_TOOLS)
+        self.assertIn("search_papers", CONTENT_SOURCE_TOOLS)
+
+
+class YoutubeGezinmeTests(unittest.TestCase):
+    """Gerçek sohbet (2026-11-01): YouTube bölümleri ekranda tıklanarak değil adresle açılır."""
+
+    def test_bolum_adlari(self):
+        from youtube_sayfalari import youtube_sayfa_adi
+        for yazilan, beklenen in [("ana sayfa", "ana_sayfa"), ("Ana_Sayfa", "ana_sayfa"), ("aboneler kısmı", "abonelikler"),
+                                  ("izleme geçmişim", "gecmis"), ("daha sonra izle", "daha_sonra_izle"),
+                                  ("barış özcan kanalı", "kanal"), ("xyz", "")]:
+            self.assertEqual(youtube_sayfa_adi(yazilan), beklenen, yazilan)
+
+    def test_ekran_ve_yanlis_adres_youtube_page_olur(self):
+        onceki = "youtube aboneler kısmını açsana 'https://www.youtube.com/@seri/subscribers' açıldı"
+        for arac, a, istek, baglam, sayfa in [
+                ("open_application", {"uygulama": "https://www.youtube.com/@seri/subscribers"},
+                 "youtube aboneler kısmını açsana seri", "", "abonelikler"),
+                ("switch_window", {"pencere": "YouTube"},
+                 "abonelikler kısmını kastetmiştim neyse şimdi de ana sayfaya geç", onceki, "ana_sayfa"),
+                ("click_on_screen", {"hedef": "X"}, "ana sayfa kısmına geç youtubede", "", "ana_sayfa"),
+                ("look_at_screen", {}, "youtube geçmişimi göster", "", "gecmis")]:
+            self.assertEqual(duzelt(arac, a, istek, baglam=baglam), ("youtube_page", {"sayfa": sayfa}, ""), istek)
+
+    def test_youtube_disinda_dokunulmaz(self):
+        for arac, a, istek in [("open_application", {"uygulama": "ms-settings:display"}, "ayarlarda ana sayfaya dön"),
+                               ("click_on_screen", {"hedef": "Ana sayfa"}, "ana sayfaya geç"),
+                               ("youtube_play", {"sorgu": "x"}, "YouTube ana sayfasındaki ilk videoyu aç")]:
+            self.assertEqual(duzelt(arac, a, istek)[0], arac, istek)
+
+    def test_gezinme_istegi_ekran_islemi_sayilir(self):
+        from guvenlik import icerik_talimati
+        for istek in ["ana sayfaya geç", "geri dön", "tekrar dene", "ayarlara git"]:
+            self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "X"}, istek), istek)
+        self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "X"}, "bu sayfada ne yazıyor?"))
+
+
+if __name__ == "__main__":
+    unittest.main()

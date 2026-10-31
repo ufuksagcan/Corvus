@@ -1,2 +1,24 @@
 # personal assistan
 An AI model capable of performing any kind of function.
+
+## API araçları (ekran kontrolü yalnızca yedek yol)
+
+Asistan bir işi yapabilen doğrudan bir araç varsa onu kullanır; programı açıp ekrana tıklamak yalnızca araç olmayan işler içindir. Varsayılan servislerin hepsi ücretsiz ve anahtarsızdır.
+
+| Araç | Ne yapar | Servis |
+|---|---|---|
+| `search_web` | Web araması; biri çalışmazsa sıradakine geçer | DuckDuckGo (ddgs) → SearXNG → Brave |
+| `search_papers` | Bilimsel makale arar: başlık, yıl, yazar, atıf, özet, DOI | OpenAlex → Semantic Scholar → Crossref → arXiv; tıpta önce PubMed |
+| `youtube_page` | YouTube ana sayfa, abonelikler, geçmiş, daha sonra izle, kanal ya da arama sayfasını adresle açar | youtube.com adresleri |
+
+İsteğe bağlı ayarlar (`.env`):
+
+```
+SEARXNG_URL=          # kendi SearXNG sunucunuz (JSON çıktısı açık olmalı)
+BRAVE_API_KEY=        # https://brave.com/search/api/ ücretsiz katman
+OPENALEX_EMAIL=       # OpenAlex ve Crossref'te daha hızlı sıra için iletişim adresi
+S2_API_KEY=           # Semantic Scholar anahtarı (anahtarsız da çalışır, hız sınırı daha düşük)
+NCBI_API_KEY=         # PubMed anahtarı (anahtarsız da çalışır)
+```
+
+Sıradaki API'ler için yol haritası: `docs/api_yol_haritasi.md`.

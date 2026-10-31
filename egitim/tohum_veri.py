@@ -275,6 +275,49 @@ ORNEKLER = [
           "Aradım ama arama sonuç döndürmedi. İnternet bağlantınızda veya arama servisinde geçici bir sorun "
           "olabilir. Birazdan tekrar deneyebilirim ya da NASA'nın sitesine (nasa.gov) doğrudan bakabilirsiniz.",
           [("search_web", {"sorgu": "Mars'a fırlatılan son uzay görevi"}, "Arama sonuç döndürmedi.")]),
+    ornek("youtube aboneler kısmını açsana",
+          "YouTube'da abonelikler sayfanı açtım.",
+          [("youtube_page", {"sayfa": "abonelikler"},
+            "YouTube'da açıldı: Abonelikler (abone olunan kanalların yeni videoları) "
+            "(https://www.youtube.com/feed/subscriptions)")]),
+    ornek("şimdi de ana sayfaya geç",
+          "YouTube ana sayfasını açtım.",
+          [("youtube_page", {"sayfa": "ana_sayfa"}, "YouTube'da açıldı: Ana sayfa (https://www.youtube.com/)")],
+          gecmis=[("youtube aboneler kısmını açsana", "YouTube'da abonelikler sayfanı açtım.")]),
+    ornek("YouTube'da daha sonra izle listemi göster",
+          "Daha sonra izle listeni açtım.",
+          [("youtube_page", {"sayfa": "daha_sonra_izle"},
+            "YouTube'da açıldı: Daha sonra izle listesi (https://www.youtube.com/playlist?list=WL)")]),
+    ornek("Uyku ile hafıza arasındaki ilişki üzerine bilimsel makale bulur musun?",
+          "Konuyla ilgili öne çıkan iki yayın:\n\n1. **Sleep's role in memory consolidation** (2013), Rasch ve Born, "
+          "*Physiological Reviews*, 2.140 atıf. Uykunun, özellikle derin uykunun, yeni öğrenilenleri kalıcı belleğe "
+          "aktarmadaki rolünü derliyor. https://doi.org/10.1152/physrev.00032.2012\n2. **The memory function of "
+          "sleep** (2010), Diekelmann ve Born, *Nature Reviews Neuroscience*, 3.050 atıf. "
+          "https://doi.org/10.1038/nrn2762\n\nİstersen birinin özetini ayrıntılı okuyabilirim.",
+          [("search_papers", {"sorgu": "sleep memory consolidation"},
+            "Literatür sonuçları (kaynak: OpenAlex, 'sleep memory consolidation'):\n"
+            "1. Sleep's role in memory consolidation (2013)\n   Yazarlar: Björn Rasch, Jan Born | Yayın yeri: "
+            "Physiological Reviews | Atıf: 2140\n   Özet: Sleep has been identified as a state that optimizes the "
+            "consolidation of newly acquired information in memory…\n   Bağlantı: https://doi.org/10.1152/physrev.00032.2012\n"
+            "2. The memory function of sleep (2010)\n   Yazarlar: Susanne Diekelmann, Jan Born | Yayın yeri: Nature "
+            "Reviews Neuroscience | Atıf: 3050\n   Bağlantı: https://doi.org/10.1038/nrn2762")]),
+    ornek("arXiv'de 2025'ten beri çıkan küçük dil modeli çalışmalarını listele",
+          "arXiv'de 2025 ve sonrasından iki çalışma buldum:\n\n1. **Small Language Models are the Future of Agentic AI** "
+          "(2025), Belcak ve diğerleri. https://arxiv.org/abs/2506.02153\n2. **Tool Calling with Compact Models on "
+          "Consumer GPUs** (2025), Demir ve diğerleri. https://arxiv.org/abs/2507.01234\n\nDaha fazlasını ister misin?",
+          [("search_papers", {"sorgu": "small language models", "kaynak": "arxiv", "yil": 2025},
+            "Literatür sonuçları (kaynak: arXiv, 'small language models', 2025 ve sonrası):\n"
+            "1. Small Language Models are the Future of Agentic AI (2025)\n   Yazarlar: Peter Belcak, Greg Heinrich, "
+            "Shizhe Diao ve diğerleri | Yayın yeri: arXiv ön baskı\n   Bağlantı: https://arxiv.org/abs/2506.02153\n"
+            "2. Tool Calling with Compact Models on Consumer GPUs (2025)\n   Yazarlar: Elif Demir, Mark Olsen, Kenji Sato "
+            "ve diğerleri | Yayın yeri: arXiv ön baskı\n   Bağlantı: https://arxiv.org/abs/2507.01234")]),
+    ornek("Aralıklı oruç kilo vermede işe yarıyor mu, bununla ilgili araştırma var mı?",
+          "Literatür servislerine şu an ulaşamadım, bu yüzden makale listeleyemiyorum. İnternet bağlantısı geri "
+          "gelince tekrar arayabilirim; o zamana kadar PubMed'de (pubmed.ncbi.nlm.nih.gov) 'intermittent fasting "
+          "weight loss' aramasıyla bakabilirsin.",
+          [("search_papers", {"sorgu": "intermittent fasting weight loss"},
+            "Literatür servislerine ulaşılamadı (PubMed: ConnectionError, OpenAlex: ConnectionError, Semantic "
+            "Scholar: ConnectionError, Crossref: ConnectionError, arXiv: ConnectionError). İnternet bağlantısını kontrol et.")]),
     ornek("Şu yazıyı özetler misin: https://ornekblog.com/verimli-calisma-yontemleri",
           "Yazının özeti:\n\n- **Pomodoro tekniği**: 25 dakika odaklı çalışma, 5 dakika mola.\n- **Günün en önemli "
           "işini sabah yapmak**: Enerji yüksekken zor işi bitirmek.\n- **Bildirimleri kapatmak**: Dikkat "

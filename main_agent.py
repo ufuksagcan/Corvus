@@ -350,7 +350,8 @@ class LeadAgent:
         name, args = call["name"], call["arguments"]
         if name is None or not isinstance(args, dict):
             return {"tur": "gec", "call": call, "not": ""}
-        name, args, note = duzelt(name, args, user_message)
+        baglam = " ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:])
+        name, args, note = duzelt(name, args, user_message, baglam=baglam)
         call = {"name": name, "arguments": args}
         if (tainted and name in DANGEROUS_TOOLS) or (content_read and icerik_talimati(name, args, user_message)):
             return {"tur": "gec", "call": call, "not": ""}  # okunan içerikten gelen talimat: çalışırken engellenir

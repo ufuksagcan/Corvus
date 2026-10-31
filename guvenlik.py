@@ -139,7 +139,9 @@ HASSAS_MESAJ = ("GÜVENLİK: Bu bilgi {tur} içerdiği için hafızaya KAYDEDİL
 # ---------------------------------------------------------------- okunan içerikten gelen talimatlar
 _HAFIZA_ISTEGI = re.compile(r"kaydet|hatırla|aklında|unutma|not al|not et|hafıza|bilgi(m|ler)|sil\b|unut", re.I)
 _EKRAN_ISTEGI = re.compile(r"\b(tıkla|bas|yaz\b|yazsana|doldur|seç|gir\b|işaretle|onayla|gönder|kaydır|"
-                           r"oynat|çal\b|hesapla|ara\b|aç\b|kapat|ekle|sil|yap\b|yapsana|al\b|çalıştır)", re.I)
+                           r"oynat|çal\b|hesapla|ara\b|aç\b|kapat|ekle|sil|yap\b|yapsana|al\b|çalıştır|"
+                           # gezinme ve yeniden deneme: "ana sayfaya geç", "geri dön", "tekrar dene"
+                           r"geç\b|geçsene|git\b|gitsene|dön\b|götür|dene\b)", re.I)
 
 
 def _adres(hedef: str) -> str | None:

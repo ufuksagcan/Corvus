@@ -13,6 +13,7 @@ from difflib import SequenceMatcher
 import requests
 
 from screen_control import normalize
+from youtube_sayfalari import YOUTUBE_SAYFALARI, youtube_sayfa_adi
 
 _HEADERS = {"User-Agent": "KisiselAsistan/1.0 (yerel masaustu asistani)"}
 _GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
@@ -239,3 +240,36 @@ def youtube_play(sorgu: str = "", kanal: str = "", en_yeni: bool = False) -> str
     bring_browser_to_front(guard=guard)  # sekme görünür olsun ama kullanıcının odağı kendi penceresinde kalsın
     others = "; ".join(f"'{v['title']}'" for v in videos[1:4])
     return f"Tarayıcıda oynatılıyor: {_format(video)}" + (f"\nDiğer adaylar: {others}" if others else "")
+
+
+# ---------------- YouTube sayfaları (ekran kontrolü olmadan, doğrudan adresle) ----------------
+_YT = "https://www.youtube.com"
+
+
+def youtube_page(sayfa: str = "", kanal: str = "", sorgu: str = "") -> str:
+    """YouTube'un bir bölümünü (ana sayfa, abonelikler, geçmiş...), bir kanalı ya da arama sonuçlarını tarayıcıda açar."""
+    from urllib.parse import quote_plus
+    anahtar = youtube_sayfa_adi(sayfa)
+    if not anahtar:
+        anahtar = "kanal" if kanal else "arama" if sorgu else "ana_sayfa"
+    if anahtar == "kanal":
+        if not kanal:
+            return "Hangi kanalı açayım?"
+        bulunan = _find_channel(kanal.strip())
+        if bulunan:
+            ad, url = bulunan
+        else:
+            ad, url = f"'{kanal}' araması", f"{_YT}/results?search_query={quote_plus(kanal)}&sp=EgIQAg%3D%3D"
+        etiket = f"{ad} kanalı"
+    elif anahtar == "arama":
+        if not sorgu:
+            return "YouTube'da ne arayayım?"
+        url, etiket = f"{_YT}/results?search_query={quote_plus(sorgu)}", f"'{sorgu}' arama sonuçları"
+    else:
+        yol, etiket = YOUTUBE_SAYFALARI[anahtar]
+        url = _YT + yol
+    from screen_control import FocusGuard, bring_browser_to_front
+    guard = FocusGuard()
+    webbrowser.open(url)
+    bring_browser_to_front(guard=guard)
+    return f"YouTube'da açıldı: {etiket} ({url})"
