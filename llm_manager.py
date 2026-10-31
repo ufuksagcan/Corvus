@@ -39,15 +39,34 @@ def _split_thinking(text: str) -> tuple[str, str]:
     return "", text
 
 
+# JSON içinde işlem yazılmış sayı: {"saniye": 8*3600}. Zorlu testte hatırlatma çağrısı bu yüzden okunamıyordu.
+_ARITH_VALUE_RE = re.compile(r'(:\s*)([\d.]+(?:\s*[-+*/]\s*[\d.()]+)+)(?=\s*[,}])')
+
+
+def _arith_to_numbers(text: str) -> str:
+    def calc(m):
+        expr = m.group(2)
+        if not re.fullmatch(r"[\d.\s+\-*/()]+", expr):
+            return m.group(0)
+        try:
+            value = eval(expr, {"__builtins__": {}})  # yalnızca rakam ve dört işlem
+        except Exception:
+            return m.group(0)
+        return m.group(1) + (str(int(value)) if float(value).is_integer() else str(value))
+    return _ARITH_VALUE_RE.sub(calc, text)
+
+
 def _parse_call(raw: str) -> dict:
     obj = None
     start = raw.find("{")
     if start != -1:
-        try:
-            # raw_decode ilk geçerli JSON nesnesini okur, sondaki fazlalıkları ("}}" gibi) yok sayar.
-            obj, _ = json.JSONDecoder().raw_decode(raw[start:])
-        except json.JSONDecodeError:
-            pass
+        for candidate in (raw[start:], _arith_to_numbers(raw[start:])):
+            try:
+                # raw_decode ilk geçerli JSON nesnesini okur, sondaki fazlalıkları ("}}" gibi) yok sayar.
+                obj, _ = json.JSONDecoder().raw_decode(candidate)
+                break
+            except json.JSONDecodeError:
+                pass
     if not isinstance(obj, dict) or not isinstance(obj.get("name"), str):
         return {"name": None, "arguments": {}, "raw": raw}
     args = obj.get("arguments") or {}

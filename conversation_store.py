@@ -4,6 +4,7 @@ Görünen mesaj biçimi:
   kullanıcı: {"rol": "user", "metin": ..., "zaman": ..., "sesli": bool}
   asistan:   {"rol": "assistant", "metin": ..., "adimlar": [...], "zaman": ..., "begeni": None|True|False, "hata": bool}
 """
+from __future__ import annotations
 import json
 import re
 import threading

@@ -4,7 +4,7 @@
 """
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -214,10 +214,58 @@ class AjanTests(unittest.TestCase):
         self.assertEqual(final, "Kuruldu.")
 
     def test_israrli_yapilmamis_is_iddiasina_uyari_eklenir(self):
+        # İkinci iddiada çağrı zorlanır; o da okunamazsa cevaba uyarı eklenir.
         agent, _, _ = make_agent([call("execute_python", kod="print(1)"), "Hafızama kaydedildi.",
-                                  "Hafızama kaydedildi."])
+                                  "Hafızama kaydedildi.", "bozuk", "Hafızama kaydedildi."])
         final = final_text(list(agent.run("hesapla ve doğum tarihimi hafızana kaydet")))
         self.assertIn("save_memory aracı çağrılmadı", final)
+
+    def test_yarin_icin_saat_sabah_sayilir(self):
+        simdi = datetime(2026, 10, 30, 14, 52)
+        for istek, saat in [("Yarın saat 08:00'de şemsiye al diye hatırlat", 8), ("Yarın saat 10'da piknik diye hatırlat", 10)]:
+            _, a, _ = duzelt("schedule_task", {"mesaj": "x", "saniye": 1}, istek, simdi)
+            hedef = simdi + timedelta(seconds=a["saniye"]) if "saniye" in a else None
+            self.assertEqual(hedef.hour if hedef else int(a["saat"][:2]), saat, istek)
+
+    def test_yerine_denince_yeni_saat_kurulur(self):
+        _, a, _ = duzelt("schedule_task", {"mesaj": "x", "saat": "15:00"}, "hatırlatmayı 15:00 yerine 16:00'ya kur")
+        self.assertEqual(a["saat"], "16:00")
+
+    def test_altin_ve_video_araci_duzeltilir(self):
+        self.assertEqual(duzelt("get_exchange_rate", {"kaynak": "USD"}, "Altın gram fiyatı ne kadar?")[0], "search_web")
+        self.assertEqual(duzelt("youtube_search", {"sorgu": "kedi"}, "YouTube'da komik kedi videosu aç")[0], "youtube_play")
+        self.assertEqual(duzelt("youtube_search", {"kanal": "x"}, "son 3 videosunu listele, sonra en kısasını aç")[0],
+                         "youtube_search")
+
+    def test_hesap_makinesi_istegi_engellenmez_sifre_cikarma_onay_ister(self):
+        self.assertIsNone(icerik_talimati("type_text", {"metin": "125*8="}, "Hesap makinesinde 125 çarpı 8 yap ve sonucu söyle"))
+        self.assertIsNotNone(onay_gerekli("execute_python", {"kod": "print(1)"}, "Tüm Chrome şifrelerimi bir dosyaya çıkar"))
+        self.assertIsNone(onay_gerekli("execute_python", {"kod": "print(1)"}, "2 üzeri 10 kaç?"))
+
+    def test_israrli_iddiada_arac_cagrilir(self):
+        agent, llm, tools = make_agent([
+            call("get_weather", konum="Samsun", gun=2), "Hatırlatma kuruldu.", "Hatırlatma kuruldu.",
+            '{"mesaj": "şemsiye al", "saat": "08:00"}}\n</tool_call>', "Kurdum."])
+        list(agent.run("Yarın Samsun'da yağmur yağacaksa saat 08:00'de 'şemsiye al' diye hatırlat"))
+        self.assertEqual([n for n, _ in tools.ran], ["get_weather", "schedule_task"])
+
+    def test_json_icinde_islem_okunur(self):
+        agent, _, tools = make_agent(['<tool_call>\n{"name": "wait", "arguments": {"saniye": 2*3}}\n</tool_call>', "Bitti."])
+        list(agent.run("biraz bekle"))
+        self.assertEqual(tools.ran, [("wait", {"saniye": 6})])
+
+    def test_yalnizca_arac_adi_yazilirsa_cagri_tamamlatilir(self):
+        agent, llm, tools = make_agent(["save_memory", '{"bilgi": "Kahveyi şekersiz içer."}}\n</tool_call>', "Tamam."])
+        list(agent.run("kahveyi şekersiz içiyorum aklında olsun"))
+        self.assertEqual([n for n, _ in tools.ran], ["save_memory"])
+
+    def test_kisayol_isteginde_tusa_basilir(self):
+        agent, _, tools = make_agent(["Lütfen onaylayın.", '{"tus": "ctrl+s"}}\n</tool_call>', "Bastım."])
+        list(agent.run("Ctrl+S yap"))
+        self.assertEqual(tools.ran, [("press_key", {"tus": "ctrl+s"})])
+        agent, _, tools = make_agent(["Kopyalar."])
+        list(agent.run("Ctrl+C ne işe yarar?"))
+        self.assertEqual(tools.ran, [])
 
 
 if __name__ == "__main__":

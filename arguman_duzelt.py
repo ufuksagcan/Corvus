@@ -215,11 +215,38 @@ _ACMA_RE = re.compile(r"\baçma\b|\boynatma\b|sadece (söyle|listele|göster|yaz
                       r"açmadan|açmana gerek yok", re.I)
 
 
+# ---------------------------------------------------------------- kısayollar
+def dogrudan_tus(istek: str) -> str | None:
+    """İstek açıkça bir tuş/kısayol ise o tuş: 'Ctrl+S yap' -> ctrl+s, 'hepsini seç' -> ctrl+a."""
+    t = kucuk(istek)
+    m = re.search(r"\b((?:ctrl|alt|shift|win)(?:\s*\+\s*(?:ctrl|alt|shift|win|[a-z0-9]+))+)\b", t)
+    if m:
+        return re.sub(r"\s+", "", m.group(1))
+    if re.search(r"\b(hepsini|tümünü|tamamını) seç", t):
+        return "ctrl+a"
+    if re.search(r"pencereleri\s+(kapat\s+)?(hepsini\s+)?küçült|hepsini küçült|masaüstünü göster", t):
+        return "win+d"
+    return None
+
+
+def kisayol_emri(istek: str) -> str | None:
+    """Kısayolu yapma isteği ('Ctrl+S yap'); kısayol hakkında soru ('Ctrl+C ne işe yarar?') değil."""
+    t = kucuk(istek)
+    if "?" in istek or not (len(t.split()) <= 3 or re.search(r"\b(yap|bas|uygula|seç|küçült|göster)", t)):
+        return None
+    return dogrudan_tus(istek)
+
+
+_VIDEO_AC_RE = re.compile(r"^(?!.*\b(listele|göster)).*\b(aç|oynat)\b")
+
+
 def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None):
     """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner."""
     simdi = simdi or datetime.now()
     a = dict(argumanlar or {})
     not_ = ""
+    if arac == "press_key" and kisayol_emri(istek):
+        a["tus"] = kisayol_emri(istek)
     if arac == "get_weather":
         if a.get("konum"):
             a["konum"] = konum_duzelt(str(a["konum"]), istek)
@@ -236,6 +263,9 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
             hedef = simdi + timedelta(days=bulunan[0])
             not_ = (f"\n(Not: kullanıcı {hedef:%d.%m} {_GUN_ADLARI[hedef.weekday()]} gününü soruyor; cevabı o günün "
                     "satırından ver.)")
+    elif arac == "get_exchange_rate" and re.search(r"\baltın", kucuk(istek)):
+        # Kur servisinde altın yok; model dolar kurunu altın fiyatı diye söylüyordu.
+        arac, a = "search_web", {"sorgu": "gram altın fiyatı"}
     elif arac == "get_exchange_rate":
         bulunan = doviz_bul(istek)
         if bulunan:
@@ -252,6 +282,12 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     elif arac == "media_control":
         eylem = medya_eylemi(istek) or medya_esanlami(str(a.get("eylem", "")))
         a["eylem"] = eylem
+    elif arac == "youtube_search" and _VIDEO_AC_RE.search(kucuk(istek)) and not _ACMA_RE.search(istek):
+        # "komik kedi videosu aç": listeleyip kullanıcıya sormak yerine açılır ("listele, sonra aç" hariç).
+        arac = "youtube_play"
+        a = {k: v for k, v in a.items() if k in ("sorgu", "kanal")}
+        if re.search(r"\bson\b|en son|en yeni", kucuk(istek)):
+            a["en_yeni"] = True
     elif arac == "youtube_play" and _ACMA_RE.search(istek):
         # "son videosu ne, sadece söyle açma": oynatmak yerine listelenir
         arac = "youtube_search"
@@ -263,6 +299,10 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
 
 
 def _hatirlatma(istek: str, simdi: datetime) -> dict | None:
+    # "15:00 yerine 16:00'ya kur": geçerli saat "yerine"den sonra gelir.
+    yerine = re.search(r"\byerine\b", istek, re.I)
+    if yerine and re.search(r"\d", istek[yerine.end():]):
+        istek = istek[yerine.end():]
     sn = sure_bul(istek)
     if sn:
         return {"saniye": sn}
