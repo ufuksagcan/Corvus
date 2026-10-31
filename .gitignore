@@ -35,3 +35,6 @@ test.wav
 
 # Yerel araç ayarları
 .claude/
+
+# Spotify bağlantı anahtarı (spotify_kontrol.py)
+spotify_token.json

@@ -282,6 +282,9 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     elif arac == "media_control":
         eylem = medya_eylemi(istek) or medya_esanlami(str(a.get("eylem", "")))
         a["eylem"] = eylem
+    elif arac in ("youtube_play", "youtube_search", "open_application") and _spotifya_cevir(arac, a, istek):
+        # Müzik her zaman Spotify uygulamasından çalınır (kullanıcı YouTube/video demediyse).
+        arac, a = "spotify_play", _spotifya_cevir(arac, a, istek)
     elif arac == "youtube_search" and _VIDEO_AC_RE.search(kucuk(istek)) and not _ACMA_RE.search(istek):
         # "komik kedi videosu aç": listeleyip kullanıcıya sormak yerine açılır ("listele, sonra aç" hariç).
         arac = "youtube_play"
@@ -330,3 +333,41 @@ _ZAMAN_IPUCU = re.compile(r"\d|saat|dakika|saniye|buçuk|çeyrek|yarım|sabah|ö
 def zaman_belli_mi(metin: str) -> bool:
     """Hatırlatmanın zamanı metinde (istek, geçmiş ya da araç sonuçlarında) hiç geçiyor mu?"""
     return bool(_ZAMAN_IPUCU.search(metin))
+
+
+# ---------------------------------------------------------------- müzik -> Spotify
+_YOUTUBE_RE = re.compile(r"you ?tube|\byt\b|video|klip|tarayıcı|internetten")
+_MUZIK_RE = re.compile(r"şarkı|müzi|\bçal|dinle|playlist|çalma liste|albüm|spotify|spotfy|spotifay")
+_CAL_FIIL_RE = re.compile(r"\bçal|dinle|oynat|\baç|\bgeç|başlat")
+# Sorgudan atılan sözcükler: uygulama adı, fiiller, dolgu ("ordan", "müziği", "bi").
+_SORGU_DOLGU_RE = re.compile(r"^(spotify\w*|spotfy\w*|spotifay\w*|uygulama\w*|çal\w*|dinle\w*|oynat\w*|aç\w*|geç\w*|"
+                             r"başlat\w*|ordan|oradan|müzi\w*|biraz|bi|bir|lütfen|şimdi|hadi|da|de|ve|bana)$")
+
+
+def muzik_sorgusu(istek: str) -> str:
+    """"spotfy uygulamasında türkçe şarkılarıma geçsene ordan çal müziği ve bundan sonra..." -> "türkçe şarkılarıma"."""
+    metin = re.split(r"\bbundan sonra\b|\bher (zaman|seferinde)\b|[.;!?]", kucuk(istek))[0]
+    sozcukler = [w.strip(",'\"") for w in metin.split()]
+    kalan = [w.split("'")[0] if "'" in w else w for w in sozcukler if w and not _SORGU_DOLGU_RE.match(w.split("'")[0])]
+    # "çalma listesi" ifadesindeki "çalma" fiil sanılıp atılmasın
+    return " ".join(kalan).replace("listesi", "çalma listesi") if "çalma listesi" in metin else " ".join(kalan)
+
+
+def _spotifya_cevir(arac: str, a: dict, istek: str) -> dict | None:
+    """Müzik isteğinde YouTube ya da spotify:search: ile açma yerine spotify_play argümanları; çevrilmezse None."""
+    k = kucuk(istek)
+    if _YOUTUBE_RE.search(k) or not _MUZIK_RE.search(k):
+        return None
+    if arac in ("youtube_play", "youtube_search"):
+        if arac == "youtube_search" and not _CAL_FIIL_RE.search(k):
+            return None  # yalnızca listeleme isteği
+        sorgu = " ".join(str(a.get(x) or "") for x in ("kanal", "sorgu")).strip() or muzik_sorgusu(istek)
+        return {"sorgu": sorgu}
+    hedef = str(a.get("uygulama") or "").strip()
+    if not _CAL_FIIL_RE.search(k) or not re.match(r"(?i)spotify", hedef):
+        return None
+    if hedef.lower().startswith("spotify:search:"):
+        return {"sorgu": hedef[len("spotify:search:"):].strip() or muzik_sorgusu(istek)}
+    sorgu = muzik_sorgusu(istek)
+    # "Spotify'ı aç" gibi yalnızca uygulamayı açma isteği olduğu gibi kalır
+    return {"sorgu": sorgu} if sorgu and re.search(r"\bçal|dinle|oynat|başlat|şarkı|liste", k) else None

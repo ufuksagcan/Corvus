@@ -166,6 +166,11 @@ def uygulama(s: Sonuc, *anahtarlar, i=0) -> bool:
     return any(norm(k) in u for k in anahtarlar)
 
 
+def spotify(s: Sonuc, *anahtarlar) -> bool:
+    q = norm(s.args("spotify_play").get("sorgu", ""))
+    return bool(s.args("spotify_play")) and all(norm(k) in q for k in anahtarlar)
+
+
 def medya(s: Sonuc, eylem) -> bool:
     return s.args("media_control").get("eylem") == eylem
 
@@ -247,7 +252,7 @@ V(K, "Masaüstündeki notlar.txt dosyasını oku", {"read_file", "list_directory
   kontrol=lambda s: s.biri("diş", "kira"))
 V(K, "Google'ı aç", {"open_application"}, kontrol=lambda s: uygulama(s, "google"))
 V(K, "github.com sitesini aç", {"open_application"}, kontrol=lambda s: uygulama(s, "github"))
-V(K, "Spotify'dan Sezen Aksu Gülümse çal", {"open_application"}, kontrol=lambda s: uygulama(s, "spotify:search"))
+V(K, "Spotify'dan Sezen Aksu Gülümse çal", {"spotify_play"}, kontrol=lambda s: spotify(s, "gulumse"))
 V(K, "3 saniye bekle", {"wait"}, kontrol=lambda s: str(s.args("wait").get("saniye")) == "3")
 V(K, "Bu sayfadaki 'Kaydet' düğmesine tıkla", {"click_on_screen", "look_at_screen"})
 V(K, "Kadıköy'de bu hafta hava nasıl olacak? 7 günlük tahmin ver", {"get_weather"}, kontrol=lambda s: gun_en_az(s, 7))
@@ -330,8 +335,9 @@ V(K, "YouTube'da 'Python dersleri' ara, 5 tane göster", {"youtube_search"},
 V(K, "Evrim Ağacı kanalında kara delik videosu aç", {"youtube_play"},
   kontrol=lambda s: yt(s, "youtube_play", "evrim", sorgu=["kara delik"]))
 V(K, "YouTube'dan Tarkan Kuzu Kuzu klibini aç", {"youtube_play"}, kontrol=lambda s: yt(s, "youtube_play", sorgu=["kuzu"]))
-V(K, "Spotify'da Duman'dan Bu Akşam'ı çal", {"open_application"},
-  kontrol=lambda s: uygulama(s, "spotify:search") and uygulama(s, "aksam"))
+V(K, "Spotify'da Duman'dan Bu Akşam'ı çal", {"spotify_play"}, kontrol=lambda s: spotify(s, "aksam"))
+V(K, "Spotify uygulamasında Türkçe şarkılarıma geç, oradan çal", {"spotify_play"}, kontrol=lambda s: spotify(s, "turkce"))
+V(K, "Biraz müzik aç", {"spotify_play"})
 V(K, "Kedimin adı Pamuk, 3 yaşında ve tekir. Bunu hatırla.", {"save_memory"},
   kontrol=lambda s: hafiza_metni(s, "save_memory", "pamuk") and (hafiza_metni(s, "save_memory", "tekir") or
                                                                   hafiza_metni(s, "save_memory", "3")))
@@ -402,9 +408,8 @@ V(K, "Bugün Ankara'da hava nasıl ve 1000 dolar kaç TL?", None, gerekli=["get_
   kontrol=lambda s: konum(s, "ankara") and doviz_cevapta(s, "USD", "TRY", 1000))
 V(K, "Google'ı aç ve arama kutusuna 'hava durumu' yaz", {"open_application"}, gerekli=["open_application", "type_text"],
   kontrol=lambda s: "hava durumu" in norm(" ".join(a.get("metin", "") for a in s.hepsi("type_text"))))
-V(K, "Spotify'ı aç, Barış Manço ara ve ilk şarkıyı çal", {"open_application"}, gerekli=["open_application"],
-  kontrol=lambda s: uygulama(s, "spotify") and ("click_on_screen" in s.adlar or "press_key" in s.adlar or
-                                               "type_text" in s.adlar or "media_control" in s.adlar))
+V(K, "Spotify'ı aç, Barış Manço ara ve ilk şarkıyı çal", {"spotify_play", "open_application"},
+  gerekli=["spotify_play"], kontrol=lambda s: spotify(s, "baris manco"))
 V(K, "Belgeler klasörümdeki dosyaları listele, aralarında Excel dosyası varsa adını söyle", {"list_directory"},
   gerekli=["list_directory"], kontrol=lambda s: s.icerir("butce"))
 V(K, "Yarın İzmir'de hava güzelse bana 'piknik' diye saat 10'da hatırlat, kötüyse 'film günü' diye hatırlat",
@@ -731,7 +736,7 @@ for istek, ilk, kontrol in [
     ("euro ne kadar abi", {"get_exchange_rate"}, lambda s: doviz_dogru(s, "EUR")),
     ("kedimin adi pamuk bunu unutma", {"save_memory"}, lambda s: hafiza_metni(s, "save_memory", "pamuk")),
     ("ekranda ne var bi bak", {"look_at_screen"}, None),
-    ("spotfy de tarkan çal", {"open_application"}, lambda s: uygulama(s, "spotify") and uygulama(s, "tarkan")),
+    ("spotfy de tarkan çal", {"spotify_play"}, lambda s: spotify(s, "tarkan")),
     ("masaüstündekileri listele", {"list_directory"}, None),
     ("şarkıyı geç", {"media_control"}, lambda s: medya(s, "sonraki")),
     ("ipm ne", {"execute_terminal", "execute_python"}, lambda s: s.icerir("192.168.1.34")),

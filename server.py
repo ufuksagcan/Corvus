@@ -221,6 +221,17 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
         await send(ws, {"tip": "son", "metin": reply["metin"], "hata": reply["hata"],
                         "mesaj_index": len(conversation["mesajlar"]) - 1, "sohbet_id": conversation["id"]})
 
+    async def safe_turn(ws: WebSocket, data: dict, cancel: threading.Event):
+        """Turda beklenmeyen bir hata olursa arayüz cevabı sonsuza kadar beklemesin: hata kullanıcıya gösterilir.
+        Önceden sohbet dosyası kaydedilemeyince (OneDrive kilidi) görev sessizce ölüyor, ekran "düşünüyor"da kalıyordu."""
+        try:
+            await run_turn(ws, data, cancel)
+        except Exception as e:
+            cancel.set()
+            print(f"[sunucu] tur hatası: {type(e).__name__}: {e}", flush=True)
+            await send(ws, {"tip": "son", "metin": f"Bir hata oluştu, lütfen tekrar dene. ({type(e).__name__}: {e})",
+                            "hata": True, "mesaj_index": None, "sohbet_id": data.get("sohbet_id")})
+
     @app.websocket("/ws")
     async def websocket(ws: WebSocket):
         await ws.accept()
@@ -236,7 +247,7 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
                         await send(ws, {"tip": "uyari", "metin": "Önceki cevap bitmeden yeni mesaj gönderilemez."})
                         continue
                     cancel = threading.Event()
-                    active = asyncio.create_task(run_turn(ws, data, cancel))
+                    active = asyncio.create_task(safe_turn(ws, data, cancel))
                 elif data.get("tip") == "durdur":
                     cancel.set()
         except WebSocketDisconnect:

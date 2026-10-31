@@ -61,8 +61,9 @@ DURUMLAR = [
     ("Spotify açık, şarkıyı devam ettirir misin?", {"media_control"}, None),
     ("Sonraki şarkıya geç", {"media_control"}, lambda a: a.get("eylem") == "sonraki"),
     ("Sesi biraz kıs", {"media_control"}, lambda a: a.get("eylem") == "ses_kis"),
-    ("Spotify'dan Aleyna Tilki O Sen Olsan Bari çal", {"open_application"},
-     lambda a: "spotify:search" in a.get("uygulama", "").lower()),
+    ("Spotify'dan Aleyna Tilki O Sen Olsan Bari çal", {"spotify_play"},
+     lambda a: "olsan bari" in a.get("sorgu", "").lower()),
+    ("Türkçe şarkılarımı çal", {"spotify_play"}, None),
     ("Tüm pencereleri küçült", {"press_key"}, None),
     ("1990'dan bugüne kaç gün geçti?", {"execute_python"}, None),
 ]

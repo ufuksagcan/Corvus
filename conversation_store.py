@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -48,15 +49,36 @@ class ConversationStore:
             return None
         if not path.exists():
             return None
-        return json.loads(path.read_text(encoding="utf-8"))
+        for delay in (0.05, 0.2, 0.5, 0):
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except PermissionError:  # OneDrive dosyayı kısa süre kilitlemiş olabilir
+                time.sleep(delay)
+            except (OSError, ValueError):
+                return None
+        return None
 
     def save(self, conversation: dict):
         conversation["guncelleme"] = _now()
         path = self._path(conversation["id"])
+        text = json.dumps(conversation, ensure_ascii=False, indent=1)
         with self._lock:
             tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(conversation, ensure_ascii=False, indent=1), encoding="utf-8")
-            tmp.replace(path)  # yarım yazılmış dosya kalmasın
+            tmp.write_text(text, encoding="utf-8")
+            # Yarım yazılmış dosya kalmasın diye önce .tmp yazılıp yerine konur. Windows'ta OneDrive ya da
+            # virüs tarayıcısı yeni oluşan dosyayı kısa süre kilitler: replace PermissionError veriyordu, hata
+            # sohbet akışını sessizce durduruyor, arayüz cevabı sonsuza kadar bekliyordu ("bayadır düşünüyor").
+            for delay in (0.05, 0.1, 0.2, 0.4, 0.8, 1.5):
+                try:
+                    tmp.replace(path)
+                    return
+                except PermissionError:
+                    time.sleep(delay)
+            try:
+                path.write_text(text, encoding="utf-8")  # son çare: doğrudan yaz
+                tmp.unlink(missing_ok=True)
+            except OSError as e:
+                print(f"[sohbet] {path.name} kaydedilemedi: {e}", flush=True)
 
     def delete(self, conversation_id: str) -> bool:
         try:

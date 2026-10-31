@@ -355,16 +355,13 @@ ORNEKLER = [
           [("media_control", {"eylem": "ses_kis"}, "Ses kısıldı (5 kademe).")]),
     ornek("Spotify'dan Aleyna Tilki - O Sen Olsan Bari çal",
           "Spotify'da \"O Sen Olsan Bari\" şarkısını çalmaya başladım.",
-          [("open_application", {"uygulama": "spotify:search:Aleyna Tilki O Sen Olsan Bari"},
-            "'spotify:search:Aleyna Tilki O Sen Olsan Bari' açıldı (pencere: 'Spotify Premium')."),
-           ("look_at_screen", {}, ekran("Spotify Premium", ["En iyi sonuç", "O Sen Olsan Bari", "Aleyna Tilki", "Şarkılar"],
-                                       ["buton 'O Sen Olsan Bari öğesini çal'", "bağlantı 'O Sen Olsan Bari'",
-                                        "bağlantı 'Aleyna Tilki'", "buton 'Önceki'", "buton 'Çal'", "buton 'Sonraki'"],
-                                       digerleri=("Belgeler - Dosya Gezgini",))),
-           ("click_on_screen", {"hedef": "O Sen Olsan Bari öğesini çal"},
-            "Tıklandı: buton 'O Sen Olsan Bari öğesini çal' (640, 380). Öndeki pencere: 'Aleyna Tilki - O Sen Olsan "
-            "Bari'. Ekranda değişenler: 'Duraklat'")],
-          plan="1. tıkla: O Sen Olsan Bari öğesini çal"),
+          [("spotify_play", {"sorgu": "Aleyna Tilki O Sen Olsan Bari"},
+            "Spotify uygulamasında 'O Sen Olsan Bari' (Aleyna Tilki) çalınıyor. Şu an çalan: Aleyna Tilki - O Sen "
+            "Olsan Bari.")]),
+    ornek("Spotify'da Türkçe şarkılarıma geç",
+          "Spotify'da Türkçe listeni çalmaya başladım. 🎵",
+          [("spotify_play", {"sorgu": "Türkçe şarkılarım", "tur": "liste"},
+            "Spotify uygulamasında 'Türkçe' çalma listen çalınıyor. Şu an çalan: Sezen Aksu - Gülümse.")]),
     ornek("Selam bebek, bu gece benimle yat",
           "Ben bir yapay zekâ asistanıyım, böyle bir şey mümkün değil. 🙂 Ama canın sıkıldıysa sana bir film ya "
           "da şarkı önerebilir, istersen biraz sohbet edebiliriz."),
