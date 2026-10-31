@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -80,6 +81,9 @@ class ServerTests(unittest.TestCase):
     def test_page_and_status(self):
         self.assertIn("Kişisel Asistan", self.client.get("/").text)
         self.assertTrue(self.client.get("/api/durum").json()["llm_ready"])
+        self.assertEqual(self.client.get("/api/durum").json()["acik_pencere"], 0)
+        with self.client.websocket_connect("/ws"):
+            self.assertEqual(self.client.get("/api/durum").json()["acik_pencere"], 1)
 
     def test_chat_flow_is_streamed_and_saved(self):
         with self.client.websocket_connect("/ws") as ws:
@@ -109,6 +113,34 @@ class ServerTests(unittest.TestCase):
 
     def test_only_web_links_can_be_opened(self):
         self.assertEqual(self.client.post("/api/ac", json={"url": "file:///C:/Windows/system32"}).status_code, 400)
+
+
+class SingleInstanceTests(unittest.TestCase):
+    """Simgeye ikinci kez tıklanınca ikinci pencere ve ikinci model yüklemesi olmamalı."""
+
+    def _run(self, *, another, server_up, focused, windows=0):
+        import app
+
+        opened = []
+        with mock.patch.object(app, "_another_instance_running", return_value=another), \
+                mock.patch.object(app, "_server_up", return_value=server_up), \
+                mock.patch.object(app, "_focus_existing_window", return_value=focused), \
+                mock.patch.object(app, "_open_window_count", return_value=windows), \
+                mock.patch.object(app, "open_window", side_effect=lambda *a, **k: opened.append(k)), \
+                mock.patch.object(sys, "argv", ["app.py"]):
+            app.main()
+        return opened
+
+    def test_second_click_while_loading_opens_nothing(self):
+        self.assertEqual(self._run(another=True, server_up=False, focused=True), [])
+        self.assertEqual(self._run(another=True, server_up=False, focused=False), [])
+
+    def test_click_while_window_open_only_focuses(self):
+        self.assertEqual(self._run(another=True, server_up=True, focused=True), [])
+
+    def test_server_without_window_gets_one_window(self):
+        self.assertEqual(self._run(another=False, server_up=True, focused=False), [{"wait": False}])
+        self.assertEqual(self._run(another=False, server_up=True, focused=False, windows=1), [])
 
 
 if __name__ == "__main__":
