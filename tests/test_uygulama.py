@@ -143,5 +143,72 @@ class SingleInstanceTests(unittest.TestCase):
         self.assertEqual(self._run(another=False, server_up=True, focused=False, windows=1), [])
 
 
+class TrayTests(unittest.TestCase):
+    def test_tray_click_focuses_or_opens(self):
+        import app
+
+        opened = []
+        with mock.patch.object(app, "open_window", side_effect=lambda *a, **k: opened.append(k)), \
+                mock.patch.object(app, "_focus_existing_window", return_value=True):
+            app.show_window("http://x")
+        self.assertEqual(opened, [])
+        for up in (True, False):
+            with mock.patch.object(app, "open_window", side_effect=lambda *a, **k: opened.append(k)), \
+                    mock.patch.object(app, "_focus_existing_window", return_value=False), \
+                    mock.patch.object(app, "_server_up", return_value=up):
+                app.show_window("http://x")
+        self.assertEqual(opened, [{"wait": False}, {"wait": True}])
+
+    def _fake_pystray(self):
+        class Icon:
+            def __init__(self, name, image, title, menu):
+                self.title, self.menu, self.stopped, self.notes = title, menu, False, []
+
+            def run(self):
+                pass
+
+            def stop(self):
+                self.stopped = True
+
+            def notify(self, text, title):
+                self.notes.append(text)
+
+        class MenuItem:
+            def __init__(self, text, action, default=False):
+                self.text, self.action, self.default = text, action, default
+
+        class Menu:
+            SEPARATOR = None
+
+            def __init__(self, *items):
+                self.items = [i for i in items if i]
+
+        return type("pystray", (), {"Icon": Icon, "MenuItem": MenuItem, "Menu": Menu})
+
+    def test_tray_menu_opens_and_closes(self):
+        import tepsi
+
+        calls = []
+        with mock.patch.dict(sys.modules, {"pystray": self._fake_pystray()}):
+            tray = tepsi.tepsi_olustur("Kişisel Asistan", ac=lambda: calls.append("ac"),
+                                       kapat=lambda: calls.append("kapat"))
+        self.assertIsNotNone(tray)
+        ac, kapat = tray.icon.menu.items
+        self.assertTrue(ac.default)  # sol tık pencereyi açar
+        ac.action()
+        kapat.action()
+        self.assertEqual(calls, ["ac", "kapat"])
+        self.assertTrue(tray.icon.stopped)
+        tray.pencere_kapandi()
+        tray.pencere_kapandi()
+        self.assertEqual(len(tray.icon.notes), 1)  # ipucu yalnızca bir kez
+
+    def test_without_pystray_falls_back(self):
+        import tepsi
+
+        with mock.patch.dict(sys.modules, {"pystray": None}):
+            self.assertIsNone(tepsi.tepsi_olustur("x", ac=lambda: None, kapat=lambda: None))
+
+
 if __name__ == "__main__":
     unittest.main()

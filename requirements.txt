@@ -18,6 +18,7 @@ yt-dlp
 uiautomation
 pyautogui
 pywin32
+pystray
 easyocr
 opencv-python
 Pillow

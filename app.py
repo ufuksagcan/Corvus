@@ -1,4 +1,6 @@
 """Kişisel Asistan'ı başlatır: pencereyi hemen açar, sunucuyu çalıştırır, hazır olunca arayüze geçer.
+Pencere kapatılınca asistan sağ alttaki bildirim alanında simge olarak bekler; simgeye tıklayınca pencere
+yeniden açılır, simgenin menüsünden "Kapat" seçilince model dahil tamamen kapanır.
 
     python kisayol_olustur.py     # masaüstüne terminal penceresiz kısayol ekler (normal kullanım)
     python app.py                 # terminalde hata ayıklamak için (baslat.bat de bunu çalıştırır)
@@ -113,15 +115,14 @@ def _another_instance_running() -> bool:
     return ctypes.get_last_error() == 183  # ERROR_ALREADY_EXISTS
 
 
-def _focus_existing_window() -> bool:
-    """Açık bir asistan penceresi (açılış ekranı dahil) varsa öne getirir."""
+def _app_windows() -> list:
+    """Açık asistan pencereleri (açılış ekranı dahil)."""
     if os.name != "nt":
-        return False
+        return []
     try:
-        import win32con
         import win32gui
     except ImportError:
-        return False
+        return []
     found = []
 
     def check(hwnd, _):
@@ -130,15 +131,47 @@ def _focus_existing_window() -> bool:
             found.append(hwnd)
 
     win32gui.EnumWindows(check, None)
+    return found
+
+
+def _focus_existing_window() -> bool:
+    """Açık bir asistan penceresi (açılış ekranı dahil) varsa öne getirir."""
+    found = _app_windows()
     if not found:
         return False
     try:
+        import win32con
+        import win32gui
         if win32gui.IsIconic(found[0]):
             win32gui.ShowWindow(found[0], win32con.SW_RESTORE)
         win32gui.SetForegroundWindow(found[0])
     except Exception:
         pass  # Windows bazen odağı başka uygulamaya vermeyi reddeder; pencere yine de açık
     return True
+
+
+def _close_windows():
+    try:
+        import win32con
+        import win32gui
+        for hwnd in _app_windows():
+            win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+    except Exception:
+        pass
+
+
+def show_window(url: str):
+    """Bildirim alanındaki simgeye tıklanınca: pencere açıksa öne getirir, değilse açar. Model hâlâ
+    yükleniyorsa açılış ekranı gösterilir."""
+    if not _focus_existing_window():
+        open_window(url, wait=not _server_up(url))
+
+
+def shut_down():
+    """Pencereler dahil her şeyi kapatır; dil modeli de süreçle birlikte bellekten (GPU'dan) çıkar."""
+    print("Asistan kapatılıyor.", flush=True)
+    _close_windows()
+    os._exit(0)
 
 
 def _open_window_count(url: str) -> int:
@@ -186,7 +219,14 @@ def main():
 
     print("Kişisel Asistan başlatılıyor... (dil modeli arka planda yükleniyor)")
     agent = LeadAgent()
-    on_all_closed = None if args.pencere_acma else (lambda: os._exit(0))  # pencere kapanınca uygulama da kapanır
+    on_all_closed = None
+    if not args.pencere_acma:
+        from tepsi import tepsi_olustur
+
+        # Pencere kapanınca asistan sağ alttaki simgede bekler; simgeden "Kapat" seçilince tamamen kapanır.
+        # Simge eklenemezse eski davranış: pencere kapanınca uygulama da kapanır.
+        tray = tepsi_olustur(config.APP_TITLE, ac=lambda: show_window(url), kapat=shut_down)
+        on_all_closed = tray.pencere_kapandi if tray else shut_down
     app = create_app(agent, ConversationStore(), on_all_closed=on_all_closed)
     print(f"Arayüz: {url}")
     uvicorn.run(app, host=config.APP_HOST, port=args.port, log_level="warning")
