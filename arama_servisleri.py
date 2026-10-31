@@ -224,7 +224,7 @@ _TIP_RE = re.compile(
     r"hastal|tedavi|ilaç|kanser|tümör|diyabet|şeker hastal|klinik|hasta\b|hastalar|sağlık|tıp\b|tıbb|\başı\b|aşılar|virüs|enfeksiyon|"
     r"covid|alzheimer|demans|kalp|tansiyon|obezite|depresyon|semptom|teşhis|cerrah|beslenme|gebelik|hamile|"
     r"disease|clinical|patient|drug|therapy|treatment|cancer|tumou?r|diabet|vaccine|infection|medical|medicine|"
-    r"health|syndrome|diagnos|surgery|pregnan|randomi[sz]ed|placebo", re.I)
+    r"health|syndrome|diagnos|surgery|pregnan|randomi[sz]ed|placebo|obesity|weight loss|fasting|diet\b|nutrition", re.I)
 _KAYNAK_ESANLAM = {"semantic scholar": "semantic_scholar", "semanticscholar": "semantic_scholar", "s2": "semantic_scholar",
                    "open alex": "openalex", "pub med": "pubmed", "medline": "pubmed", "cross ref": "crossref",
                    "doi": "crossref", "ön baskı": "arxiv", "preprint": "arxiv", "otomatik": "", "auto": "", "hepsi": ""}
@@ -268,6 +268,27 @@ def _yayin_satiri(i: int, y: dict) -> str:
     return "\n".join(satirlar)
 
 
+def _tekillestir(yayinlar: list[dict]) -> list[dict]:
+    gorulen, out = set(), []
+    for y in yayinlar:
+        anahtar = re.sub(r"\W+", "", _kisalt(y["baslik"], 500).lower())
+        if anahtar not in gorulen:
+            gorulen.add(anahtar)
+            out.append(y)
+    return out
+
+
+def _sirala(yayinlar: list[dict], atifla: bool) -> list[dict]:
+    """Servisin alaka sırası korunur ama çok atıf alan temel yayınlar öne çıkar (canlı denemede OpenAlex 'sleep
+    memory consolidation' için 0 atıflı yeni yayınları başa koyuyordu). Yıl verildiyse yeni yayınlar arandığı için
+    atıfa bakılmaz."""
+    if not atifla:
+        return yayinlar
+    import math
+    puan = {id(y): -i + 2.5 * math.log1p(y.get("atif") or 0) for i, y in enumerate(yayinlar)}
+    return sorted(yayinlar, key=lambda y: puan[id(y)], reverse=True)
+
+
 def literatur_ara(sorgu: str, kaynak: str = "", adet: int = 5, yil: int | None = None) -> str:
     sorgu = (sorgu or "").strip()
     if not sorgu:
@@ -278,7 +299,9 @@ def literatur_ara(sorgu: str, kaynak: str = "", adet: int = 5, yil: int | None =
     for anahtar in literatur_sirasi(sorgu, kaynak):
         ad, fn = LITERATUR[anahtar]
         try:
-            yayinlar = [y for y in fn(sorgu, adet, yil) if y.get("baslik")]
+            # Fazladan istenip tekrarlar (ön baskı + dergi sürümü) atılır ve sıralama atıfla güçlendirilir.
+            yayinlar = _sirala(_tekillestir([y for y in fn(sorgu, min(adet * 3, 25), yil) if y.get("baslik")]),
+                               atifla=yil is None)
         except Exception as e:  # hız sınırı (429), ağ hatası, bozuk yanıt: sıradaki servis
             hatalar.append(f"{ad}: {type(e).__name__}")
             continue

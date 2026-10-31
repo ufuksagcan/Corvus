@@ -104,6 +104,17 @@ class LiteraturTests(unittest.TestCase):
         with mock.patch.object(A.requests, "get", side_effect=requests.ConnectionError("yok")):
             self.assertIn("ulaşılamadı", A.literatur_ara("x"))
 
+    def test_tekrarlar_atilir_ve_cok_atifli_one_cikar(self):
+        def yayin(baslik, atif):
+            return {"baslik": baslik, "yil": 2020, "yazarlar": [], "dergi": "", "atif": atif, "ozet": "", "url": ""}
+        sahte = [yayin("Yeni ama önemsiz", 0), yayin("Temel çalışma", 3000), yayin("Temel Çalışma.", 2900)]
+        with mock.patch.dict(A.LITERATUR, {"openalex": ("OpenAlex", lambda *a: sahte)}):
+            cikti = A.literatur_ara("x", "openalex")
+            self.assertIn("1. Temel çalışma", cikti)
+            self.assertEqual(cikti.count("Temel"), 1)
+            # yıl verildiyse servis sırası korunur (yeni yayınlar isteniyor)
+            self.assertIn("1. Yeni ama önemsiz", A.literatur_ara("x", "openalex", yil=2020))
+
     def test_tip_konusunda_once_pubmed(self):
         self.assertEqual(A.literatur_sirasi("diyabet tedavisi")[0], "pubmed")
         self.assertEqual(A.literatur_sirasi("randomized trial of statins")[0], "pubmed")
