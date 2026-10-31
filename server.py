@@ -113,7 +113,7 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
 
     @app.get("/api/durum")
     def status():
-        return {**agent.status(), "baslik": config.APP_TITLE}
+        return {**agent.status(), "baslik": config.APP_TITLE, "acik_pencere": len(clients)}
 
     # ---------------- Sohbetler ----------------
     @app.get("/api/sohbetler")

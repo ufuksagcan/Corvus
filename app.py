@@ -36,6 +36,9 @@ _EDGE_CANDIDATES = [
 ]
 
 
+_INSTANCE_MUTEX = None
+
+
 def _find_edge() -> str | None:
     for path in _EDGE_CANDIDATES:
         if path.exists():
@@ -93,6 +96,58 @@ def open_window(url: str, wait: bool = True):
     ])
 
 
+def _another_instance_running() -> bool:
+    """Windows'ta adlandırılmış bir kilit (mutex) ile ikinci kopyayı yakalar. Model yüklenirken sunucu ~30 sn
+    cevap vermediği için ``_server_up`` bunu göremiyor; simgeye iki kez tıklanınca ikinci kopya da pencere açıp
+    modeli ikinci kez yüklemeye başlıyordu. Kilit süreç kapanınca Windows tarafından kendiliğinden bırakılır."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    global _INSTANCE_MUTEX  # süreç boyunca açık kalmalı
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+    _INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, "Local\\KisiselAsistan")
+    return ctypes.get_last_error() == 183  # ERROR_ALREADY_EXISTS
+
+
+def _focus_existing_window() -> bool:
+    """Açık bir asistan penceresi (açılış ekranı dahil) varsa öne getirir."""
+    if os.name != "nt":
+        return False
+    try:
+        import win32con
+        import win32gui
+    except ImportError:
+        return False
+    found = []
+
+    def check(hwnd, _):
+        if (win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) == "Chrome_WidgetWin_1"
+                and win32gui.GetWindowText(hwnd).startswith(config.APP_TITLE)):
+            found.append(hwnd)
+
+    win32gui.EnumWindows(check, None)
+    if not found:
+        return False
+    try:
+        if win32gui.IsIconic(found[0]):
+            win32gui.ShowWindow(found[0], win32con.SW_RESTORE)
+        win32gui.SetForegroundWindow(found[0])
+    except Exception:
+        pass  # Windows bazen odağı başka uygulamaya vermeyi reddeder; pencere yine de açık
+    return True
+
+
+def _open_window_count(url: str) -> int:
+    try:
+        return int(requests.get(url + "/api/durum", timeout=1).json().get("acik_pencere", 0))
+    except (requests.RequestException, ValueError):
+        return 0
+
+
 def _show_error(text: str):
     """Terminal yokken (kısayolla açılınca) hatanın görünmesi için."""
     print(text, flush=True)
@@ -109,9 +164,15 @@ def main():
     args = parser.parse_args()
     url = f"http://{config.APP_HOST}:{args.port}"
 
-    if _server_up(url):  # zaten çalışıyorsa yalnızca yeni bir pencere aç
-        print("Asistan zaten çalışıyor, pencere açılıyor.")
-        open_window(url, wait=False)
+    starting_elsewhere = _another_instance_running()
+    if starting_elsewhere or _server_up(url):
+        # Zaten çalışıyor ya da başlatılıyor: ikinci bir pencere açma, var olanı öne getir.
+        if args.pencere_acma or _focus_existing_window():
+            print("Asistan zaten açık.")
+            return
+        if _server_up(url) and _open_window_count(url) == 0:
+            print("Asistan zaten çalışıyor, pencere açılıyor.")
+            open_window(url, wait=False)
         return
 
     if not args.pencere_acma:
