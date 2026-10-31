@@ -1,12 +1,12 @@
-# Önce GPU destekli PyTorch'u kurun (NVIDIA RTX 50 serisi CUDA 12.8 veya üstü ister):
+# Dil modeli llama.cpp ile çalışır; program ve model ilk açılışta (ya da python data_fetcher.py ile) iner.
+# PyTorch yalnızca görme modeli ve OCR için gerekir. Önce GPU destekli PyTorch'u kurun (NVIDIA RTX 50 serisi CUDA 12.8 veya üstü ister):
 #   pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu130
 # Ardından: pip install -r requirements.txt
 torch
 torchvision
 transformers>=5.0
 accelerate
-bitsandbytes
-peft
+psutil
 huggingface_hub
 sentence-transformers
 chromadb

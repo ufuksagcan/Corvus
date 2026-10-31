@@ -11,21 +11,44 @@ load_dotenv(PROJE_DIZINI / ".env")
 
 class Config:
     # --- Dil modeli (LLM) ---
-    # Qwen3-8B'nin önceden 4-bit'e (NF4) sıkıştırılmış hali: ~6 GB indirme, ~6.5 GB VRAM.
-    # Tam sürüm için "Qwen/Qwen3-8B" yazılabilir (16 GB indirir, yüklenirken 4-bit'e çevrilir).
-    LLM_MODEL_ID = "unsloth/Qwen3-8B-bnb-4bit"
-    # Sohbet şablonu resmi depodan alınır; Colab eğitimi de aynı şablonu kullanır.
+    # Model llama.cpp (llama-server) ile çalışır: NVIDIA'da CUDA, AMD/Intel'de Vulkan, GPU yoksa işlemci.
+    # "auto": donanim.py boş GPU belleğine göre aşağıdaki listeden sığan en büyük modeli seçer.
+    # Belirli bir model istenirse anahtarı yazılır: "8b", "4b" ya da "1.7b".
+    LLM_MODEL = os.getenv("ASISTAN_MODEL", "auto")
+    # Büyükten küçüğe. boyut_gb: dosya; kv_mb_1k: 1.000 token bağlamın bellek maliyeti (f16 KV önbelleği).
+    LLM_MODELLER = {
+        "8b": {"ad": "Qwen3-8B Q4_K_M", "repo": "Qwen/Qwen3-8B-GGUF", "dosya": "Qwen3-8B-Q4_K_M.gguf",
+               "boyut_gb": 4.7, "kv_mb_1k": 144, "katman": 36},
+        "4b": {"ad": "Qwen3-4B Q4_K_M", "repo": "Qwen/Qwen3-4B-GGUF", "dosya": "Qwen3-4B-Q4_K_M.gguf",
+               "boyut_gb": 2.4, "kv_mb_1k": 144, "katman": 36},
+        # Otomatik seçilmez: Kaggle ölçümünde araç seçimi %65'te kaldı (4B: %92). Yalnızca elle seçilirse.
+        "1.7b": {"ad": "Qwen3-1.7B Q8_0", "repo": "Qwen/Qwen3-1.7B-GGUF", "dosya": "Qwen3-1.7B-Q8_0.gguf",
+                 "boyut_gb": 1.7, "kv_mb_1k": 112, "katman": 28, "otomatik": False},
+    }
+    # GPU'suz bilgisayarda kullanılan model. Kaggle'ın 4 çekirdekli işlemcisinde 8B 3,3 token/sn, 4B 6,2 token/sn
+    # üretti (llama-bench); 4B araç seçiminde 37 isteğin 34'ünü doğru yaptı.
+    CPU_MODEL = "4b"
+    # "auto", "cuda", "vulkan" ya da "cpu".
+    LLM_ARKA_UC = "auto"
+    # GPU'da model ve bağlam dışında ayrılan pay (llama.cpp ara bellekleri, Windows masaüstü, görme modeli değil).
+    GPU_BELLEK_PAYI_GB = 0.8
+    # Sığan en uzun bağlam seçilir. Sabit bir değer istenirse MAX_CONTEXT_TOKENS'a yazılır (ör. 8192).
+    BAGLAM_ADAYLARI = [16384, 12288, 8192, 6144, 4096]
+    MAX_CONTEXT_TOKENS = None
+    LLM_MODEL_DIR = PROJE_DIZINI / "modeller"
+    # Sohbet şablonu ve token sayımı resmi depodan alınır (Qwen3 boyutlarının hepsinde aynı); eğitim de
+    # aynı şablonu kullanır.
     LLM_TOKENIZER_ID = "Qwen/Qwen3-8B"
-    # Colab'da eğitilen LoRA adaptörü bu klasöre konur. Klasör yoksa temel model kullanılır.
-    LORA_ADAPTER_DIR = PROJE_DIZINI / "adapters" / "qwen3-asistan-lora"
+    # llama.cpp programı buraya indirilir. LLAMA_CPP_SURUM boşsa son derlenmiş sürüm alınır.
+    LLAMA_CPP_DIR = PROJE_DIZINI / "llama.cpp"
+    LLAMA_CPP_SURUM = ""
+    LLAMA_PORT = 7861
+    # Kaggle'da eğitilen LoRA adaptörünün GGUF'a çevrilmiş hali. Dosya yoksa temel model kullanılır.
+    # Adaptör yalnızca eğitildiği modelde (8b) yüklenir.
+    LORA_ADAPTER_GGUF = PROJE_DIZINI / "adapters" / "qwen3-asistan-lora.gguf"
+    LORA_ADAPTER_MODEL = "8b"
     # True: model cevaplamadan önce "düşünür" (daha isabetli ama birkaç kat yavaş).
     THINKING = False
-    # Kelime tablosu (~1,2 GB) GPU yerine RAM'de tutulur; hız değişmez, uzun sohbetlere VRAM kalır.
-    EMBEDDINGS_ON_CPU = True
-    # İstem + cevabın GPU belleğine sığan toplam uzunluğu. Bu bir tercih değil donanım sınırı:
-    # RTX 5050 (8 GB) ölçümü: ~7.900 token 8,9 sn (7,0 GB), ~11.000 token 40,7 sn (8,2 GB, sistem
-    # RAM'ine taşıyor). Sınıra yaklaşınca önce sohbetin en eski mesajları, sonra eski araç çıktıları kısaltılır.
-    MAX_CONTEXT_TOKENS = 8192
     # Cevaba ayrılan en az yer. Cevabın sabit bir uzunluk sınırı yoktur: istemden sonra kalan yerin
     # tamamını kullanabilir (kısa bir soruda ~5.000 token).
     ANSWER_RESERVE_TOKENS = 1024

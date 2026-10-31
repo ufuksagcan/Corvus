@@ -607,7 +607,8 @@ class LeadAgent:
     def _fit_context(self, messages: list[dict], tools: list[dict], turn_start: int) -> int:
         """İstem sığmıyorsa önce eski sohbet geçmişini, sonra eski araç çıktılarını kısaltır.
         Ekran görevlerinde yalnızca son ekran görüntüsünün öğe listesi tam kalır."""
-        budget = config.MAX_CONTEXT_TOKENS - config.ANSWER_RESERVE_TOKENS
+        context = getattr(self.llm, "context_tokens", None) or config.MAX_CONTEXT_TOKENS or 8192
+        budget = context - config.ANSWER_RESERVE_TOKENS
         while self.llm.count_tokens(messages, tools) > budget:
             if turn_start > _HISTORY_START:  # en eski soru-cevap çiftini at
                 del messages[_HISTORY_START]

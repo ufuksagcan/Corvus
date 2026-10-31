@@ -19,18 +19,28 @@ from config import config  # noqa: E402
 MODELLER = [
     (config.LLM_TOKENIZER_ID, ["*.json", "*.txt", "*.jinja"], "sohbet şablonu"),
     (config.EMBEDDING_MODEL_ID, ["*.json", "*.txt", "model.safetensors", "*.model", "1_Pooling/*"], "hafıza (~0.5 GB)"),
-    (config.LLM_MODEL_ID, ["*.json", "*.safetensors", "*.txt", "*.jinja"], "dil modeli (~6 GB)"),
     (config.VISION_MODEL_ID, ["*.json", "*.safetensors", "*.txt", "*.jinja"], "görme modeli (~4.3 GB)"),
 ]
 
 
-def gpu_kontrol():
-    import torch
-    if torch.cuda.is_available():
-        print(f"GPU: {torch.cuda.get_device_name(0)} (PyTorch {torch.__version__})")
-    else:
-        print(f"UYARI: PyTorch {torch.__version__} GPU'yu görmüyor. requirements.txt'nin başındaki komutla "
-              "CUDA destekli PyTorch'u kurun, yoksa asistan çok yavaş çalışır.")
+def dil_modeli_hazirla():
+    """Bu bilgisayar için seçilecek dil modelini ve llama.cpp programını indirir."""
+    import donanim
+    import llama_sunucu
+    hw = donanim.oku()
+    profil = donanim.profil_sec(hw)
+    print(f"Donanım: {hw.ozet()}\nSeçilecek ayar: {profil.aciklama} ({profil.arka_uc})")
+    if not hw.gpu:
+        print("Not: NVIDIA kartı bulunamadı. AMD/Intel kartlarda Vulkan, yoksa işlemci kullanılır.")
+    for deneme in range(1, 6):
+        try:
+            print(f"llama.cpp hazır: {llama_sunucu.program_yolu(profil.arka_uc)}")
+            print(f"Dil modeli hazır: {llama_sunucu.model_yolu(profil.model)}")
+            return
+        except Exception as e:
+            print(f"  {deneme}. deneme başarısız ({type(e).__name__}: {e}); tekrar deneniyor...")
+            time.sleep(5)
+    print("  Dil modeli ya da llama.cpp indirilemedi. İnternet bağlantınızı kontrol edip betiği tekrar çalıştırın.")
 
 
 def web_arama_testi():
@@ -110,8 +120,8 @@ def modelleri_indir():
 
 
 if __name__ == "__main__":
-    gpu_kontrol()
     web_arama_testi()
     ocr_modellerini_indir()
     modelleri_indir()
+    dil_modeli_hazirla()
     print("\nHazırlık tamamlandı. Asistanı başlatmak için: python app.py")
