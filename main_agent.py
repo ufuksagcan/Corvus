@@ -8,7 +8,7 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from config import config
-from arguman_duzelt import duzelt, zaman_belli_mi
+from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_sorgusu, youtube_gezinme, zaman_belli_mi
 from guvenlik import HASSAS_MESAJ, ICERIK_MESAJI, hassas_veri, icerik_talimati, onay_cevabi, onay_gerekli
 from llm_manager import parse_model_output, visible_stream_text
 from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINAL_NUDGE, KONUM_SORUSU, ONAY_RED,
@@ -438,6 +438,12 @@ class LeadAgent:
                 calls = _plan_steps_as_calls(content)  # "bas: enter" gibi araç yerine yazılmış plan adımları
                 if calls:
                     content = ""
+            # "ana sayfaya geç" (YouTube açıkken): model araç çağırmadan "döndüm" diyordu; YouTube bölümü kodla açılır.
+            if not calls and not used_tool and not final_step:
+                yt = youtube_gezinme("look_at_screen", {}, user_message,
+                                     " ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:]))
+                if yt:
+                    calls, content = [{"name": "youtube_page", "arguments": yt}], ""
             # Cevap yalnızca bir araç adıysa ("save_memory") model çağrıyı yazmaya başlayıp bırakmıştır; istek açıkça
             # bir kısayolsa ("Ctrl+S yap") ve tuşa basılmadıysa da press_key çağrılır: ikisinde de çağrı tamamlatılır.
             bare = content.strip().strip("`'\" .")
@@ -565,6 +571,15 @@ class LeadAgent:
                     result, blocked = self.tools.run(name, call["arguments"]), False
                     image = getattr(self.tools, "last_image", None)
                     tools_used.add(name)
+                    if note == KAYNAKCA_NOTU:
+                        # "araştır ve kaynakça ver": model notu görünce bile search_papers'ı çağırmıyordu (Kaggle,
+                        # 2026-11-01); bilimsel yayınlar web sonuçlarının altına kodla eklenir.
+                        papers = self.tools.run("search_papers",
+                                                {"sorgu": literatur_sorgusu(str(call["arguments"].get("sorgu", "")))})
+                        note = (f"\n\nBilimsel yayınlar (search_papers):\n{papers}\n(Not: kaynakçaya yalnızca yukarıdaki "
+                                "sonuçlarda geçen başlık ve bağlantıları yaz; web kaynaklarını ve bilimsel yayınları ayrı "
+                                "listele, kaynak uydurma.)")
+                        tools_used.add("search_papers")
                     result += note
                     if _FAILED_RE.search(result):
                         failed_calls.add(call_key)

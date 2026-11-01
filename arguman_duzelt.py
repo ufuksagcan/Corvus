@@ -354,7 +354,7 @@ def zaman_belli_mi(metin: str) -> bool:
 
 # ---------------------------------------------------------------- literatür
 _LITERATUR_RE = re.compile(
-    r"\bmakale|literatür|akademik|bilimsel (çalışma|araştırma|yayın|kaynak)|hakemli|\byayın(lar|ı|lan)?\b.*(bul|ara|listele|var mı)|"
+    r"yayı[nm]lanmış (araştırma|çalışma|makale)|(araştırma|çalışma)lar(ı)? (neler|nedir|hangileri)|\bmakale|literatür|akademik|bilimsel (çalışma|araştırma|yayın|kaynak)|hakemli|\byayın(lar|ı|lan)?\b.*(bul|ara|listele|var mı)|"
     r"\barxiv|\bpubmed|semantic scholar|openalex|crossref|\bpaper|\bstudies\b|\bpeer.reviewed|atıf (sayısı|alan)|"
     r"(araştırma|çalışma)(lar)? (var mı|bul|ara|listele)")
 _KAYNAKCA_RE = re.compile(r"kaynakça|kaynak(ları)? (belirt|göster|ver|ekle|yaz)|kaynaklı|referans|bibliyografi|atıf")
@@ -409,6 +409,9 @@ def _literatur_secenekleri(istek: str) -> dict:
 # ekrana bakılıp hiçbir şey yapılmadı. Bölümler doğrudan adresle açılır; ekranda tıklayarak gezinilmez.
 _YT_BOLUM_RE = re.compile(r"\bana ?sayfa|abonelik|aboneler|izleme geçmiş|\bgeçmiş(im|imi|ime|i)?\b|daha sonra izle|"
                           r"beğendiğim videolar|beğenilen(ler| videolar)|oynatma listelerim|\bshorts\b|trendler|keşfet")
+# "YouTube'da Barış Özcan'ın kanal sayfasını aç" -> "Barış Özcan" (model youtube.com/@BarışÖzcan gibi adres uyduruyordu)
+_KANAL_SAYFASI_RE = re.compile(r"(?:youtube'?(?:da|de|ta|te)?\s+)?([^\s'’].*?)['’]?(?:n?[ıiuü]n)?\s+(?:youtube\s+)?kanal(?:ın[ıa]?|ını|ına|ı|a)?\b"
+                               r"(?:\s+sayfa\w*)?\s+(?:aç|göster|git|geç)", re.I)
 _YT_GEZINME_ARACLARI = {"open_application", "switch_window", "click_on_screen", "look_at_screen", "press_key",
                         "scroll_screen", "youtube_search", "youtube_play"}
 
@@ -418,15 +421,21 @@ def youtube_gezinme(arac: str, a: dict, istek: str, baglam: str = "") -> dict | 
     if arac not in _YT_GEZINME_ARACLARI:
         return None
     k = kucuk(istek)
+    kanal = _KANAL_SAYFASI_RE.search(istek)
+    if kanal and arac in ("open_application", "look_at_screen", "switch_window", "click_on_screen") and (
+            "youtube" in k or "youtube" in kucuk(str(a.get("uygulama", "")))):
+        return {"sayfa": "kanal", "kanal": kanal.group(1).strip()}
     bolumler = list(_YT_BOLUM_RE.finditer(k))
     m = bolumler[-1] if bolumler else None  # "abonelikleri kastetmiştim, şimdi ana sayfaya geç": sonuncusu
     if not m or re.search(r"\bvideo(yu|su|sunu)? (aç|oynat)|\bçal\b|sil\b|temizle", k):
         return None
-    youtube = "youtube" in k or "youtube" in kucuk(baglam)[-4000:]
+    # "daha sonra izle", "aboneliklerim", "shorts" yalnızca YouTube'da olur; "ana sayfa", "geçmiş" için bağlama bakılır
+    youtube = ("youtube" in k or "youtube" in kucuk(baglam)[-4000:] or
+               bool(re.search(r"daha sonra izle|abonelik|\bshorts\b|izleme geçmiş", k)))
     if arac == "open_application":
         hedef = kucuk(str(a.get("uygulama", "")))
-        if hedef and not hedef.startswith(("http", "www", "youtube")):
-            return None  # "Ayarlar'da ana sayfa" gibi başka bir uygulama
+        if hedef and ("youtube" not in hedef and "youtube" not in k):
+            return None  # "Ayarlar'da ana sayfa", "Netflix aboneliğim" gibi başka bir uygulama ya da site
         youtube = youtube or "youtube" in hedef
     if not youtube:
         return None

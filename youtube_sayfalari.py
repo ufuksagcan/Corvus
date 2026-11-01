@@ -25,7 +25,7 @@ YOUTUBE_SAYFALARI = {
 _SAYFA_ESANLAM = {
     "ana": "ana_sayfa", "anasayfa": "ana_sayfa", "home": "ana_sayfa", "baslangic": "ana_sayfa",
     "abonelik": "abonelikler", "aboneler": "abonelikler", "subscriptions": "abonelikler", "abone": "abonelikler",
-    "kanallar": "kanallarim", "gecmisim": "gecmis", "history": "gecmis", "izleme gecmisi": "gecmis",
+    "kanallar": "kanallarim", "gecmis": "gecmis", "gecmisim": "gecmis", "history": "gecmis", "izleme gecmisi": "gecmis",
     "sonra izle": "daha_sonra_izle", "watch later": "daha_sonra_izle", "begendiklerim": "begenilenler",
     "begenilen videolar": "begenilenler", "liked": "begenilenler", "listeler": "oynatma_listeleri",
     "playlist": "oynatma_listeleri", "kutuphane": "siz", "you": "siz", "short": "shorts", "trend": "trendler",

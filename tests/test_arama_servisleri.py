@@ -212,11 +212,20 @@ class YoutubeGezinmeTests(unittest.TestCase):
                 ("switch_window", {"pencere": "YouTube"},
                  "abonelikler kısmını kastetmiştim neyse şimdi de ana sayfaya geç", onceki, "ana_sayfa"),
                 ("click_on_screen", {"hedef": "X"}, "ana sayfa kısmına geç youtubede", "", "ana_sayfa"),
-                ("look_at_screen", {}, "youtube geçmişimi göster", "", "gecmis")]:
+                ("look_at_screen", {}, "youtube geçmişimi göster", "", "gecmis"),
+                ("open_application", {"uygulama": "https://www.youtube.com/feed/history"}, "YouTube'da izleme geçmişimi aç",
+                 "", "gecmis"),
+                ("look_at_screen", {}, "Daha sonra izle listemi aç", "", "daha_sonra_izle")]:
             self.assertEqual(duzelt(arac, a, istek, baglam=baglam), ("youtube_page", {"sayfa": sayfa}, ""), istek)
 
+    def test_kanal_sayfasi(self):
+        self.assertEqual(duzelt("open_application", {"uygulama": "https://www.youtube.com/@BarışÖzcan"},
+                                "YouTube'da Barış Özcan'ın kanal sayfasını aç")[:2],
+                         ("youtube_page", {"sayfa": "kanal", "kanal": "Barış Özcan"}))
+
     def test_youtube_disinda_dokunulmaz(self):
-        for arac, a, istek in [("open_application", {"uygulama": "ms-settings:display"}, "ayarlarda ana sayfaya dön"),
+        for arac, a, istek in [("open_application", {"uygulama": "https://www.netflix.com/account"}, "Netflix aboneliğimi aç"),
+                               ("open_application", {"uygulama": "ms-settings:display"}, "ayarlarda ana sayfaya dön"),
                                ("click_on_screen", {"hedef": "Ana sayfa"}, "ana sayfaya geç"),
                                ("youtube_play", {"sorgu": "x"}, "YouTube ana sayfasındaki ilk videoyu aç")]:
             self.assertEqual(duzelt(arac, a, istek)[0], arac, istek)
@@ -226,6 +235,33 @@ class YoutubeGezinmeTests(unittest.TestCase):
         for istek in ["ana sayfaya geç", "geri dön", "tekrar dene", "ayarlara git"]:
             self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "X"}, istek), istek)
         self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "X"}, "bu sayfada ne yazıyor?"))
+
+
+class AjanTests(unittest.TestCase):
+    """Ajan döngüsünde kod yönlendirmesi (Kaggle'da 8 GB modelin yapmadıkları)."""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_agent import call, make_agent
+        self.call, self.make_agent = call, make_agent
+
+    def test_kaynakca_isteginde_yayinlar_web_sonucuna_eklenir(self):
+        agent, _, tools = self.make_agent(
+            [self.call("search_web", sorgu="kara delikler hakkında bilgi"), "Kaynakça: ..."],
+            tool_results={"search_web": "Arama sonuçları:\n1. Kara delik - Vikipedi",
+                          "search_papers": "Literatür sonuçları (kaynak: OpenAlex, 'kara delikler'):\n1. Black holes (1974)"})
+        events = list(agent.run("kara delikler hakkında araştırma yap ve kaynakça belirt"))
+        self.assertEqual([n for n, _ in tools.ran], ["search_web", "search_papers"])
+        sonuc = next(e.text for e in events if e.kind == "tool_result")
+        self.assertIn("Black holes (1974)", sonuc)
+
+    def test_aracsiz_cevapta_youtube_bolumu_kodla_acilir(self):
+        agent, _, tools = self.make_agent(["Ana sayfaya döndüm.", "YouTube ana sayfasını açtım."],
+                                          tool_results={"youtube_page": "YouTube'da açıldı: Ana sayfa"})
+        gecmis = [{"role": "user", "content": "youtube aboneler kısmını aç"},
+                  {"role": "assistant", "content": "YouTube'da abonelikler sayfasını açtım."}]
+        list(agent.run("neyse şimdi de ana sayfaya geç", gecmis))
+        self.assertEqual(tools.ran, [("youtube_page", {"sayfa": "ana_sayfa"})])
 
 
 if __name__ == "__main__":
