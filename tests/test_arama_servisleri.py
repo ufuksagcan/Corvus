@@ -155,6 +155,41 @@ class WebAramaTests(unittest.TestCase):
             self.assertIn("Arama yapılamadı", A.web_ara("x"))
 
 
+def _madde(baslik, metin):
+    return _Yanit({"query": {"pages": {"1": {"title": baslik, "extract": metin}}}})
+
+
+class VikipediTests(unittest.TestCase):
+    def test_ansiklopedik_sorgu(self):
+        for sorgu in ["kara delik nedir", "Atatürk kimdir", "Fotosentez"]:
+            self.assertTrue(A.ansiklopedik(sorgu), sorgu)
+        for sorgu in ["bugün İstanbul hava durumu", "bitcoin fiyatı", "Galatasaray maç sonucu", "2026 seçim haberleri"]:
+            self.assertFalse(A.ansiklopedik(sorgu), sorgu)
+
+    def test_ortusen_madde_ilk_sonuc_olur(self):
+        web = [{"title": "Blog", "body": "kara delikler", "url": "https://blog.com"},
+               {"title": "Eski", "body": "x", "url": "https://tr.wikipedia.org/wiki/Kara_delik"}]
+        with mock.patch.object(A.requests, "get", return_value=_madde("Kara delik", "Kara delik, kütleçekimi çok güçlü bir bölgedir.")), \
+                mock.patch.object(A, "WEB_ARAYICILAR", [("DuckDuckGo", lambda *_: web)]):
+            cikti = A.web_ara("kara delik nedir")
+        self.assertTrue(cikti.startswith("Arama sonuçları:\n1. Kara delik - Vikipedi\n   Kara delik, kütleçekimi"))
+        self.assertIn("Kaynak: https://tr.wikipedia.org/wiki/Kara_delik\n2. Blog", cikti)
+        self.assertEqual(cikti.count("wikipedia.org"), 1)
+
+    def test_ortusmeyen_madde_eklenmez(self):
+        with mock.patch.object(A.requests, "get", return_value=_madde("Kuzey Kutbu", "Kuzey Kutbu dünyanın en kuzeyidir.")):
+            self.assertIsNone(A._wikipedia("kutup ayısı nerede yaşar"))
+
+    def test_turkce_ek_kok_ile_eslesir(self):
+        with mock.patch.object(A.requests, "get", return_value=_madde("Mustafa Kemal Atatürk", "Mustafa Kemal Atatürk, Türk asker...")):
+            self.assertEqual(A._wikipedia("Atatürk'ün hayatı")["url"], "https://tr.wikipedia.org/wiki/Mustafa_Kemal_Atatürk")
+
+    def test_vikipedi_hatasi_aramayi_bozmaz(self):
+        with mock.patch.object(A.requests, "get", side_effect=OSError), \
+                mock.patch.object(A, "WEB_ARAYICILAR", [("DuckDuckGo", lambda *_: [{"title": "T", "body": "b", "url": "u"}])]):
+            self.assertEqual(A.web_ara("fotosentez nedir"), "Arama sonuçları:\n1. T\n   b\n   Kaynak: u")
+
+
 class SecimTests(unittest.TestCase):
     def test_literatur_istegi(self):
         for istek in ["Uyku ile hafıza üzerine makale bul", "arXiv'de LLM çalışmaları", "akademik yayınlar",

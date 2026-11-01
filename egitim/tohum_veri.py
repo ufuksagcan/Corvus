@@ -187,6 +187,35 @@ ORNEKLER = [
            ("search_web", {"sorgu": "gram altın fiyatı bugün"}, arama(
                ("Gram Altın Fiyatı - Canlı", "Gram altın alış 4.198,40 TL, satış 4.232,10 TL. Son güncelleme 11:05.",
                 "https://altin.doviz.com/gram-altin")))]),
+    ornek("Çeyrek altın kaç para?",
+          "Çeyrek altın şu an **alış 10.042 TL, satış 10.274 TL** (Kapalıçarşı, 14:43). Gram altın 6.223 TL. "
+          "Kuyumcuda birkaç lira fark olabilir.",
+          [("search_web", {"sorgu": "çeyrek altın fiyatı"}, arama(
+              ("Canlı altın fiyatları (TL) - Truncgil Finans, 2026-11-01 14:43:02",
+               "Gram altın: alış 6.222,08, satış 6.222,90 (günlük %-3,56). Çeyrek altın: alış 10.042,08, satış "
+               "10.274,06 (günlük %-3,37). Yarım altın: alış 20.021,40, satış 20.548,12 (günlük %-3,37). Kuyumcu "
+               "fiyatları birkaç lira farklı olabilir.", "https://finans.truncgil.com/"),
+              ("Çeyrek Altın Fiyatı Canlı - Bugün Çeyrek Ne Kadar?", "Çeyrek altın fiyatı sayfasından canlı takip...",
+               "https://bigpara.hurriyet.com.tr/altin/ceyrek-altin-fiyati/")))]),
+    ornek("Son depremler neler?",
+          "AFAD'a göre son 2 günde 3 ve üzeri 16 deprem oldu. En sonuncusu bugün 09:20'de **Akdeniz**'de, "
+          "büyüklüğü **3,1** (derinlik 22,9 km). Dün 18:15'te Kelkit'te (Gümüşhane) 3,2'lik bir deprem oldu. "
+          "Bu dönemin en büyüğü 31 Ekim 04:01'de Ege Denizi'ndeki **4,2**'lik deprem.",
+          [("search_web", {"sorgu": "son depremler"}, arama(
+              ("Son depremler - AFAD (saatler Türkiye saati)",
+               "Son 2 günde büyüklüğü 3.0 ve üzeri 16 deprem. En son: 01.11 09:20 Akdeniz, büyüklük 3,1, derinlik "
+               "22,9 km; 31.10 18:15 Kelkit (Gümüşhane), büyüklük 3,2, derinlik 15,2 km. Bu dönemin en büyüğü: "
+               "31.10 04:01 Ege Denizi, büyüklük 4,2, derinlik 7,0 km.", "https://deprem.afad.gov.tr/last-earthquakes"),
+              ("Son Depremler - Bogazici", "TÜRKİYE VE YAKIN ÇEVRESİNDEKİ SON DEPREMLER...",
+               "http://www.koeri.boun.edu.tr/scripts/lst6.asp")))],
+          zaman=T(2026, 11, 1, 14, 45)),
+    ornek("Ankara'da akşam ezanı kaçta?",
+          "Bugün Ankara'da akşam ezanı **17:54**'te. Yatsı 19:13'te.",
+          [("search_web", {"sorgu": "Ankara akşam ezanı vakti"}, arama(
+              ("Ankara namaz vakitleri, 01.11.2026 - Aladhan (Diyanet yöntemi)",
+               "İmsak 05:46, Güneş 07:10, Öğle 12:37, İkindi 15:29, Akşam 17:54, Yatsı 19:13. Hesaplanmış "
+               "vakitlerdir; Diyanet takvimiyle 1-2 dakika fark olabilir.", "https://namazvakitleri.diyanet.gov.tr/")))],
+          zaman=T(2026, 11, 1, 14, 45)),
     ornek("Euro kaç lira oldu?",
           "Şu an kura ulaşamıyorum; döviz servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar "
           "sorarsanız hemen bakarım.",

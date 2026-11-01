@@ -4,6 +4,8 @@ Web araması sırayla denenir; biri hata verir ya da boş dönerse sıradaki kul
   1. DuckDuckGo ve diğer arama motorları (ddgs kütüphanesi, anahtarsız)
   2. SearXNG: yalnızca .env'de SEARXNG_URL verilirse (kendi kurduğunuz ya da JSON'a izin veren bir sunucu)
   3. Brave Search API: yalnızca .env'de BRAVE_API_KEY verilirse (ücretsiz katman anahtar ister)
+Ansiklopedik sorgularda ("kara delik nedir", "Atatürk kimdir") Wikipedia'nın giriş paragrafı aynı anda alınır ve
+ilk sonuç olarak eklenir; yeni araç yoktur, model aynı search_web çıktısını görür.
 
 Literatür taraması (search_papers) yapılandırılmış veri döndürür: başlık, yıl, yazarlar, dergi, atıf, özet,
 bağlantı. Model arama sonucu özetlerinden makale uydurmak yerine gerçek kayıtları görür.
@@ -11,10 +13,14 @@ bağlantı. Model arama sonucu özetlerinden makale uydurmak yerine gerçek kay�
 """
 import html
 import os
+from concurrent.futures import ThreadPoolExecutor
 import re
 import xml.etree.ElementTree as ET
 
 import requests
+
+import canli_veri
+from canli_veri import norm as _norm
 
 _HEADERS = {"User-Agent": "KisiselAsistan/1.0 (yerel masaustu asistani; https://github.com/ufuksagcan927-star/personal-assistan)"}
 _TIMEOUT = 15
@@ -63,9 +69,66 @@ def _brave(sorgu: str, adet: int) -> list[dict]:
 WEB_ARAYICILAR = [("DuckDuckGo", _ddgs), ("SearXNG", _searxng), ("Brave", _brave)]
 
 
+# Güncel bilgi isteyen sorgularda ansiklopedi yanıltır (fiyat, skor, hava, haber...): Wikipedia denenmez.
+_GUNCEL_RE = re.compile(
+    r"\b(bugun|yarin|dun|simdi|anlik|guncel|son dakika|haber|fiyat|kac tl|kur|borsa|hava|mac|skor|puan durumu|"
+    r"sonuc|deprem|trafik|yol durumu|vizyon|bilet|indirim|kampanya|nobetci|acik mi|saat kac|20[2-9][0-9])")
+_DOLGU = {"nedir", "kimdir", "ne", "kim", "hakkinda", "bilgi", "ver", "anlat", "nerede", "nedenir", "demek",
+          "anlami", "tanimi", "ozellikleri", "tarihi", "kisaca", "hayati", "biyografi", "kimdi", "neydi", "wikipedia", "vikipedi", "bir", "ve", "ile",
+          "the", "what", "who", "is", "of"}
+
+
+def ansiklopedik(sorgu: str) -> bool:
+    n = _norm(sorgu)
+    return 0 < len(n.split()) <= 7 and not _GUNCEL_RE.search(n)
+
+
+def _wikipedia(sorgu: str) -> dict | None:
+    """Önce Türkçe, yoksa İngilizce Vikipedi'den sorguyla örtüşen maddenin giriş paragrafı."""
+    # aramaya özgün yazım gider (Vikipedi aramasında "ataturk" ile "Atatürk" farklı sonuç verir); kesme işaretli
+    # ek atılır: "Atatürk'ün" -> "Atatürk"
+    sozcukler = [w for w in re.findall(r"\w+(?:['’]\w+)?", sorgu or "")]
+    sozcukler = [re.split(r"['’]", w)[0] for w in sozcukler if _norm(re.split(r"['’]", w)[0]) not in _DOLGU]
+    sozcukler = [w for w in sozcukler if len(w) > 2]
+    anlamli = [_norm(w) for w in sozcukler]
+    if not anlamli:
+        return None
+    for dil in ("tr", "en"):
+        r = requests.get(f"https://{dil}.wikipedia.org/w/api.php", headers=_HEADERS, timeout=6, params={
+            "action": "query", "format": "json", "generator": "search", "gsrsearch": " ".join(sozcukler),
+            "gsrlimit": 3, "prop": "extracts", "exintro": 1, "explaintext": 1, "exsentences": 4, "exlimit": 3,
+            "redirects": 1})
+        r.raise_for_status()
+        sayfalar = sorted(((r.json().get("query") or {}).get("pages") or {}).values(), key=lambda p: p.get("index", 0))
+        for sayfa in sayfalar:
+            baslik, metin = sayfa.get("title") or "", sayfa.get("extract") or ""
+            # arama motoru her sorguya bir madde döndürür: sorgunun her anlamlı kelimesi (kökü) başlıkta ya da
+            # ilk cümlelerde geçmiyorsa madde başka bir şeydir ve eklenmez
+            yer = _norm(baslik + " " + metin[:400])
+            if metin and all(t[:max(4, len(t) - 3)] in yer for t in anlamli):
+                return {"title": f"{baslik} - Vikipedi" if dil == "tr" else f"{baslik} - Wikipedia", "body": metin,
+                        "url": f"https://{dil}.wikipedia.org/wiki/" + baslik.replace(" ", "_")}
+    return None
+
+
+def _ek_sonuclar(sorgu: str) -> list[dict]:
+    """Sorgu canlı veri konusuysa (altın, kripto, deprem, namaz, haber) o servis; ansiklopedikse Vikipedi."""
+    if canli_veri.konu_bul(sorgu):
+        return canli_veri.canli_veri(sorgu)
+    if ansiklopedik(sorgu):
+        madde = _wikipedia(sorgu)
+        return [madde] if madde else []
+    return []
+
+
 def web_ara(sorgu: str, adet: int = 5) -> str:
-    """Çıktı biçimi eğitim verisindekiyle (egitim/tohum_veri.py: arama) birebir aynıdır."""
-    hatalar = []
+    """Çıktı biçimi eğitim verisindekiyle (egitim/tohum_veri.py: arama) birebir aynıdır. Canlı veri ya da
+    Vikipedi sonucu web aramasıyla aynı anda alınır ve listenin başına eklenir."""
+    havuz = None
+    if canli_veri.konu_bul(sorgu) or ansiklopedik(sorgu):
+        havuz = ThreadPoolExecutor(max_workers=1)
+        ek_is = havuz.submit(_ek_sonuclar, sorgu)
+    hatalar, sonuclar = [], []
     for ad, fn in WEB_ARAYICILAR:
         try:
             sonuclar = [s for s in fn(sorgu, adet) if s.get("title") or s.get("body")]
@@ -73,9 +136,23 @@ def web_ara(sorgu: str, adet: int = 5) -> str:
             hatalar.append(f"{ad}: {type(e).__name__}")
             continue
         if sonuclar:
-            satirlar = [f"{i}. {_kisalt(s['title'], 150)}\n   {_kisalt(s['body'], 300)}\n   Kaynak: {s['url']}"
-                        for i, s in enumerate(sonuclar[:adet], 1)]
-            return "Arama sonuçları:\n" + "\n".join(satirlar)
+            break
+    ek = []
+    if havuz:
+        try:
+            ek = ek_is.result(timeout=10)
+        except Exception:  # ek servis erişilemezse arama sonuçları tek başına döner
+            ek = []
+        havuz.shutdown(wait=False)
+    if ek:
+        adresler = {e["url"] for e in ek}
+        tekrar = ("wikipedia.org",) if any("wikipedia.org" in u for u in adresler) else ()
+        web = [s for s in sonuclar if s.get("url") not in adresler and not any(t in (s.get("url") or "") for t in tekrar)]
+        sonuclar = ek + web[:max(2, adet - len(ek))]
+    if sonuclar:
+        satirlar = [f"{i}. {_kisalt(s['title'], 150)}\n   {_kisalt(s['body'], 700 if i <= len(ek) else 300)}"
+                    f"\n   Kaynak: {s['url']}" for i, s in enumerate(sonuclar, 1)]
+        return "Arama sonuçları:\n" + "\n".join(satirlar)
     if hatalar:
         return "Arama yapılamadı (" + ", ".join(hatalar) + "). İnternet bağlantısını kontrol et."
     return "Arama sonuç döndürmedi."

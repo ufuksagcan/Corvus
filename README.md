@@ -7,7 +7,7 @@ Asistan bir işi yapabilen doğrudan bir araç varsa onu kullanır; programı a�
 
 | Araç | Ne yapar | Servis |
 |---|---|---|
-| `search_web` | Web araması; biri çalışmazsa sıradakine geçer | DuckDuckGo (ddgs) → SearXNG → Brave |
+| `search_web` | Web araması; biri çalışmazsa sıradakine geçer. Konu uyarsa ilk sonuç kaynağın kendi verisidir: "X nedir / kimdir" için Vikipedi, altın, kripto, son depremler, namaz vakitleri ve manşetler | DuckDuckGo (ddgs) → SearXNG → Brave; Vikipedi, Truncgil, CoinGecko / Binance, AFAD / Kandilli, Aladhan, AA / TRT / BBC Türkçe RSS |
 | `search_papers` | Bilimsel makale arar: başlık, yıl, yazar, atıf, özet, DOI | OpenAlex → Semantic Scholar → Crossref → arXiv; tıpta önce PubMed |
 | `system_setting` | Bluetooth, Wi-Fi, ses düzeyi, parlaklık, karanlık mod (ekrana dokunmadan) | Windows sistem arayüzleri (PowerShell) |
 | `youtube_page` | YouTube ana sayfa, abonelikler, geçmiş, daha sonra izle, kanal ya da arama sayfasını adresle açar | youtube.com adresleri |

@@ -12,6 +12,7 @@ from difflib import SequenceMatcher
 
 import requests
 
+import canli_veri
 from screen_control import normalize
 from youtube_sayfalari import YOUTUBE_SAYFALARI, youtube_sayfa_adi
 
@@ -96,6 +97,16 @@ def exchange(kaynak: str, hedef: str = "TRY", miktar: float = 1) -> str:
     src, dst = _currency_code(kaynak), _currency_code(hedef or "TRY")
     if src in ("XAU", "ALTIN", "GRAM ALTIN") or dst in ("XAU", "ALTIN"):
         return "Altın fiyatı bu servisle alınamıyor; search_web ile 'gram altın fiyatı' araması yap."
+    kripto = canli_veri.kripto_kimlikleri(kaynak) if canli_veri.konu_bul(kaynak) is canli_veri.kripto else []
+    if kripto:  # kur servislerinde kripto yok ya da güncel değil: CoinGecko
+        sonuc = canli_veri.kripto(kaynak)
+        if sonuc:
+            metin = f"{sonuc[0]['body']} (kaynak: {sonuc[0]['title'].split(' - ', 1)[1]})"
+            fiyat = canli_veri.son_kripto_fiyati(kripto[0], "usd" if dst == "USD" else "try")
+            if miktar != 1 and fiyat:
+                metin = (f"{_tr_number(miktar)} {kaynak.strip().upper()} = {_tr_number(miktar * fiyat)} "
+                         f"{'USD' if dst == 'USD' else 'TRY'}. " + metin)
+            return metin
     try:
         r = requests.get("https://api.frankfurter.app/latest", timeout=10,
                          params={"from": src, "to": dst, "amount": miktar})
