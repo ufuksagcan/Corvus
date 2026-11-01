@@ -21,4 +21,6 @@ S2_API_KEY=           # Semantic Scholar anahtarı (anahtarsız da çalışır, 
 NCBI_API_KEY=         # PubMed anahtarı (anahtarsız da çalışır)
 ```
 
+`search_papers` ve `youtube_page` şimdilik modelin araç listesinde görünmez; kod, modelin seçtiği `search_web` ya da `open_application` / ekran çağrısını isteğe bakıp bunlara çevirir (`config.KOD_ARACLARINI_GOSTER`). Bu araçları içeren veriyle yeni adaptör eğitilince açılır.
+
 Sıradaki API'ler için yol haritası: `docs/api_yol_haritasi.md`.
