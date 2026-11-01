@@ -33,6 +33,10 @@ Amaç: asistan mümkün olan her işi ekran görüntüsü alıp tıklayarak değ
 
 Sıra, ekran kontrolünün en çok hata verdiği ve en sık istenen işlere göre: Windows ayarları (Bluetooth, Wi-Fi, ses) şu an ekrandan yapılıyor ve en kırılgan yol bu, o yüzden ilk sırada.
 
+## Derin araştırma
+
+"X hakkında detaylı / kapsamlı araştırma yap", "rapor hazırla" isteklerinde adımları kod yürütür (`derin_arastirma.py`, `config.DERIN_ARASTIRMA`): model 3 arama sorgusu yazar, 4 web araması ve bilimsel yayın taraması yapılır, en iyi 5 sayfa okunur, model her sayfadan ayrı not çıkarır (ilgisiz sayfayı atar), sonra notlardan [n] atıflı, başlıklı bir rapor yazar. Kaynakça kodla ve gerçek bağlantılarla eklenir. Kaggle T4'te 8B modelle bir rapor 3,5-4 dakika sürdü.
+
 ## Kendi API'si olmayan işler
 
 Nöbetçi eczane, bilet ve kargo takibi gibi işlerin ücretsiz resmi API'si yok; bunlar `search_web` + `read_url` ile kalır.

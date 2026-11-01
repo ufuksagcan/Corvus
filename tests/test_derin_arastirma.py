@@ -43,6 +43,16 @@ class AlgilamaTests(unittest.TestCase):
                          ["https://tr.wikipedia.org/wiki/Kara_delik", "https://evrimagaci.org/kara-delik"])
         self.assertEqual(D.yayinlar(PAPERS)[0]["url"], "https://doi.org/10.1038/248030a0")
 
+    def test_model_sorgu_satirlari_temizlenir(self):
+        # Kaggle'da gerçek modelin yazdığı satırlar
+        self.assertEqual(D.temiz_sorgu("**#1: Kara deliklerin temel tanımı ve işleyişi**"), "")
+        self.assertEqual(D.temiz_sorgu('Arama sorgusu:* "Kara deliklerin tanımı ve nasıl işledikleri'),
+                         "Kara deliklerin tanımı ve nasıl işledikleri")
+        self.assertEqual(D.temiz_sorgu("Açıklama:* Bu sorgu, kara deliklerin nedir"), "")
+        self.assertEqual(D.temiz_sorgu("2. kara delik son gözlemler"), "kara delik son gözlemler")
+        self.assertEqual(D.temiz_sorgu("Yapay zekanın eğitime etkileri nedir ve nasıl işler?"),
+                         "Yapay zekanın eğitime etkileri nedir ve nasıl işler?")
+
     def test_ilgili_parcalar_menuyu_atar(self):
         parca = D.ilgili_parcalar(SAYFA, "Kara delikler", [])
         self.assertIn("Olay ufku", parca)

@@ -73,8 +73,8 @@ def _sorgular(konu: str, llm) -> list[str]:
     except Exception:
         return yedek[:3]
     metin = re.sub(r"(?s)<think>.*?</think>", "", metin or "")
-    satirlar = [re.sub(r"^\s*(\d+[.)]|[-*•])\s*", "", s).strip(" \"'") for s in metin.splitlines()]
-    satirlar = [s for s in satirlar if 3 <= len(s) <= 90 and not s.endswith(":")]
+    satirlar = [temiz_sorgu(s) for s in metin.splitlines()]
+    satirlar = [s for s in satirlar if s]
     sorgular = [konu]
     for s in satirlar:
         if norm(s) not in {norm(q) for q in sorgular}:
@@ -85,6 +85,22 @@ def _sorgular(konu: str, llm) -> list[str]:
         if norm(s) not in {norm(q) for q in sorgular}:
             sorgular.append(s)
     return sorgular[:4]
+
+
+_ETIKET_RE = re.compile(r"^\s*(#*\s*\d+\s*[.):-]?|[-•]|#+)?\s*((arama\s+)?sorgu(su)?\s*\d*|query)\s*[:：]\s*", re.I)
+
+
+def temiz_sorgu(satir: str) -> str:
+    """Modelin yazdığı satırdan arama sorgusu: "**#1: Temel tanım**", "Açıklama: ..." gibi başlık ve açıklamalar
+    atılır, "1. Arama sorgusu: \"x\"" -> x. Sorgu değilse boş döner (Kaggle'da model böyle satırlar yazıyordu)."""
+    s = satir.replace("*", "").replace("`", "").strip()
+    if not s or re.match(r"^\s*(açıklama|aciklama|not|amaç|amac|neden)\b", s, re.I) or re.match(r"^\s*#", s):
+        return ""
+    s = _ETIKET_RE.sub("", s)
+    s = re.sub(r"^\s*(\d+[.)]|[-•])\s*", "", s).strip(" \"'“”")
+    if s.endswith(":") or not 3 <= len(s) <= 90:
+        return ""
+    return s
 
 
 def web_sonuclari(metin: str) -> list[dict]:

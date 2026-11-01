@@ -22,6 +22,8 @@ S2_API_KEY=           # Semantic Scholar anahtarı (anahtarsız da çalışır, 
 NCBI_API_KEY=         # PubMed anahtarı (anahtarsız da çalışır)
 ```
 
+**Derin araştırma:** "X hakkında detaylı araştırma yap" ya da "kapsamlı rapor hazırla" denirse asistan birkaç arama yapar, makaleleri tarar, en iyi beş sayfayı okur ve [1], [2] atıflı, başlıklı bir rapor yazar; kaynakça gerçek bağlantılarla sona eklenir (`derin_arastirma.py`).
+
 `search_papers`, `youtube_page` ve `system_setting` şimdilik modelin araç listesinde görünmez; kod, modelin seçtiği `search_web` ya da `open_application` / ekran çağrısını isteğe bakıp bunlara çevirir (`config.KOD_ARACLARINI_GOSTER`). Bu araçları içeren veriyle yeni adaptör eğitilince açılır.
 
 Sıradaki API'ler için yol haritası: `docs/api_yol_haritasi.md`.
