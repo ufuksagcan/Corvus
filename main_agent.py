@@ -547,7 +547,7 @@ class LeadAgent:
             used_tool = True
             used_screen = used_screen or any(c["name"] in _SCREEN_TOOLS for c in calls)
             for call, note in zip(calls, notes):
-                name = call["name"]
+                name, extra_call = call["name"], None
                 yield AgentEvent("tool_call", tool=name, arguments=call["arguments"])
                 image = None
                 call_key = f"{name}:{json.dumps(call['arguments'], sort_keys=True, ensure_ascii=False)}"
@@ -574,8 +574,9 @@ class LeadAgent:
                     if note == KAYNAKCA_NOTU:
                         # "araştır ve kaynakça ver": model notu görünce bile search_papers'ı çağırmıyordu (Kaggle,
                         # 2026-11-01); bilimsel yayınlar web sonuçlarının altına kodla eklenir.
-                        papers = self.tools.run("search_papers",
-                                                {"sorgu": literatur_sorgusu(str(call["arguments"].get("sorgu", "")))})
+                        papers_args = {"sorgu": literatur_sorgusu(str(call["arguments"].get("sorgu", "")))}
+                        papers = self.tools.run("search_papers", papers_args)
+                        extra_call = ("search_papers", papers_args, papers)
                         note = (f"\n\nBilimsel yayınlar (search_papers):\n{papers}\n(Not: kaynakçaya yalnızca yukarıdaki "
                                 "sonuçlarda geçen başlık ve bağlantıları yaz; web kaynaklarını ve bilimsel yayınları ayrı "
                                 "listele, kaynak uydurma.)")
@@ -602,6 +603,10 @@ class LeadAgent:
                 content_read = content_read or tainted or (name in CONTENT_SOURCE_TOOLS and not blocked)
                 looked = looked or name == "look_at_screen"
                 yield AgentEvent("tool_result", text=result, tool=name, blocked=blocked, image=image)
+                if extra_call:  # kodun eklediği çağrı arayüzde ve kayıtlarda ayrı bir adım olarak görünür
+                    yield AgentEvent("tool_call", tool=extra_call[0], arguments=extra_call[1])
+                    yield AgentEvent("tool_result", text=extra_call[2], tool=extra_call[0], blocked=False, image=None)
+                    extra_call = None
                 messages.append({"role": "tool", "content": _truncate(result, config.TOOL_RESULT_CHAR_LIMIT)})
                 if FAILSAFE_MESSAGE in result:  # kullanıcı fareyi köşeye götürüp durdurdu
                     self._log(messages, FAILSAFE_MESSAGE)

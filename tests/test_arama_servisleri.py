@@ -164,8 +164,9 @@ class SecimTests(unittest.TestCase):
             self.assertFalse(literatur_istegi(istek), istek)
 
     def test_web_aramasi_literatur_aracina_cevrilir(self):
-        arac, a, _ = duzelt("search_web", {"sorgu": "llm agents"}, "arXiv'de 2024'ten beri çıkan LLM ajan çalışmaları")
+        arac, a, not_ = duzelt("search_web", {"sorgu": "llm agents"}, "arXiv'de 2024'ten beri çıkan LLM ajan çalışmaları")
         self.assertEqual((arac, a), ("search_papers", {"sorgu": "llm agents", "kaynak": "arxiv", "yil": 2024}))
+        self.assertIn("bağlantısını ver", not_)
 
     def test_kaynakca_isteginde_not_eklenir(self):
         arac, _, not_ = duzelt("search_web", {"sorgu": "kara delik"}, "kara delikleri araştır, kaynakça belirt")
@@ -254,6 +255,7 @@ class AjanTests(unittest.TestCase):
         self.assertEqual([n for n, _ in tools.ran], ["search_web", "search_papers"])
         sonuc = next(e.text for e in events if e.kind == "tool_result")
         self.assertIn("Black holes (1974)", sonuc)
+        self.assertEqual([e.tool for e in events if e.kind == "tool_call"], ["search_web", "search_papers"])
 
     def test_aracsiz_cevapta_youtube_bolumu_kodla_acilir(self):
         agent, _, tools = self.make_agent(["Ana sayfaya döndüm.", "YouTube ana sayfasını açtım."],

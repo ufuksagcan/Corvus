@@ -275,10 +275,12 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
         # "uyku ve hafıza üzerine makale bul": genel arama yerine yapılandırılmış literatür araması.
         arac, a = "search_papers", {"sorgu": literatur_sorgusu(str(a.get("sorgu") or istek))}
         a.update(_literatur_secenekleri(istek))
+        not_ = LITERATUR_NOTU
     elif arac == "search_web" and _KAYNAKCA_RE.search(kucuk(istek)):
         # "araştır ve kaynakça ver": web sonuçları popüler sitelerdir; bilimsel kaynak ayrıca literatürden alınır.
         not_ = KAYNAKCA_NOTU
     elif arac == "search_papers":
+        not_ = LITERATUR_NOTU
         for anahtar, deger in _literatur_secenekleri(istek).items():
             a.setdefault(anahtar, deger)
         if a.get("kaynak"):
@@ -362,6 +364,10 @@ KAYNAKCA_NOTU = ("\n(Not: kullanıcı kaynakça istiyor. Bilimsel kaynak için s
                  "{\"name\": \"search_papers\", \"arguments\": {\"sorgu\": \"<konunun İngilizce anahtar sözcükleri>\"}}. Kaynakçaya "
                  "yalnızca araç sonuçlarında gerçekten geçen başlık ve bağlantıları yaz; web sonuçlarını 'web kaynağı', "
                  "search_papers sonuçlarını 'bilimsel yayın' diye ayır, kaynak uydurma.)")
+# Model yayınları bağlantısız özetliyordu ("üç önemli makale bulduk"); istem bu araçtan söz etmediği için not araç
+# sonucuna eklenir.
+LITERATUR_NOTU = ("\n(Not: cevapta her yayının adını, yılını ve bağlantısını ver; yalnızca yukarıdaki sonuçlarda geçen "
+                  "yayınları yaz, yayın uydurma.)")
 # "haber makalesi", "köşe yazısı": gazete içeriği, literatür değil
 _HABER_RE = re.compile(r"\bhaber|gazete|köşe yazı|blog")
 _KAYNAK_RE = [("arxiv", r"\barxiv"), ("pubmed", r"\bpubmed|medline"), ("semantic_scholar", r"semantic scholar"),
