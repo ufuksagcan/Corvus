@@ -38,6 +38,7 @@ class Config:
     # token sınırını aşıyor; daha hızlı bir GPU'da açılabilir.
     SCREEN_THINKING = False
     TOOL_RESULT_CHAR_LIMIT = 4000  # araç çıktısının modele verilen en fazla uzunluğu (~1.200 token)
+    DERIN_ARASTIRMA = True  # "detaylı araştırma yap" isteklerinde çok adımlı araştırma (derin_arastirma.py)
     HISTORY_MESSAGES = 20       # modele verilen önceki sohbet mesajı sayısı
     # search_papers ve youtube_page modelin araç listesinde görünsün mü (tool_schemas.KOD_ARACLARI). False iken
     # yalnızca kod yönlendirir. Bu araçları içeren veriyle eğitilmiş bir LoRA adaptörü gelince True yapın.

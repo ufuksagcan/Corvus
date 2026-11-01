@@ -8,6 +8,7 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from config import config
+import derin_arastirma
 from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_sorgusu, sistem_ayari, youtube_gezinme, zaman_belli_mi
 from guvenlik import HASSAS_MESAJ, ICERIK_MESAJI, hassas_veri, icerik_talimati, onay_cevabi, onay_gerekli
 from llm_manager import parse_model_output, visible_stream_text
@@ -342,6 +343,19 @@ class LeadAgent:
             if answer is True:
                 yield from self._loop(user_message, history, cancel, confirmed=pending)
                 return
+        if config.DERIN_ARASTIRMA and derin_arastirma.istek_mi(user_message):
+            # "X hakkında detaylı araştırma yap": adımları kod yürütür (arama, makale, sayfa okuma, not, rapor)
+            answer = ""
+            gecmis = history_to_messages(history, config.HISTORY_MESSAGES)
+            onceki = next((m["content"] for m in reversed(gecmis) if m["role"] == "user"), "")
+            for event in derin_arastirma.arastir(user_message, self.tools, self.llm, cancel, AgentEvent,
+                                                 visible_stream_text, onceki):
+                if event.kind == "final":
+                    answer = event.text
+                yield event
+            if answer:
+                self._log([{"role": "user", "content": user_message}, {"role": "assistant", "content": answer}], answer)
+            return
         yield from self._loop(user_message, history, cancel)
 
     def _precheck(self, call: dict, user_message: str, messages: list[dict], confirmed: set[str],
