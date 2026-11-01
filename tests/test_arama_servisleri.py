@@ -347,5 +347,23 @@ class AjanTests(unittest.TestCase):
         self.assertEqual(tools.ran, [("youtube_page", {"sayfa": "ana_sayfa"})])
 
 
+    def test_aracsiz_durum_sorusunda_ayar_okunur(self):
+        agent, _, tools = self.make_agent(["Ayarlar menüsünü açın.", "Wi-Fi açık."],
+                                          tool_results={"system_setting": "Wi-Fi açık."})
+        list(agent.run("Wi-Fi açık mı?"))
+        self.assertEqual(tools.ran, [("system_setting", {"ayar": "wifi"})])
+
+    def test_genel_soruda_ayar_cagrilmaz(self):
+        agent, _, tools = self.make_agent(["Bluetooth kısa mesafeli kablosuz bağlantıdır."])
+        list(agent.run("Bluetooth nedir?"))
+        self.assertEqual(tools.ran, [])
+
+    def test_gecersiz_arac_adinda_ayar_kodla_yapilir(self):
+        agent, _, tools = self.make_agent([self.call("None"), "Parlaklık %70."],
+                                          tool_results={"system_setting": "Ekran parlaklığı %45 → %70."})
+        list(agent.run("Ekran parlaklığını %70 yap"))
+        self.assertEqual(tools.ran, [("system_setting", {"ayar": "parlaklik", "deger": "70"})])
+
+
 if __name__ == "__main__":
     unittest.main()

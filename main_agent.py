@@ -19,6 +19,8 @@ from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, KOD_ARACLARI, UN
 from arguman_duzelt import kisayol_emri
 from turkce_ifade import kucuk
 
+_DURUM_SORUSU = re.compile(r"(açık|kapalı|aktif|bağlı) ?m[ıi]\b|durum|düzey|seviye|yüzde kaç|parlaklı[kğ]ı? kaç")
+
 _HISTORY_START = 2  # 0: sabit sistem istemi, 1: bağlam (tarih, hafıza), 2..: sohbet geçmişi
 _SCREEN_TOOLS = {"look_at_screen", "click_on_screen", "type_text", "press_key", "scroll_screen", "switch_window"}
 # Araç çağırmadan "yaptım" demek: ölçümde model "Enter tuşuna bastım", "Bilgi kaydedildi" gibi
@@ -439,13 +441,17 @@ class LeadAgent:
                 if calls:
                     content = ""
             # "ana sayfaya geç" (YouTube açıkken): model araç çağırmadan "döndüm" diyordu; YouTube bölümü kodla açılır.
-            if not calls and not used_tool and not final_step:
+            # Model var olmayan bir araç adı yazdıysa ("None") bu da çağrı yok sayılır.
+            gecersiz = bool(calls) and all(c.get("name") not in allowed for c in calls)
+            if (not calls or gecersiz) and not used_tool and not final_step:
                 yt = youtube_gezinme("look_at_screen", {}, user_message,
                                      " ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:]))
                 if yt:
                     calls, content = [{"name": "youtube_page", "arguments": yt}], ""
                 ayar = sistem_ayari("look_at_screen", user_message)
-                if ayar and ayar.get("deger"):  # "Bluetooth'u kapattım" deyip araç çağırmıyorsa: yalnızca eylemler
+                # "Bluetooth'u kapattım" deyip araç çağırmıyorsa eylem; "Wi-Fi açık mı?" gibi açık durum sorusu da
+                # ("Ayarlar'a bakın" diyordu). "Bluetooth nedir" gibi genel sorular kodla çağrılmaz.
+                if ayar and (ayar.get("deger") or _DURUM_SORUSU.search(user_message.lower())):
                     calls, content = [{"name": "system_setting", "arguments": ayar}], ""
             # Cevap yalnızca bir araç adıysa ("save_memory") model çağrıyı yazmaya başlayıp bırakmıştır; istek açıkça
             # bir kısayolsa ("Ctrl+S yap") ve tuşa basılmadıysa da press_key çağrılır: ikisinde de çağrı tamamlatılır.
