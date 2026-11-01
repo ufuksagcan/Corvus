@@ -8,6 +8,8 @@ tahmin etmek yerine kaynağın kendi verisini görür:
   deprem           AFAD olay servisi; erişilemezse Kandilli (api.orhanaydogdu.com.tr)
   namaz vakitleri  Aladhan, Diyanet yöntemi
   haberler         AA, TRT Haber ve BBC Türkçe RSS akışları
+  yol              iki il arası karayolu mesafesi ve süresi: OSRM (OpenStreetMap), koordinat Nominatim
+  sözlük           "X ne demek": TDK Güncel Türkçe Sözlük
 Her işlev ya {"title", "body", "url"} sözlüklerinin listesini ya da boş liste döndürür; hata yukarı fırlatılır,
 web_ara yakalar ve arama sonuçlarını tek başına döndürür.
 """
@@ -202,23 +204,89 @@ _IL_ESANLAM = {"urfa": "Şanlıurfa", "maras": "Kahramanmaraş", "antep": "Gazia
 
 
 _IL_EKLERI = {"a", "e", "da", "de", "ta", "te", "dan", "den", "tan", "ten", "daki", "deki", "taki", "teki",
-              "in", "un", "nin", "nun", "ın", "un", "li", "lu", "icin"}
+              "in", "un", "nin", "nun", "ın", "un", "li", "lu", "icin", "ya", "ye", "yi", "yu", "ndan", "nden"}
 
 
-def il_bul(sorgu: str) -> str:
-    """Sorgudaki il adı (ekli hâliyle de: 'İzmir'de', 'Ankara için'). Yoksa boş."""
-    toks = re.findall(r"\w+", norm(sorgu))
-    for t in toks:
-        for il in sorted(ILLER, key=len, reverse=True):
-            n = norm(il)
+def iller_bul(sorgu: str) -> list[str]:
+    """Sorgudaki il adları geçiş sırasıyla (ekli hâliyle de: "İzmir'de", "Ankara'dan", "Muş'a")."""
+    bulunan = []
+    for t in re.findall(r"\w+", norm(sorgu)):
+        il = ""
+        for aday in sorted(ILLER, key=len, reverse=True):
+            n = norm(aday)
             ek = t[len(n):] if t.startswith(n) else None
             # kısa adlarda (Muş, Van, Kars) yalnızca bilinen ekler: "karşı" Kars, "vanilya" Van değildir
             if ek == "" or (ek and (ek in _IL_EKLERI if len(n) < 5 else len(ek) <= 4)):
-                return il
-        for kisa, il in _IL_ESANLAM.items():
-            if t == kisa or (t.startswith(kisa) and len(t) - len(kisa) <= 4):
-                return il
-    return ""
+                il = aday
+                break
+        if not il:
+            il = next((aday for kisa, aday in _IL_ESANLAM.items()
+                       if t == kisa or (t.startswith(kisa) and len(t) - len(kisa) <= 4)), "")
+        if il and il not in bulunan:
+            bulunan.append(il)
+    return bulunan
+
+
+def il_bul(sorgu: str) -> str:
+    """Sorgudaki ilk il adı. Yoksa boş."""
+    return (iller_bul(sorgu) or [""])[0]
+
+
+# ====================================================================== yol
+def _koordinat(yer: str) -> tuple[float, float]:
+    import web_services  # Nominatim, yedek Open-Meteo; önbellekli
+    enlem, boylam, _ = web_services.geocode(f"{yer}, Türkiye")
+    return enlem, boylam
+
+
+def yol(sorgu: str) -> list[dict]:
+    iller = iller_bul(sorgu)
+    if len(iller) < 2:
+        return []
+    a, b = iller[:2]
+    (e1, b1), (e2, b2) = _koordinat(a), _koordinat(b)
+    r = _get(f"https://router.project-osrm.org/route/v1/driving/{b1},{e1};{b2},{e2}", overview="false").json()
+    if r.get("code") != "Ok" or not r.get("routes"):
+        return []
+    km, dk = r["routes"][0]["distance"] / 1000, round(r["routes"][0]["duration"] / 60)
+    sure = f"{dk // 60} saat {dk % 60} dakika" if dk >= 60 else f"{dk} dakika"
+    return [{"title": f"{a} - {b} karayolu mesafesi - OSRM (OpenStreetMap)",
+             "body": f"{a} merkezinden {b} merkezine araçla yaklaşık {_sayi(km, 0)} km, mola ve trafik hariç "
+                     f"yaklaşık {sure}. Gerçek süre trafik, mola ve hız sınırlarına göre genelde daha uzundur.",
+             "url": f"https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route={e1},{b1};{e2},{b2}"}]
+
+
+# ====================================================================== sözlük
+_SOZLUK_RE = re.compile(r"(\w+)['’]?\s*(?:kelimesi(?:nin)?|sözcüğü(?:nün)?)?\s*(?:ne demek|ne anlama gelir|anlam[ıi]\b|tdk)",
+                        re.IGNORECASE)
+
+
+def sozluk_kelimesi(sorgu: str) -> str:
+    m = re.search(r"tdk\W+(\w+)", sorgu, re.IGNORECASE) or _SOZLUK_RE.search(sorgu)
+    return (m.group(1) if m else "").lower().replace("i̇", "i")
+
+
+def sozluk(sorgu: str) -> list[dict]:
+    kelime = sozluk_kelimesi(sorgu)
+    if not kelime or norm(kelime) in {"bu", "su", "o", "ne", "kelime", "sozcuk", "tdk"}:
+        return []
+    veri = _get("https://sozluk.gov.tr/gts", ara=kelime).json()
+    if not isinstance(veri, list) or not veri:
+        return []
+    madde = veri[0]
+    anlamlar = []
+    for i, a in enumerate((madde.get("anlamlarListe") or [])[:3], 1):
+        metin = f"{i}. {a['anlam'].replace('► ', 'bkz. ')}"  # TDK'de ► "bakınız" demektir
+        ornek = ((a.get("orneklerListe") or [{}])[0]).get("ornek")
+        if ornek and i == 1:
+            metin += f' (örnek: "{ornek}")'
+        anlamlar.append(metin)
+    if not anlamlar:
+        return []
+    koken = f" ({madde['lisan']})" if madde.get("lisan") else ""
+    return [{"title": f"{madde['madde']} - TDK Güncel Türkçe Sözlük",
+             "body": f"{madde['madde']}{koken}: " + " ".join(anlamlar),
+             "url": "https://sozluk.gov.tr/"}]
 
 
 # ====================================================================== deprem
@@ -352,6 +420,8 @@ _KONULAR = [
     (re.compile(r"\b(deprem|zelzele|sarsinti)"), deprem),
     (re.compile(r"\b(namaz|ezan|imsak|iftar|sahur|ogle vakti|ikindi|yatsi|aksam namazi|vakitleri)"), namaz),
     (re.compile(r"\b(haber|son dakika|gundem|manset)"), haberler),
+    (re.compile(r"\b(arasi|mesafe|kac km|kac saat|kac kilometre|uzaklik|yol suresi|surer)\b"), yol),
+    (re.compile(r"\b(ne demek|ne anlama gelir|anlami|kelimesinin|sozcugunun|tdk)\b"), sozluk),
 ]
 
 

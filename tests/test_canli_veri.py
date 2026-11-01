@@ -140,6 +140,37 @@ class KriptoYedekTests(unittest.TestCase):
         self.assertIn("1 Bitcoin (BTC) = 3.888.000,00 TL (77.869,00 $), son 24 saatte %0,60", s["body"])
 
 
+class YolSozlukTests(unittest.TestCase):
+    def test_iki_il_arasi_yol(self):
+        osrm = {"code": "Ok", "routes": [{"distance": 443149.8, "duration": 16934}]}
+        konum = {"İstanbul, Türkiye": (41.01, 28.97, "İstanbul"), "Ankara, Türkiye": (39.92, 32.85, "Ankara")}
+        import web_services
+        with mock.patch.object(web_services, "geocode", side_effect=lambda y: konum[y]), \
+                mock.patch.object(C.requests, "get", return_value=_Yanit(osrm)) as get:
+            s = C.yol("Ankara'dan İstanbul'a kaç saat")[0]
+        self.assertIn("Ankara merkezinden İstanbul merkezine araçla yaklaşık 443 km", s["body"])
+        self.assertIn("yaklaşık 4 saat 42 dakika", s["body"])
+        self.assertIn("/32.85,39.92;28.97,41.01", get.call_args.args[0])
+        self.assertEqual(C.yol("İstanbul arası kaç km"), [])
+
+    def test_sozluk(self):
+        tdk = [{"madde": "zemheri", "lisan": "Farsça zemherīr", "anlamlarListe": [
+            {"anlam": "Kışın en soğuk dönemi", "orneklerListe": [{"ornek": "Zemheride bile..."}]},
+            {"anlam": "Çok soğuk"}]}]
+        with mock.patch.object(C.requests, "get", return_value=_Yanit(tdk)) as get:
+            s = C.sozluk("zemheri ne demek")[0]
+        self.assertEqual(get.call_args.kwargs["params"], {"ara": "zemheri"})
+        self.assertEqual(s["body"], 'zemheri (Farsça zemherīr): 1. Kışın en soğuk dönemi (örnek: "Zemheride bile...") '
+                                    "2. Çok soğuk")
+        with mock.patch.object(C.requests, "get", return_value=_Yanit({"error": "Sonuç bulunamadı"})):
+            self.assertEqual(C.sozluk("hayatın anlamı"), [])
+
+    def test_sozluk_kelimesi(self):
+        self.assertEqual(C.sozluk_kelimesi("müdahale kelimesinin anlamı"), "müdahale")
+        self.assertEqual(C.sozluk_kelimesi("TDK sıla"), "sıla")
+        self.assertEqual(C.sozluk_kelimesi("İnsaf ne demek"), "insaf")
+
+
 class KurAraciTests(unittest.TestCase):
     def test_kripto_kur_araci_coingecko_kullanir(self):
         import web_services
