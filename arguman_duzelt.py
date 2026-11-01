@@ -273,7 +273,7 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
         arac, a = "search_web", {"sorgu": "gram altın fiyatı"}
     elif arac == "search_web" and literatur_istegi(istek):
         # "uyku ve hafıza üzerine makale bul": genel arama yerine yapılandırılmış literatür araması.
-        arac, a = "search_papers", {"sorgu": a.get("sorgu") or istek}
+        arac, a = "search_papers", {"sorgu": literatur_sorgusu(str(a.get("sorgu") or istek))}
         a.update(_literatur_secenekleri(istek))
     elif arac == "search_web" and _KAYNAKCA_RE.search(kucuk(istek)):
         # "araştır ve kaynakça ver": web sonuçları popüler sitelerdir; bilimsel kaynak ayrıca literatürden alınır.
@@ -358,13 +358,27 @@ _LITERATUR_RE = re.compile(
     r"\barxiv|\bpubmed|semantic scholar|openalex|crossref|\bpaper|\bstudies\b|\bpeer.reviewed|atıf (sayısı|alan)|"
     r"(araştırma|çalışma)(lar)? (var mı|bul|ara|listele)")
 _KAYNAKCA_RE = re.compile(r"kaynakça|kaynak(ları)? (belirt|göster|ver|ekle|yaz)|kaynaklı|referans|bibliyografi|atıf")
-KAYNAKCA_NOTU = ("\n(Not: kullanıcı kaynakça istiyor. Bilimsel kaynak için search_papers aracını da çağır. Kaynakçaya "
+KAYNAKCA_NOTU = ("\n(Not: kullanıcı kaynakça istiyor. Bilimsel kaynak için search_papers aracını da çağır: "
+                 "{\"name\": \"search_papers\", \"arguments\": {\"sorgu\": \"<konunun İngilizce anahtar sözcükleri>\"}}. Kaynakçaya "
                  "yalnızca araç sonuçlarında gerçekten geçen başlık ve bağlantıları yaz; web sonuçlarını 'web kaynağı', "
                  "search_papers sonuçlarını 'bilimsel yayın' diye ayır, kaynak uydurma.)")
 # "haber makalesi", "köşe yazısı": gazete içeriği, literatür değil
 _HABER_RE = re.compile(r"\bhaber|gazete|köşe yazı|blog")
 _KAYNAK_RE = [("arxiv", r"\barxiv"), ("pubmed", r"\bpubmed|medline"), ("semantic_scholar", r"semantic scholar"),
               ("openalex", r"openalex"), ("crossref", r"crossref")]
+
+
+_SORGU_ATIK_RE = re.compile(
+    r"\b(bilimsel|akademik|hakemli|literatür\w*|makale\w*|yayın\w*|araştırma\w*|çalışma\w*|kaynak\w*|"
+    r"arxiv\w*|pubmed\w*|semantic scholar|openalex|crossref|paper\w*|hakkında\w*|ile ilgili|üzerine|ilgili|"
+    r"bul\w*|ara\b|listele\w*|var mı|son|en|yeni|\d{4}\W*\w*|de|da|den|dan|te|ta|ten|tan|beri|itibaren|sonra\w*|"
+    r"çıkan|yayımlanan)\b", re.I)
+
+
+def literatur_sorgusu(sorgu: str) -> str:
+    """"uyku ve hafıza üzerine bilimsel makaleler" -> "uyku ve hafıza": literatür servisleri konu sözcükleriyle arar."""
+    temiz = re.sub(r"\s+", " ", _SORGU_ATIK_RE.sub(" ", sorgu.replace("'", " "))).strip(" ,.?")
+    return temiz or sorgu
 
 
 def literatur_istegi(istek: str) -> bool:

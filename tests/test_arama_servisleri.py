@@ -175,6 +175,19 @@ class SecimTests(unittest.TestCase):
         _, a, _ = duzelt("search_papers", {"sorgu": "x", "kaynak": "Google Scholar"}, "makale bul")
         self.assertNotIn("kaynak", a)
 
+    def test_literatur_sorgusu_konuya_indirgenir(self):
+        from arguman_duzelt import literatur_sorgusu
+        for ham, temiz in [("uyku ve hafıza üzerine bilimsel makaleler", "uyku ve hafıza"),
+                           ("arXiv'de 2024'ten beri çıkan LLM ajan çalışmaları", "LLM ajan"),
+                           ("sleep memory consolidation", "sleep memory consolidation")]:
+            self.assertEqual(literatur_sorgusu(ham), temiz)
+
+    def test_kod_araclari_model_listesinde_gorunmez(self):
+        from tool_schemas import KOD_ARACLARI, tools_list
+        gorunen = {t["function"]["name"] for t in tools_list()}
+        self.assertFalse(KOD_ARACLARI & gorunen)  # liste main ile aynı kalır: 8 GB'lık modelin dengesi bozulmaz
+        self.assertTrue(KOD_ARACLARI <= {t["function"]["name"] for t in tools_list(kod_araclari=True)})
+
     def test_guvenlik_kumeleri(self):
         self.assertIn("search_papers", TOOLS)
         self.assertIn("search_papers", UNTRUSTED_SOURCE_TOOLS)

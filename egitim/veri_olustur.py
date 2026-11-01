@@ -68,7 +68,7 @@ def tohumdan_konusma(ornek: dict, rng: random.Random) -> dict:
                          {"role": "assistant", "content": ornek["plan"]},
                          {"role": "system", "content": SCREEN_PLAN_GO}]
     mesajlar.append({"role": "assistant", "content": ornek["yanit"]})
-    return {"kaynak": "tohum", "mod": "sohbet", "messages": mesajlar, "tools": tools_list()}
+    return {"kaynak": "tohum", "mod": "sohbet", "messages": mesajlar, "tools": tools_list(kod_araclari=True)}
 
 
 def ekran_adimlari(ornek: dict) -> tuple[list[tuple], bool]:
@@ -148,7 +148,7 @@ def kayitlari_oku(degerlendirilmemis_dahil: bool) -> tuple[list[dict], Counter]:
             else:
                 sayac["👍" if begeni else "değerlendirilmemiş (dahil)"] += 1
                 konusmalar.append({"kaynak": "kayit", "mod": "sohbet", "messages": kayit["messages"],
-                                   "tools": tools_list()})
+                                   "tools": tools_list(kod_araclari=True)})
     return konusmalar, sayac
 
 

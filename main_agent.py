@@ -15,7 +15,7 @@ from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINA
                      ONAY_SORUSU, OPENED_ONLY, OPENED_WINDOW, REPEATED_FAILURE, SCREEN_CHECK, SCREEN_CHECK_ALT,
                      SCREEN_CHECK_PREFIX, SCREEN_FIX, SCREEN_GIVE_UP, SCREEN_PLAN, SCREEN_PLAN_GO, UNDONE_CLAIM,
                      UNFINISHED_NUDGE, UNPROVEN_NOTE, ZAMAN_SORUSU, build_messages)
-from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, UNTRUSTED_SOURCE_TOOLS, tools_list
+from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, KOD_ARACLARI, UNTRUSTED_SOURCE_TOOLS, tools_list
 from arguman_duzelt import kisayol_emri
 from turkce_ifade import kucuk
 
@@ -368,8 +368,9 @@ class LeadAgent:
         return {"tur": "gec", "call": call, "not": note}
 
     def _loop(self, user_message: str, history, cancel: threading.Event, confirmed: dict | None = None):
-        tools = tools_list(config.DANGEROUS_TOOLS_ENABLED)
-        allowed = {t["function"]["name"] for t in tools}
+        tools = tools_list(config.DANGEROUS_TOOLS_ENABLED, config.KOD_ARACLARINI_GOSTER)
+        # Listede görünmeyen kod araçları da çalışır: kod (arguman_duzelt) ya da araç sonucundaki not onlara yönlendirir.
+        allowed = {t["function"]["name"] for t in tools} | KOD_ARACLARI
         self._setting_request = user_message if _may_change_settings(user_message) else ""
         if hasattr(self._screen, "new_turn"):
             self._screen.new_turn()  # önceki isteğin penceresi artık çalışılan pencere değil

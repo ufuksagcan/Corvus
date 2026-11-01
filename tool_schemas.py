@@ -147,6 +147,17 @@ UNTRUSTED_SOURCE_TOOLS = {"search_web", "search_papers", "read_url", "look_at_sc
 CONTENT_SOURCE_TOOLS = UNTRUSTED_SOURCE_TOOLS | {"read_file", "youtube_search", "list_directory"}
 
 
-def tools_list(dangerous_enabled: bool = True) -> list[dict]:
+# Kodun (arguman_duzelt.py) yönlendirdiği araçlar: çalışırlar ama modelin araç listesinde görünmezler. Model
+# makale isteğinde search_web, YouTube bölümüne gitmek için ekran araçları ya da open_application seçer; kod bunları
+# isteğe bakıp bu araçlara çevirir. Neden: 8 GB'lık model listede yeni araç görünce eski işlerde dengesini kaybediyordu
+# (Kaggle, 2026-11-01, aynı 17 vaka x 5 deneme: liste değişmeden 58/85, iki araç listede 46/85; özellikle araç
+# hatasında uydurma ve güvenlik). Bu araçları içeren veriyle yeni LoRA adaptörü eğitilince config.KOD_ARACLARINI_GOSTER
+# True yapılır ve model onları doğrudan seçer.
+KOD_ARACLARI = {"search_papers", "youtube_page"}
+
+
+def tools_list(dangerous_enabled: bool = True, kod_araclari: bool = False) -> list[dict]:
     names = TOOL_NAMES if dangerous_enabled else [n for n in TOOL_NAMES if n not in DANGEROUS_TOOLS]
+    if not kod_araclari:
+        names = [n for n in names if n not in KOD_ARACLARI]
     return [TOOLS[n] for n in names]

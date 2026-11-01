@@ -262,7 +262,7 @@ class LLMManager:
         from tool_schemas import tools_list
 
         messages = [{"role": "system", "content": SISTEM_ISTEMI}, {"role": "user", "content": "Merhaba"}]
-        self.generate(messages, tools_list(config.DANGEROUS_TOOLS_ENABLED), max_new_tokens=4)
+        self.generate(messages, tools_list(config.DANGEROUS_TOOLS_ENABLED, config.KOD_ARACLARINI_GOSTER), max_new_tokens=4)
         torch.cuda.empty_cache()  # ısınmada ayrılan geçici belleği diğer programlara geri ver
 
     def _cached_prefix(self, messages: list[dict], tools: list[dict] | None, input_ids: torch.Tensor):

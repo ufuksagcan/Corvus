@@ -39,6 +39,9 @@ class Config:
     SCREEN_THINKING = False
     TOOL_RESULT_CHAR_LIMIT = 4000  # araç çıktısının modele verilen en fazla uzunluğu (~1.200 token)
     HISTORY_MESSAGES = 20       # modele verilen önceki sohbet mesajı sayısı
+    # search_papers ve youtube_page modelin araç listesinde görünsün mü (tool_schemas.KOD_ARACLARI). False iken
+    # yalnızca kod yönlendirir. Bu araçları içeren veriyle eğitilmiş bir LoRA adaptörü gelince True yapın.
+    KOD_ARACLARINI_GOSTER = False
     # Terminal, Python, dosya yazma, klavye/fare araçları. False yapılırsa model bunları hiç görmez.
     DANGEROUS_TOOLS_ENABLED = True
 
