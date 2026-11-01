@@ -19,7 +19,7 @@ Amaç: asistan mümkün olan her işi ekran görüntüsü alıp tıklayarak değ
 | 2 | Literatür taraması | `search_papers` | OpenAlex, Semantic Scholar, Crossref, arXiv, PubMed | Bu PR |
 | 3 | YouTube gezinme | `youtube_page` | youtube.com adresleri (ana sayfa, abonelikler, geçmiş...) | Bu PR |
 | 4 | Müzik | `spotify_play` | Spotify | PR #7 |
-| 5 | Windows ayarları | `system_setting` | Windows API: ses (pycaw), parlaklık (WMI), Wi-Fi (netsh), Bluetooth (WinRT), karanlık mod (kayıt defteri) | Sıradaki |
+| 5 | Windows ayarları | `system_setting` | Windows API: Bluetooth ve Wi-Fi (Windows.Devices.Radios), ses (Core Audio), parlaklık (WMI), karanlık mod (kayıt defteri); yönetici izni gerekmez | Bu PR (kod aracı) |
 | 6 | Ansiklopedik bilgi | `wiki_summary` | Wikipedia REST (tr, yoksa en), Wikidata | Planlandı |
 | 7 | Haberler | `get_news` | AA, BBC Türkçe, TRT Haber RSS akışları; GDELT | Planlandı |
 | 8 | Deprem | `get_earthquakes` | AFAD olay API'si, Kandilli | Planlandı |

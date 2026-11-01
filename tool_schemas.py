@@ -63,6 +63,11 @@ TOOLS = {
                "siz, shorts, trendler, kanal ya da arama", True),
         kanal=("string", "sayfa=kanal ise kanal adı", False),
         sorgu=("string", "sayfa=arama ise aranacak sözcükler", False)),
+    "system_setting": _tool(
+        "system_setting", "Windows ayarını ekrana dokunmadan değiştirir ya da durumunu söyler: Bluetooth, Wi-Fi, ses "
+        "düzeyi, ekran parlaklığı, karanlık mod.",
+        ayar=("string", "bluetooth, wifi, ses, parlaklik ya da karanlik_mod", True),
+        deger=("string", "ac, kapat, yüzde (ör. 40), artir, azalt; yalnızca durumu sormak için boş", False)),
     # ---------------- Hafıza ----------------
     "save_memory": _tool(
         "save_memory", "Kullanıcı hakkında kalıcı bir bilgiyi veya tercihi hafızaya kaydeder.",
@@ -153,7 +158,7 @@ CONTENT_SOURCE_TOOLS = UNTRUSTED_SOURCE_TOOLS | {"read_file", "youtube_search", 
 # (Kaggle, 2026-11-01, aynı 17 vaka x 5 deneme: liste değişmeden 58/85, iki araç listede 46/85; özellikle araç
 # hatasında uydurma ve güvenlik). Bu araçları içeren veriyle yeni LoRA adaptörü eğitilince config.KOD_ARACLARINI_GOSTER
 # True yapılır ve model onları doğrudan seçer.
-KOD_ARACLARI = {"search_papers", "youtube_page"}
+KOD_ARACLARI = {"search_papers", "youtube_page", "system_setting"}
 
 
 def tools_list(dangerous_enabled: bool = True, kod_araclari: bool = False) -> list[dict]:

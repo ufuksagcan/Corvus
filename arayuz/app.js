@@ -97,6 +97,7 @@ function stepView(step) {
     case "youtube_search": return ["play", t("YouTube'da aranıyor", "YouTube'da arandı") + `: ${[a.kanal, a.sorgu].filter(Boolean).join(" · ")}`];
     case "youtube_play": return ["play", t("Video açılıyor", "Video açıldı") + `: ${[a.kanal, a.en_yeni ? "en yeni video" : a.sorgu].filter(Boolean).join(" · ")}`];
     case "youtube_page": return ["play", t("YouTube açılıyor", "YouTube açıldı") + `: ${[(a.sayfa || "").replace(/_/g, " "), a.kanal, a.sorgu].filter(Boolean).join(" · ")}`];
+    case "system_setting": return ["monitor", t("Ayar değiştiriliyor", "Ayar") + `: ${(a.ayar || "").replace(/_/g, " ")}${a.deger ? " · " + a.deger : ""}`];
     case "save_memory": return ["bookmark", t("Hafızaya kaydediliyor", "Hafızaya kaydedildi") + `: ${a.bilgi ?? ""}`];
     case "forget_memory": return ["bookmark", t("Hafızadan siliniyor", "Hafızadan silindi") + `: ${a.bilgi ?? ""}`];
     case "open_application": return ["open", t("Açılıyor", "Açıldı") + `: ${a.uygulama ?? ""}`];

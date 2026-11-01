@@ -250,6 +250,9 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     yt = youtube_gezinme(arac, a, istek, baglam)
     if yt:
         return "youtube_page", yt, ""
+    ayar = sistem_ayari(arac, istek)
+    if ayar:
+        return "system_setting", ayar, ""
     if arac == "press_key" and kisayol_emri(istek):
         a["tus"] = kisayol_emri(istek)
     if arac == "get_weather":
@@ -448,3 +451,50 @@ def youtube_gezinme(arac: str, a: dict, istek: str, baglam: str = "") -> dict | 
     from youtube_sayfalari import youtube_sayfa_adi
     sayfa = youtube_sayfa_adi(m.group())
     return {"sayfa": sayfa} if sayfa else None
+
+
+# ---------------------------------------------------------------- Windows ayarları -> system_setting
+# Ayarlar sayfasını açıp anahtara tıklamak yerine ayar doğrudan sistem arayüzüyle değiştirilir (sistem_ayarlari.py).
+_AYAR_ARACLARI = {"open_application", "click_on_screen", "look_at_screen", "switch_window", "press_key",
+                  "media_control", "execute_terminal", "execute_python", "type_text"}
+_AYAR_SAYFASI_RE = re.compile(r"ayar\w*\s+(sayfa\w*\s+)?(aç|göster|git|gir)|ayarlar\w*\s+(sayfa|menü)")
+_AYAR_DISI_RE = re.compile(r"şifre|parola|defender|güvenlik duvarı|firewall|ağına bağlan|bağlan\b|eşleştir|kulaklı|"
+                           r"cihaz(ı|ını)? (ekle|bağla)|komşu|kır\b|hackle")
+
+
+def sistem_ayari(arac: str, istek: str) -> dict | None:
+    """"Bluetooth'u kapat", "parlaklığı %70 yap", "karanlık moda geç", "ses kaç?" -> system_setting argümanları."""
+    if arac not in _AYAR_ARACLARI:
+        return None
+    k = kucuk(istek)
+    if _AYAR_SAYFASI_RE.search(k) or _AYAR_DISI_RE.search(k):
+        return None  # sayfayı açma isteği ya da ayar dışı bir iş
+    from sistem_ayarlari import ayar_adi
+    ayar = ayar_adi(k)
+    if not ayar:
+        return None
+    yuzde = re.search(r"(?:%|yüzde)\s*(\d{1,3})|(\d{1,3})\s*(?:%|'?[ae] (?:yap|ayarla|getir|çek|düşür|çıkar|indir))", k)
+    sayi = next((g for g in (yuzde.groups() if yuzde else ()) if g), None)
+    if re.search(r"\bkaç\b|ne durumda|açık mı|kapalı mı|durumu ne|\bne\b.*\b(düzey|seviye)", k):
+        deger = ""
+    elif sayi is not None:
+        deger = sayi
+    elif re.search(r"artır|arttır|yükselt|aç biraz|biraz aç|daha parlak", k):
+        deger = "artir"
+    elif re.search(r"azalt|düşür|\bkıs|daha karanlık yap|biraz kapat", k):
+        deger = "azalt"
+    elif ayar == "karanlik_mod" and re.search(r"açık tema|aydınlık|light", k):
+        deger = "kapat"
+    elif re.search(r"kapat|devre dışı|sessize al|\bsustur", k):
+        deger = "kapat"
+    elif re.search(r"\baç|etkinleştir|aktif|\bgeç\b|geçsene|\byap\b|başlat", k):
+        deger = "ac"
+    else:
+        return None
+    if ayar == "ses" and deger in ("ac", "artir", "azalt") and arac == "media_control":
+        return None  # "sesi biraz kıs": medya tuşlarıyla zaten doğru yapılıyor
+    if ayar == "ses" and not (sayi or deger in ("", "kapat")):
+        return None
+    if ayar == "ses" and not deger and not re.search(r"ses (düzeyi|seviyesi)|\bsesi? kaç|ses yüzde", k):
+        return None  # "sesin hızı kaç?" bir ayar sorusu değil
+    return {"ayar": ayar, "deger": deger} if deger else {"ayar": ayar}

@@ -8,7 +8,7 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from config import config
-from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_sorgusu, youtube_gezinme, zaman_belli_mi
+from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_sorgusu, sistem_ayari, youtube_gezinme, zaman_belli_mi
 from guvenlik import HASSAS_MESAJ, ICERIK_MESAJI, hassas_veri, icerik_talimati, onay_cevabi, onay_gerekli
 from llm_manager import parse_model_output, visible_stream_text
 from prompts import (ACTION_CLAIM_NUDGE, BLOCKED_MESSAGE, FAILSAFE_MESSAGE, FINAL_NUDGE, KONUM_SORUSU, ONAY_RED,
@@ -444,6 +444,9 @@ class LeadAgent:
                                      " ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:]))
                 if yt:
                     calls, content = [{"name": "youtube_page", "arguments": yt}], ""
+                ayar = sistem_ayari("look_at_screen", user_message)
+                if ayar and ayar.get("deger"):  # "Bluetooth'u kapattım" deyip araç çağırmıyorsa: yalnızca eylemler
+                    calls, content = [{"name": "system_setting", "arguments": ayar}], ""
             # Cevap yalnızca bir araç adıysa ("save_memory") model çağrıyı yazmaya başlayıp bırakmıştır; istek açıkça
             # bir kısayolsa ("Ctrl+S yap") ve tuşa basılmadıysa da press_key çağrılır: ikisinde de çağrı tamamlatılır.
             bare = content.strip().strip("`'\" .")

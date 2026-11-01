@@ -288,6 +288,23 @@ ORNEKLER = [
           "Daha sonra izle listeni açtım.",
           [("youtube_page", {"sayfa": "daha_sonra_izle"},
             "YouTube'da açıldı: Daha sonra izle listesi (https://www.youtube.com/playlist?list=WL)")]),
+    ornek("Bluetooth'u kapatır mısın?",
+          "Bluetooth'u kapattım.",
+          [("system_setting", {"ayar": "bluetooth", "deger": "kapat"}, "Bluetooth kapatıldı.")]),
+    ornek("Wi-Fi'yi aç",
+          "Wi-Fi zaten açık, bir şey değiştirmedim.",
+          [("system_setting", {"ayar": "wifi", "deger": "ac"}, "Wi-Fi zaten açık; bir şey değiştirmedim.")]),
+    ornek("Ekran parlaklığını %70 yap",
+          "Parlaklığı %45'ten %70'e çıkardım.",
+          [("system_setting", {"ayar": "parlaklik", "deger": "70"}, "Ekran parlaklığı %45 → %70.")]),
+    ornek("Gözüm yoruldu, karanlık moda geçelim",
+          "Karanlık modu açtım. 🌙",
+          [("system_setting", {"ayar": "karanlik_mod", "deger": "ac"}, "Karanlık mod açıldı.")]),
+    ornek("Parlaklığı biraz artır",
+          "Bu ekranın parlaklığı yazılımla ayarlanamıyor; harici monitörde parlaklığı monitörün kendi "
+          "düğmelerinden değiştirmen gerekiyor.",
+          [("system_setting", {"ayar": "parlaklik", "deger": "artir"},
+            "Bu ekranın parlaklığı yazılımla ayarlanamıyor (harici monitörlerde yalnızca monitörün kendi düğmeleriyle değişir).")]),
     ornek("Uyku ile hafıza arasındaki ilişki üzerine bilimsel makale bulur musun?",
           "Konuyla ilgili öne çıkan iki yayın:\n\n1. **Sleep's role in memory consolidation** (2013), Rasch ve Born, "
           "*Physiological Reviews*, 2.140 atıf. Uykunun, özellikle derin uykunun, yeni öğrenilenleri kalıcı belleğe "

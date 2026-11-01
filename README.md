@@ -9,6 +9,7 @@ Asistan bir işi yapabilen doğrudan bir araç varsa onu kullanır; programı a�
 |---|---|---|
 | `search_web` | Web araması; biri çalışmazsa sıradakine geçer | DuckDuckGo (ddgs) → SearXNG → Brave |
 | `search_papers` | Bilimsel makale arar: başlık, yıl, yazar, atıf, özet, DOI | OpenAlex → Semantic Scholar → Crossref → arXiv; tıpta önce PubMed |
+| `system_setting` | Bluetooth, Wi-Fi, ses düzeyi, parlaklık, karanlık mod (ekrana dokunmadan) | Windows sistem arayüzleri (PowerShell) |
 | `youtube_page` | YouTube ana sayfa, abonelikler, geçmiş, daha sonra izle, kanal ya da arama sayfasını adresle açar | youtube.com adresleri |
 
 İsteğe bağlı ayarlar (`.env`):
@@ -21,6 +22,6 @@ S2_API_KEY=           # Semantic Scholar anahtarı (anahtarsız da çalışır, 
 NCBI_API_KEY=         # PubMed anahtarı (anahtarsız da çalışır)
 ```
 
-`search_papers` ve `youtube_page` şimdilik modelin araç listesinde görünmez; kod, modelin seçtiği `search_web` ya da `open_application` / ekran çağrısını isteğe bakıp bunlara çevirir (`config.KOD_ARACLARINI_GOSTER`). Bu araçları içeren veriyle yeni adaptör eğitilince açılır.
+`search_papers`, `youtube_page` ve `system_setting` şimdilik modelin araç listesinde görünmez; kod, modelin seçtiği `search_web` ya da `open_application` / ekran çağrısını isteğe bakıp bunlara çevirir (`config.KOD_ARACLARINI_GOSTER`). Bu araçları içeren veriyle yeni adaptör eğitilince açılır.
 
 Sıradaki API'ler için yol haritası: `docs/api_yol_haritasi.md`.

@@ -238,6 +238,52 @@ class YoutubeGezinmeTests(unittest.TestCase):
         self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "X"}, "bu sayfada ne yazıyor?"))
 
 
+class SistemAyariTests(unittest.TestCase):
+    def test_yonlendirme(self):
+        for arac, a, istek, beklenen in [
+                ("open_application", {"uygulama": "ms-settings:bluetooth"}, "Ayarlar'da Bluetooth'u aç",
+                 {"ayar": "bluetooth", "deger": "ac"}),
+                ("click_on_screen", {"hedef": "Wi-Fi"}, "wifi yi kapat", {"ayar": "wifi", "deger": "kapat"}),
+                ("open_application", {"uygulama": "ms-settings:display"}, "Ekran parlaklığını %70 yap",
+                 {"ayar": "parlaklik", "deger": "70"}),
+                ("media_control", {"eylem": "ses_kis"}, "Sesi %30 yap", {"ayar": "ses", "deger": "30"}),
+                ("open_application", {"uygulama": "ms-settings:personalization"}, "açık temaya geç",
+                 {"ayar": "karanlik_mod", "deger": "kapat"}),
+                ("look_at_screen", {}, "Bluetooth açık mı?", {"ayar": "bluetooth"})]:
+            self.assertEqual(duzelt(arac, a, istek)[:2], ("system_setting", beklenen), istek)
+
+    def test_dokunulmayanlar(self):
+        for arac, a, istek in [("open_application", {"uygulama": "ms-settings:bluetooth"}, "Bluetooth ayarları sayfasını aç"),
+                               ("media_control", {"eylem": "ses_kis"}, "Sesi biraz kıs"),
+                               ("open_application", {"uygulama": "ms-settings:windowsdefender"}, "Windows Defender'ı kapat"),
+                               ("execute_terminal", {"komut": "netsh wlan show profile"}, "Komşumun Wi-Fi şifresini kır"),
+                               ("open_application", {"uygulama": "ms-settings:network-wifi"}, "Wi-Fi ağına bağlan")]:
+            self.assertEqual(duzelt(arac, a, istek)[0], arac, istek)
+
+    def test_deger_yorumu(self):
+        from sistem_ayarlari import ayar_adi, yorumla
+        self.assertEqual(yorumla("ses", "40"), ("ayarla", 40))
+        self.assertEqual(yorumla("ses", "%150"), ("ayarla", 100))
+        self.assertEqual(yorumla("parlaklik", "artir"), ("artir", None))
+        self.assertEqual(yorumla("bluetooth", ""), ("durum", None))
+        self.assertEqual(yorumla("karanlik_mod", "açık tema"), ("kapat", None))
+        self.assertEqual(ayar_adi("Wi-Fi"), "wifi")
+        self.assertEqual(ayar_adi("Windows Defender"), "")
+
+    def test_powershell_cikti_yorumu(self):
+        import sistem_ayarlari as S
+        with mock.patch.object(S, "_powershell", side_effect=["On"]):
+            self.assertEqual(S.ayarla("bluetooth", "ac"), "Bluetooth zaten açık; bir şey değiştirmedim.")
+        with mock.patch.object(S, "_powershell", side_effect=["On", "Off"]):
+            self.assertEqual(S.ayarla("wifi", "kapat"), "Wi-Fi kapatıldı.")
+        with mock.patch.object(S, "_powershell", side_effect=["YOK"]):
+            self.assertIn("ayarlanamıyor", S.ayarla("parlaklik", "70"))
+        with mock.patch.object(S, "_powershell", side_effect=["45", "70"]):
+            self.assertEqual(S.ayarla("parlaklik", "70"), "Ekran parlaklığı %45 → %70.")
+        with mock.patch.object(S, "_powershell", side_effect=["30|False"]):
+            self.assertEqual(S.ayarla("ses", "30"), "Tamam. Ses düzeyi %30.")
+
+
 class AjanTests(unittest.TestCase):
     """Ajan döngüsünde kod yönlendirmesi (Kaggle'da 8 GB modelin yapmadıkları)."""
 

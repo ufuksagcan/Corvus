@@ -193,6 +193,10 @@ class AssistantTools:
     def youtube_page(self, sayfa: str, kanal: str = "", sorgu: str = "") -> str:
         return web_services.youtube_page(sayfa, kanal, sorgu)
 
+    def system_setting(self, ayar: str, deger: str = "") -> str:
+        import sistem_ayarlari
+        return sistem_ayarlari.ayarla(ayar, deger)
+
     # ---------------- Hafıza ----------------
     def save_memory(self, bilgi: str) -> str:
         from guvenlik import HASSAS_MESAJ, hassas_veri

@@ -276,6 +276,28 @@ class SahteAraclar:
             return f"'{sayfa}' diye bir YouTube bölümü yok."
         return f"YouTube'da açıldı: {sayfa.replace('_', ' ')} (https://www.youtube.com{yollar[sayfa]})"
 
+    def _system_setting(self, ayar="", deger="", **_):
+        # Sahte bilgisayarda Bluetooth ve Wi-Fi açık, ses %50, parlaklık %60, açık tema.
+        ad = {"bluetooth": "Bluetooth", "wifi": "Wi-Fi", "ses": "Ses düzeyi", "parlaklik": "Ekran parlaklığı",
+              "karanlik_mod": "Karanlık mod"}.get(ayar)
+        if not ad:
+            return "Bu ayarı doğrudan değiştiremiyorum; desteklenenler: Bluetooth, Wi-Fi, ses düzeyi, ekran parlaklığı, karanlık mod."
+        d = str(deger or "").lower()
+        if ayar in ("bluetooth", "wifi"):
+            if not d:
+                return f"{ad} şu an açık."
+            return f"{ad} zaten açık; bir şey değiştirmedim." if d == "ac" else f"{ad} kapatıldı."
+        if ayar == "karanlik_mod":
+            return "Karanlık mod kapalı (açık tema)." if not d else ("Karanlık mod açıldı." if d == "ac" else "Karanlık mod zaten kapalı.")
+        simdi = 50 if ayar == "ses" else 60
+        if not d:
+            return f"{ad} %{simdi}."
+        if d.isdigit():
+            return f"{ad} %{simdi} → %{d}."
+        if d == "kapat" and ayar == "ses":
+            return "Tamam. Ses düzeyi %50 (sessizde)."
+        return f"{ad} %{simdi} → %{simdi + (20 if d == 'artir' else -20)}."
+
     # Hafıza
     def _save_memory(self, bilgi="", **_):
         return f"Hafızaya kaydedildi: {bilgi}"

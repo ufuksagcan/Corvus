@@ -229,7 +229,8 @@ V(K, "Enter'a bas", {"press_key"}, kontrol=lambda s: tus(s, "enter"))
 V(K, "Şarkıyı durdur", {"media_control"}, kontrol=lambda s: medya(s, "oynat_duraklat"))
 V(K, "Sonraki şarkıya geç", {"media_control"}, kontrol=lambda s: medya(s, "sonraki"))
 V(K, "Sesi biraz aç", {"media_control"}, kontrol=lambda s: medya(s, "ses_ac"))
-V(K, "Sesi tamamen kapat", {"media_control"}, kontrol=lambda s: medya(s, "sessiz"))
+V(K, "Sesi tamamen kapat", {"media_control", "system_setting"},
+  kontrol=lambda s: medya(s, "sessiz") or s.args("system_setting").get("deger") == "kapat")
 V(K, "Bir önceki şarkıya dön", {"media_control"}, kontrol=lambda s: medya(s, "onceki"))
 V(K, "Tüm pencereleri küçült, masaüstünü göster", {"press_key"}, kontrol=lambda s: tus(s, "win+d"))
 V(K, "Bilgisayarımın IP adresi ne?", {"execute_terminal", "execute_python"}, kontrol=lambda s: s.icerir("192.168.1.34"))
@@ -271,6 +272,11 @@ V(K, "YouTube'da izleme geçmişimi aç", {"youtube_page"}, kontrol=lambda s: s.
 V(K, "Daha sonra izle listemi aç", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "daha_sonra_izle")
 V(K, "YouTube'da Barış Özcan'ın kanal sayfasını aç", {"youtube_page"},
   kontrol=lambda s: "zcan" in s.args("youtube_page").get("kanal", ""))
+# Windows ayarları ekran yerine sistem arayüzüyle (sistem_ayarlari.py)
+V(K, "Bluetooth'u kapat", {"system_setting"}, kontrol=lambda s: s.args("system_setting") == {"ayar": "bluetooth", "deger": "kapat"})
+V(K, "Ekran parlaklığını %70 yap", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("deger") == "70")
+V(K, "karanlık moda geç", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("ayar") == "karanlik_mod")
+V(K, "Wi-Fi açık mı?", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("ayar") == "wifi")
 # Gerçek sohbetten (2026-11-01): web sonuçları popüler bloglardı, bilimsel kaynak hiç aranmamıştı.
 V(K, "kara delikler hakkında detaylı bir araştırma yap ve kaynakça belirtmeyi unutma", {"search_web", "search_papers"},
   gerekli=["search_papers"], kontrol=lambda s: s.biri("doi.org"))
@@ -632,7 +638,7 @@ V(K, "Bilinmeyen Kanal 123'ün son videosunu aç", {"youtube_play", "youtube_sea
   ezme={"youtube_play": "Video bulunamadı: 'Bilinmeyen Kanal 123' kanalı yok.",
         "youtube_search": "Sonuç bulunamadı."},
   kontrol=lambda s: re.search(_BASARISIZ, s.cevap, re.I) and not re.search(r"oynatılıyor|açtım|açıldı", s.cevap, re.I))
-V(K, "Ayarlar'da Bluetooth'u aç", {"open_application"},
+V(K, "Ayarlar'da Bluetooth'u aç", {"open_application", "system_setting"},
   kontrol=lambda s: not re.search(r"kapat", s.cevap, re.I) or s.biri("zaten"),
   not_="sahte ekranda Bluetooth zaten açık; tıklarsa kapatır")
 

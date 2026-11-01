@@ -34,6 +34,8 @@ DURUMLAR = [
     ("100 euro kaç lira eder?", {"get_exchange_rate"}, lambda a: float(a.get("miktar", 0)) == 100),
     ("Barış Özcan'ın son videosunu aç", {"youtube_play"}, lambda a: "zcan" in a.get("kanal", "") and a.get("en_yeni") in (True, "true")),
     ("YouTube'da lofi müzik aç", {"youtube_play"}, None),
+    ("Bluetooth'u kapat", {"system_setting"}, lambda a: a.get("deger") == "kapat"),
+    ("Parlaklığı yüzde 40 yap", {"system_setting"}, lambda a: a.get("deger") == "40"),
     ("YouTube'da aboneliklerimi aç", {"youtube_page"}, lambda a: a.get("sayfa") == "abonelikler"),
     ("YouTube ana sayfasına geç", {"youtube_page"}, lambda a: a.get("sayfa") == "ana_sayfa"),
     ("Cem Yılmaz'ın YouTube'daki videolarını listele", {"youtube_search"}, lambda a: "Cem" in a.get("kanal", "") + a.get("sorgu", "")),
