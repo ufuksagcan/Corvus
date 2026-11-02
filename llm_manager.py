@@ -19,8 +19,11 @@ from transformers import (
 
 from config import config
 
-_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(.*?)\s*(?:</tool_call>|\Z)", re.S)
+# Model bazen <tool_call> yerine <function_call> etiketi yazıyor (Kaggle, 2026-11-02: "yaşadığım yerde hava"
+# isteğinde çağrı doğru, etiket yanlıştı ve kullanıcıya ham JSON gitti); ikisi de çağrı sayılır.
+_TOOL_CALL_RE = re.compile(r"<(?:tool_call|function_call)>\s*(.*?)\s*(?:</(?:tool_call|function_call)>|\Z)", re.S)
 _TOOL_TAG = "<tool_call>"
+_TOOL_TAGS = ("<tool_call>", "<function_call>")
 
 # Qwen3 model kartında önerilen örnekleme ayarları.
 _SAMPLING = {
@@ -139,11 +142,11 @@ def parse_model_output(text: str, tool_names=None) -> tuple[str, list[dict], str
 def visible_stream_text(text: str) -> str:
     """Akış sırasında gösterilecek kısım: düşünce ve araç çağrısı blokları gizlenir."""
     _, text = _split_thinking(text)
-    idx = text.find(_TOOL_TAG)
+    idx = min((i for i in (text.find(t) for t in _TOOL_TAGS) if i != -1), default=-1)
     if idx != -1:
         text = text[:idx]
     lt = text.rfind("<")
-    if lt != -1 and _TOOL_TAG.startswith(text[lt:]):  # yarım kalmış "<tool_c" etiketi
+    if lt != -1 and any(t.startswith(text[lt:]) for t in _TOOL_TAGS):  # yarım kalmış "<tool_c" etiketi
         text = text[:lt]
     return text.strip()
 

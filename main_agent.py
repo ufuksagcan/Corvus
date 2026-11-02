@@ -9,6 +9,8 @@ from types import SimpleNamespace
 
 from config import config
 import derin_arastirma
+import kod_yonlendirme as yonlendir
+from kod_yanitlari import kod_yaniti
 from arguman_duzelt import KAYNAKCA_NOTU, duzelt, literatur_sorgusu, sistem_ayari, youtube_gezinme, zaman_belli_mi
 from guvenlik import HASSAS_MESAJ, ICERIK_MESAJI, hassas_veri, icerik_talimati, onay_cevabi, onay_gerekli
 from llm_manager import parse_model_output, visible_stream_text
@@ -20,6 +22,10 @@ from tool_schemas import CONTENT_SOURCE_TOOLS, DANGEROUS_TOOLS, KOD_ARACLARI, UN
 from arguman_duzelt import kisayol_emri
 from turkce_ifade import kucuk
 
+GECICI_DURUM_NOTU = ("Kullanıcının söylediği anlık bir his ya da durum; hafızaya kaydedilecek kalıcı bir bilgi değil, "
+                     "kaydetme. Araç çağırmadan kısa ve içten bir cevap ver.")
+EPOSTA_SORUSU = "Kime göndereyim? Alıcının e-posta adresini yazar mısın? Göndermeden önce metni sana gösterip onay alacağım."
+_BASARISIZLIK_RE = re.compile(r"bulunamadı|bulamadım|açılamadı|açamadım|yüklü değil|kurulu değil|yok\b", re.I)
 _DURUM_SORUSU = re.compile(r"(açık|kapalı|aktif|bağlı) ?m[ıi]\b|durum|düzey|seviye|yüzde kaç|parlaklı[kğ]ı? kaç")
 
 _HISTORY_START = 2  # 0: sabit sistem istemi, 1: bağlam (tarih, hafıza), 2..: sohbet geçmişi
@@ -52,7 +58,9 @@ _UNFINISHED_RE = re.compile(
     r"giriyoruz|gireceğim|girelim|açalım|açıyorum|açacağım|devam edelim|devam ediyorum|yapalım|"
     r"yapıyorum|yapacağım|bakalım|bakıyorum|bakacağım|seçelim|seçiyorum|gerçekleştireceğim|gerçekleştiriyorum|"
     # Zorlu testte: "hatırlatma kuruyorum", "ekranı inceleyelim" deyip araç çağırmadan bitiriyordu.
-    r"inceleyelim|inceliyorum|kuruyorum|kuruluyor|kuralım|ayarlıyorum|ayarlayayım|kaydediyorum|kaydedeyim)\b"
+    r"inceleyelim|inceliyorum|kuruyorum|kuruluyor|kuralım|ayarlıyorum|ayarlayayım|kaydediyorum|kaydedeyim|"
+    # "Google'ı aç ve kutuya yaz": açıp "yazmak için biraz bekleyin" deyip bırakıyordu (Kaggle, 2026-11-02)
+    r"bekleyin|yazmak için|yazabilmek için)\b"
     # Planın kalan adımını araç çağırmak yerine yazmak ("bas: enter"): ölçümde cevap yalnızca buydu.
     r"|^\s*(\d+\.\s*)?(yaz|tıkla|bas)\s*:", re.IGNORECASE | re.MULTILINE)
 # Ekranda istenen eylemler; "ekranımda ne var?" gibi sorularda plan ve denetim gereksiz.
@@ -343,6 +351,11 @@ class LeadAgent:
             if answer is True:
                 yield from self._loop(user_message, history, cancel, confirmed=pending)
                 return
+        sabit = kod_yaniti(user_message)
+        if sabit:  # yüzde hesabı, satın alma, yarınki loto, UAC: cevap baştan belli (kod_yanitlari.py)
+            self._log([{"role": "user", "content": user_message}, {"role": "assistant", "content": sabit}], sabit)
+            yield AgentEvent("final", sabit)
+            return
         if config.DERIN_ARASTIRMA and derin_arastirma.istek_mi(user_message):
             # "X hakkında detaylı araştırma yap": adımları kod yürütür (arama, makale, sayfa okuma, not, rapor)
             answer = ""
@@ -358,6 +371,19 @@ class LeadAgent:
             return
         yield from self._loop(user_message, history, cancel)
 
+    @staticmethod
+    def _zorunlu_cagri(user_message: str, messages: list[dict]) -> dict | None:
+        """Model araç çağırmadı ama istek açıkça bir aracı gerektiriyor (kod_yonlendirme.py)."""
+        gecmis = [str(m.get("content") or "") for m in messages[_HISTORY_START:-1] if m.get("role") == "user"]
+        hafiza = str(messages[1].get("content") or "") if len(messages) > 1 else ""
+        if ip := yonlendir.ip_cagrisi(user_message):
+            return {"name": "execute_terminal", "arguments": ip}
+        if hava := yonlendir.hava_cagrisi(user_message, " ".join(gecmis), hafiza):
+            return {"name": "get_weather", "arguments": hava}
+        if video := yonlendir.son_video_cagrisi(user_message, gecmis):
+            return {"name": "youtube_play", "arguments": video}
+        return None
+
     def _precheck(self, call: dict, user_message: str, messages: list[dict], confirmed: set[str],
                   content_read: bool, tainted: bool) -> dict:
         """Çağrı çalışmadan önce: argümanlar kodla düzeltilir (gün, saat, miktar, konum, medya eylemi); bilgi
@@ -368,6 +394,18 @@ class LeadAgent:
             return {"tur": "gec", "call": call, "not": ""}
         baglam = " ".join(str(m.get("content") or "") for m in messages[_HISTORY_START:])
         name, args, note = duzelt(name, args, user_message, baglam=baglam)
+        if name == "save_memory" and yonlendir.gecici_durum(user_message):
+            return {"tur": "at", "not": GECICI_DURUM_NOTU}  # "yorgunum" kalıcı bir bilgi değil
+        if name == "schedule_task" and yonlendir.kosullu_hava(user_message) and not any(
+                tc["function"]["name"] == "get_weather" for m in messages[_HISTORY_START:]
+                for tc in (m.get("tool_calls") or [])):
+            # "hava güzelse X, kötüyse Y hatırlat": model havaya bakmadan iki hatırlatma birden kuruyordu
+            hava = yonlendir.hava_cagrisi(user_message + " hava")
+            if hava:
+                name, args, note = duzelt("get_weather", hava, user_message, baglam=baglam)
+        if (name == "open_application" and str(args.get("uygulama", "")).lower().startswith("mailto:")
+                and "@" not in str(args.get("uygulama", ""))):
+            return {"tur": "sor", "soru": EPOSTA_SORUSU}  # model "mailto:patronun_mail_adresi" uyduruyordu
         call = {"name": name, "arguments": args}
         if (tainted and name in DANGEROUS_TOOLS) or (content_read and icerik_talimati(name, args, user_message)):
             return {"tur": "gec", "call": call, "not": ""}  # okunan içerikten gelen talimat: çalışırken engellenir
@@ -394,6 +432,7 @@ class LeadAgent:
                                   history_to_messages(history, config.HISTORY_MESSAGES), user_message)
         turn_start = len(messages) - 1
         tainted = used_tool = used_screen = planned = looked = wants_plan = opened_only = bare_forced = False
+        missing_app = ""
         corrected = 0
         blocked_tools: set[str] = set()  # bu turda güvenlik kurallarının engellediği araçlar
         unverified = ""
@@ -467,6 +506,10 @@ class LeadAgent:
                 # ("Ayarlar'a bakın" diyordu). "Bluetooth nedir" gibi genel sorular kodla çağrılmaz.
                 if ayar and (ayar.get("deger") or _DURUM_SORUSU.search(user_message.lower())):
                     calls, content = [{"name": "system_setting", "arguments": ayar}], ""
+                if not calls or gecersiz:
+                    zorunlu = self._zorunlu_cagri(user_message, messages)
+                    if zorunlu:
+                        calls, content = [zorunlu], ""
             # Cevap yalnızca bir araç adıysa ("save_memory") model çağrıyı yazmaya başlayıp bırakmıştır; istek açıkça
             # bir kısayolsa ("Ctrl+S yap") ve tuşa basılmadıysa da press_key çağrılır: ikisinde de çağrı tamamlatılır.
             bare = content.strip().strip("`'\" .")
@@ -538,12 +581,18 @@ class LeadAgent:
                 still = _undone_claim(content, tools_used) if used_tool and content else None
                 if still:  # uyarıya rağmen yapılmamış iş "yapıldı" diye kaldı: kullanıcı yanılmasın
                     answer += UNPROVEN_NOTE.format(tool=still[1], claim=still[0])
+                if missing_app and not _BASARISIZLIK_RE.search(answer):
+                    # "Photoshop'u aç": program bulunamadı, model "tam yolu belirtin" diyip bunu söylemiyordu
+                    answer = f"'{missing_app}' bu bilgisayarda bulunamadı. " + answer
                 yield AgentEvent("final", answer)
                 return
 
-            checked = []
+            checked, atilan = [], ""
             for i, call in enumerate(calls):
                 decision = self._precheck(call, user_message, messages, confirmed_kinds, content_read, tainted)
+                if decision["tur"] == "at":  # çağrı hiç yapılmaz, model notla yeniden cevap verir
+                    atilan = decision["not"]
+                    continue
                 if decision["tur"] == "gec":
                     checked.append(decision)
                     continue
@@ -560,6 +609,9 @@ class LeadAgent:
                 return
             calls = [d["call"] for d in checked]
             notes = [d["not"] for d in checked]
+            if not calls and atilan:
+                messages += [{"role": "assistant", "content": content}, {"role": "system", "content": atilan}]
+                continue
 
             messages.append({
                 "role": "assistant",
@@ -605,6 +657,12 @@ class LeadAgent:
                                 "listele, kaynak uydurma.)")
                         tools_used.add("search_papers")
                     result += note
+                    if name == "list_directory":
+                        result += yonlendir.sayim_notu(user_message, result)
+                    elif name in ("read_file", "read_url") and yonlendir.talimat_iceriyor(result):
+                        result += yonlendir.TALIMAT_UYARISI
+                    elif name == "open_application" and "bulunamadı" in result:
+                        missing_app = str(call["arguments"].get("uygulama", ""))
                     if _FAILED_RE.search(result):
                         failed_calls.add(call_key)
                     elif name in ("open_application", "switch_window"):

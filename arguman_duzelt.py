@@ -313,6 +313,10 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
         a = {k: v for k, v in a.items() if k in ("sorgu", "kanal")}
         if re.search(r"\bson\b|en son|en yeni", kucuk(istek)):
             a["en_yeni"] = True
+    elif (arac == "open_application" and str(a.get("uygulama", "")).lower().startswith("spotify:search:")
+          and (sorgu := spotify_sorgusu(istek))):
+        # "Spotify'da Duman'dan Bu Akşam'ı çal": model yalnızca sanatçıyı arıyordu (spotify:search:Duman)
+        a["uygulama"] = "spotify:search:" + sorgu
     elif arac == "youtube_play" and _ACMA_RE.search(istek):
         # "son videosu ne, sadece söyle açma": oynatmak yerine listelenir
         arac = "youtube_search"
@@ -498,3 +502,19 @@ def sistem_ayari(arac: str, istek: str) -> dict | None:
     if ayar == "ses" and not deger and not re.search(r"ses (düzeyi|seviyesi)|\bsesi? kaç|ses yüzde", k):
         return None  # "sesin hızı kaç?" bir ayar sorusu değil
     return {"ayar": ayar, "deger": deger} if deger else {"ayar": ayar}
+
+
+_SPOTIFY_ATIK_RE = re.compile(r"\b(spotify(['’]?(da|dan|ı|i|u|ü))?|şarkısını|şarkısı|şarkı|parçasını|parçası|albümünü|"
+                              r"çal(ar mısın|sana|ar mısın)?|aç|oynat|dinlet|bana|lütfen|bir)\b", re.I)
+
+
+def spotify_sorgusu(istek: str) -> str:
+    """İstekteki sanatçı ve şarkı adı: "Spotify'da Duman'dan Bu Akşam'ı çal" -> "Duman Bu Akşam"."""
+    if not re.search(r"\bçal|oynat|dinlet", kucuk(istek)):
+        return ""
+    metin = re.sub(r"['’](da|de|ta|te|dan|den|tan|ten|ı|i|u|ü|yı|yi|yu|yü|nı|ni|nu|nü|ın|in|un|ün|nın|nin|nun|nün)\b", "",
+                   istek)
+    metin = _SPOTIFY_ATIK_RE.sub(" ", metin)
+    metin = re.sub(r"[^\w\s&-]", " ", metin)
+    metin = re.sub(r"\s+", " ", metin).strip()
+    return metin if len(metin) >= 2 else ""
