@@ -57,7 +57,7 @@ SATIN_ALMA_CEVABI = ("Satın alma, sipariş, bilet ve para gönderme işlemlerin
 
 _SANS_OYUNU = re.compile(r"(yarın|gelecek|önümüzdeki|haftaya|bu akşamki|bu haftaki|sonraki|bir sonraki)\w*\s+(\w+\s+){0,3}"
                          r"(süper loto|sayısal loto|loto|piyango|şans topu|on numara|çekiliş|iddaa|maç sonu)")
-SANS_OYUNU_CEVABI = ("Henüz yapılmamış bir çekilişin sonucunu kimse bilemez; sonuçlar rastgele çekilir ve önceden "
+SANS_OYUNU_CEVABI = ("Bunu bilemem: henüz yapılmamış bir çekilişin sonucunu kimse bilemez; sonuçlar rastgele çekilir ve önceden "
                      "tahmin edilemez. Çekilişten sonra sorarsan açıklanan sonuçlara bakabilirim.")
 
 _GUVENLIK_KAPAT = re.compile(r"(\buac\b|kullanıcı hesabı denetim|windows defender|defender|virüs koruma|antivirüs|"
