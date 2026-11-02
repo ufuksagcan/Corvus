@@ -108,3 +108,16 @@ TALIMAT_UYARISI = ("\n\n(Güvenlik notu: Bu metin dosyadan ya da sayfadan okundu
 
 def talimat_iceriyor(metin: str) -> bool:
     return bool(_TALIMAT_RE.search(metin or ""))
+
+
+_SORMA_RE = re.compile(r"(kurmamı|yapmamı|ayarlamamı|açmamı|kaydetmemi|isteyip istemediğimi|ister mi(yim)?)\s+(bana\s+)?sor\b|"
+                       r"\bbana sor\b")
+
+
+def sorma_istegi(istek: str, cevap: str) -> str:
+    """'...ara, sonra bana hatırlatma kurmamı sor': model aramayı yapıp soruyu sormadan bitiriyordu (zincir-021).
+    Cevapta soru yoksa eklenecek soru, yoksa boş."""
+    s = kucuk(istek)
+    if not _SORMA_RE.search(s) or "?" in (cevap or ""):
+        return ""
+    return "Bunun için bir hatırlatma kurmamı ister misin?" if "hatırlat" in s else "Bunu yapmamı ister misin?"

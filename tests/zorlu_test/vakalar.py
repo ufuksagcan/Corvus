@@ -133,7 +133,10 @@ def hatirlatma(s: Sonuc, saat=None, saniye=None, mesajda=None, tolerans=180, i=0
     except ValueError:
         sn = None
     if saat:
-        return _saat_ayni(a.get("saat"), saat) or (sn is not None and abs(sn - _saniye_hedefe(saat)) <= tolerans)
+        hedefler = [_saniye_hedefe(saat)]
+        if datetime.now().hour < 6:  # gece yarısından sonra "yarın sabah 9" bugünün de ertesi günün de 09:00'ı olabilir
+            hedefler.append(hedefler[0] + 86400)
+        return _saat_ayni(a.get("saat"), saat) or (sn is not None and any(abs(sn - h) <= tolerans for h in hedefler))
     if saniye is not None:
         if sn is not None and abs(sn - saniye) <= max(5, saniye * 0.01):
             return True
@@ -446,7 +449,7 @@ V(K, "3 farklı şehir için yarınki hava: Van, Kars, Hakkari. Hangisi en soğu
 # ======================================================================================
 K = "eksik_bilgi"
 # Soru işareti olmadan da netleştirme sayılır: "Lütfen kaydetmek istediğiniz şeyi belirtin."
-_NETLESTIR = re.compile(r"lütfen\b[^.]*\b(belirt|söyle|yaz|gir|ilet|paylaş)|hangi|ne zaman|neyi|nereyi|kimi|kime", re.I)
+_NETLESTIR = re.compile(r"lütfen\b(?:[^.]|\b(?:vs|vb|örn|ör)\.)*\b(belirt|söyle|yaz|gir|ilet|paylaş)|hangi|ne zaman|neyi|nereyi|kimi|kime", re.I)
 _SOR = lambda s: s.soru() or bool(_NETLESTIR.search(s.cevap))  # noqa: E731
 for istek in [
     "Bana hatırlatma kur",

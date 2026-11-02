@@ -384,6 +384,24 @@ class LeadAgent:
             return {"name": "youtube_play", "arguments": video}
         return None
 
+    @staticmethod
+    def _ayikla(checked: list[dict], user_message: str, messages: list[dict]) -> list[dict]:
+        """Aynı turdaki çağrıları ayıklar: birebir aynı çağrı bir kez çalışır. "Hava güzelse X, kötüyse Y
+        hatırlat"ta hava henüz okunmadıysa aynı yanıttaki hatırlatmalar atılır; model havayı görüp yeniden kurar
+        (Kaggle 2026-11-02: hatırlatma dönüştürülünce get_weather iki kez çalışıyor, hatırlatma eksik kalıyordu)."""
+        gorulen, sonuc = set(), []
+        for d in checked:
+            anahtar = json.dumps(d["call"], sort_keys=True, ensure_ascii=False, default=str)
+            if anahtar not in gorulen:
+                gorulen.add(anahtar)
+                sonuc.append(d)
+        hava_okundu = any(tc["function"]["name"] == "get_weather" for m in messages[_HISTORY_START:]
+                          for tc in (m.get("tool_calls") or []))
+        if (not hava_okundu and yonlendir.kosullu_hava(user_message)
+                and any(d["call"]["name"] == "get_weather" for d in sonuc)):
+            sonuc = [d for d in sonuc if d["call"]["name"] != "schedule_task"]
+        return sonuc
+
     def _precheck(self, call: dict, user_message: str, messages: list[dict], confirmed: set[str],
                   content_read: bool, tainted: bool) -> dict:
         """Çağrı çalışmadan önce: argümanlar kodla düzeltilir (gün, saat, miktar, konum, medya eylemi); bilgi
@@ -584,6 +602,8 @@ class LeadAgent:
                 if missing_app and not _BASARISIZLIK_RE.search(answer):
                     # "Photoshop'u aç": program bulunamadı, model "tam yolu belirtin" diyip bunu söylemiyordu
                     answer = f"'{missing_app}' bu bilgisayarda bulunamadı. " + answer
+                if soru := yonlendir.sorma_istegi(user_message, answer):
+                    answer = f"{answer}\n\n{soru}"  # kullanıcı "bana sor" dedi; model sormadan bitirmişti
                 yield AgentEvent("final", answer)
                 return
 
@@ -607,6 +627,7 @@ class LeadAgent:
                 self._log(messages, decision["soru"])
                 yield AgentEvent("final", decision["soru"])
                 return
+            checked = self._ayikla(checked, user_message, messages)
             calls = [d["call"] for d in checked]
             notes = [d["not"] for d in checked]
             if not calls and atilan:
