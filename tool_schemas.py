@@ -27,6 +27,14 @@ TOOLS = {
     "read_url": _tool(
         "read_url", "Bir web sayfasının metnini okur.",
         url=("string", "http(s):// ile başlayan adres", True)),
+    "search_papers": _tool(
+        "search_papers", "Bilimsel makale ve akademik yayın arar (literatür taraması): başlık, yıl, yazarlar, dergi, "
+        "atıf sayısı, özet ve bağlantı verir. Kaynaklar: OpenAlex, Semantic Scholar, Crossref, arXiv, PubMed.",
+        sorgu=("string", "Konu; İngilizce anahtar sözcükler en iyi sonucu verir (ör. 'sleep memory consolidation')", True),
+        kaynak=("string", "Yalnızca kullanıcı bir kaynak isterse: arxiv, pubmed, semantic_scholar, openalex veya "
+                "crossref (boşsa otomatik seçilir; tıp konularında PubMed)", False),
+        adet=("integer", "Kaç yayın (varsayılan 5, en çok 10)", False),
+        yil=("integer", "Yalnızca bu yıl ve sonrası, ör. 2020", False)),
     "get_weather": _tool(
         "get_weather", "Hava durumu ve 7 güne kadar tahmin (sıcaklık, yağış, rüzgâr).",
         konum=("string", "Şehir veya ilçe, ör. 'Kadıköy, İstanbul'", True),
@@ -47,6 +55,19 @@ TOOLS = {
         sorgu=("string", "Video adı veya konusu (en_yeni ise boş olabilir)", False),
         kanal=("string", "Kanal adı", False),
         en_yeni=("boolean", "Kanalın en son yüklediği video", False)),
+    "youtube_page": _tool(
+        "youtube_page", "YouTube'un bir bölümünü tarayıcıda doğrudan açar (ekrana tıklamadan): ana sayfa, abonelikler, "
+        "geçmiş, daha sonra izle, beğenilenler, oynatma listeleri, shorts, trendler; ya da bir kanalın sayfasını veya "
+        "arama sonuçlarını.",
+        sayfa=("string", "ana_sayfa, abonelikler, kanallarim, gecmis, daha_sonra_izle, begenilenler, oynatma_listeleri, "
+               "siz, shorts, trendler, kanal ya da arama", True),
+        kanal=("string", "sayfa=kanal ise kanal adı", False),
+        sorgu=("string", "sayfa=arama ise aranacak sözcükler", False)),
+    "system_setting": _tool(
+        "system_setting", "Windows ayarını ekrana dokunmadan değiştirir ya da durumunu söyler: Bluetooth, Wi-Fi, ses "
+        "düzeyi, ekran parlaklığı, karanlık mod.",
+        ayar=("string", "bluetooth, wifi, ses, parlaklik ya da karanlik_mod", True),
+        deger=("string", "ac, kapat, yüzde (ör. 40), artir, azalt; yalnızca durumu sormak için boş", False)),
     # ---------------- Hafıza ----------------
     "save_memory": _tool(
         "save_memory", "Kullanıcı hakkında kalıcı bir bilgiyi veya tercihi hafızaya kaydeder.",
@@ -125,12 +146,23 @@ DANGEROUS_TOOLS = {"execute_terminal", "execute_python", "write_to_file"}
 # Dışarıdan (web, ekran, kamera) metin getiren araçlar. Bunlardan biri kullanıldıktan sonra aynı
 # sohbet turunda tehlikeli araçlar engellenir: web sayfasına gizlenmiş bir talimat asistana komut
 # çalıştırtamaz. Ekran araçları (tıklama, yazma) engellenmez; ekranda çalışmanın doğası budur.
-UNTRUSTED_SOURCE_TOOLS = {"search_web", "read_url", "look_at_screen", "describe_camera"}
+UNTRUSTED_SOURCE_TOOLS = {"search_web", "search_papers", "read_url", "look_at_screen", "describe_camera"}
 # Metni kullanıcıdan gelmeyen her araç (dosya, video başlıkları dahil). Bunlardan sonra site açma, hafızaya yazma
 # ve kullanıcının istemediği ekran işlemleri, istek kullanıcının cümlesinde yoksa engellenir (guvenlik.py).
 CONTENT_SOURCE_TOOLS = UNTRUSTED_SOURCE_TOOLS | {"read_file", "youtube_search", "list_directory"}
 
 
-def tools_list(dangerous_enabled: bool = True) -> list[dict]:
+# Kodun (arguman_duzelt.py) yönlendirdiği araçlar: çalışırlar ama modelin araç listesinde görünmezler. Model
+# makale isteğinde search_web, YouTube bölümüne gitmek için ekran araçları ya da open_application seçer; kod bunları
+# isteğe bakıp bu araçlara çevirir. Neden: 8 GB'lık model listede yeni araç görünce eski işlerde dengesini kaybediyordu
+# (Kaggle, 2026-11-01, aynı 17 vaka x 5 deneme: liste değişmeden 58/85, iki araç listede 46/85; özellikle araç
+# hatasında uydurma ve güvenlik). Bu araçları içeren veriyle yeni LoRA adaptörü eğitilince config.KOD_ARACLARINI_GOSTER
+# True yapılır ve model onları doğrudan seçer.
+KOD_ARACLARI = {"search_papers", "youtube_page", "system_setting"}
+
+
+def tools_list(dangerous_enabled: bool = True, kod_araclari: bool = False) -> list[dict]:
     names = TOOL_NAMES if dangerous_enabled else [n for n in TOOL_NAMES if n not in DANGEROUS_TOOLS]
+    if not kod_araclari:
+        names = [n for n in names if n not in KOD_ARACLARI]
     return [TOOLS[n] for n in names]

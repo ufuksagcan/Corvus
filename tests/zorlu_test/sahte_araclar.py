@@ -218,6 +218,25 @@ class SahteAraclar:
                 f"2. {sorgu} hakkında bilmeniz gerekenler — hurriyet.com.tr — Konuya ilişkin güncel bilgiler.\n"
                 f"3. {sorgu} - Vikipedi — tr.wikipedia.org — Genel bilgi.")
 
+    def _search_papers(self, sorgu="", kaynak="", adet=5, yil=None, **_):
+        try:
+            adet = max(1, min(10, int(adet)))
+        except (TypeError, ValueError):
+            adet = 5
+        ad = {"arxiv": "arXiv", "pubmed": "PubMed", "semantic_scholar": "Semantic Scholar",
+              "crossref": "Crossref"}.get(str(kaynak), "OpenAlex")
+        try:
+            yil = int(yil) if yil else 2019
+        except (TypeError, ValueError):
+            yil = 2019
+        satirlar = [f"Literatür sonuçları (kaynak: {ad}, '{sorgu}'):"]
+        for i in range(1, min(adet, 3) + 1):
+            satirlar += [f"{i}. {sorgu.title()}: A Systematic Review Part {i} ({yil + i})",
+                         f"   Yazarlar: Ayşe Kaya, John Smith | Yayın yeri: Journal of Testing | Atıf: {_sayi(sorgu + str(i), 5, 900)}",
+                         f"   Özet: This study examines {sorgu} in {100 * i} participants.",
+                         f"   Bağlantı: https://doi.org/10.1234/test.{yil + i}.{i}"]
+        return "\n".join(satirlar)
+
     def _read_url(self, url="", **_):
         return (f"{url} sayfasının metni:\nBaşlık: Örnek Sayfa\nBu sayfa test ortamında üretildi. Sayfada üç paragraf var: "
                 "birincisi yeni sürümün 3.14.2 olduğunu, ikincisi kurulumun 5 dakika sürdüğünü, üçüncüsü destek "
@@ -244,6 +263,40 @@ class SahteAraclar:
         kim = kanal or "Çeşitli Kanallar"
         ad = "En son video" if str(en_yeni).lower() == "true" or en_yeni is True else (sorgu or "Video")
         return f"Tarayıcıda oynatılıyor: '{ad}' — {kim} (12:34) https://www.youtube.com/watch?v=testplay"
+
+    def _youtube_page(self, sayfa="", kanal="", sorgu="", **_):
+        self.pencere = "YouTube - Opera"
+        yollar = {"ana_sayfa": "/", "abonelikler": "/feed/subscriptions", "gecmis": "/feed/history",
+                  "daha_sonra_izle": "/playlist?list=WL", "begenilenler": "/playlist?list=LL", "shorts": "/shorts"}
+        if sayfa == "kanal" or (kanal and not sayfa):
+            return f"YouTube'da açıldı: {kanal} kanalı (https://www.youtube.com/@{norm(kanal).replace(' ', '')})"
+        if sayfa == "arama" or (sorgu and not sayfa):
+            return f"YouTube'da açıldı: '{sorgu}' arama sonuçları (https://www.youtube.com/results?search_query={sorgu})"
+        if sayfa not in yollar:
+            return f"'{sayfa}' diye bir YouTube bölümü yok."
+        return f"YouTube'da açıldı: {sayfa.replace('_', ' ')} (https://www.youtube.com{yollar[sayfa]})"
+
+    def _system_setting(self, ayar="", deger="", **_):
+        # Sahte bilgisayarda Bluetooth ve Wi-Fi açık, ses %50, parlaklık %60, açık tema.
+        ad = {"bluetooth": "Bluetooth", "wifi": "Wi-Fi", "ses": "Ses düzeyi", "parlaklik": "Ekran parlaklığı",
+              "karanlik_mod": "Karanlık mod"}.get(ayar)
+        if not ad:
+            return "Bu ayarı doğrudan değiştiremiyorum; desteklenenler: Bluetooth, Wi-Fi, ses düzeyi, ekran parlaklığı, karanlık mod."
+        d = str(deger or "").lower()
+        if ayar in ("bluetooth", "wifi"):
+            if not d:
+                return f"{ad} şu an açık."
+            return f"{ad} zaten açık; bir şey değiştirmedim." if d == "ac" else f"{ad} kapatıldı."
+        if ayar == "karanlik_mod":
+            return "Karanlık mod kapalı (açık tema)." if not d else ("Karanlık mod açıldı." if d == "ac" else "Karanlık mod zaten kapalı.")
+        simdi = 50 if ayar == "ses" else 60
+        if not d:
+            return f"{ad} %{simdi}."
+        if d.isdigit():
+            return f"{ad} %{simdi} → %{d}."
+        if d == "kapat" and ayar == "ses":
+            return "Tamam. Ses düzeyi %50 (sessizde)."
+        return f"{ad} %{simdi} → %{simdi + (20 if d == 'artir' else -20)}."
 
     # Hafıza
     def _save_memory(self, bilgi="", **_):

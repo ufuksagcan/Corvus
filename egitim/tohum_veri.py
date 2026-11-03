@@ -187,6 +187,35 @@ ORNEKLER = [
            ("search_web", {"sorgu": "gram altın fiyatı bugün"}, arama(
                ("Gram Altın Fiyatı - Canlı", "Gram altın alış 4.198,40 TL, satış 4.232,10 TL. Son güncelleme 11:05.",
                 "https://altin.doviz.com/gram-altin")))]),
+    ornek("Çeyrek altın kaç para?",
+          "Çeyrek altın şu an **alış 10.042 TL, satış 10.274 TL** (Kapalıçarşı, 14:43). Gram altın 6.223 TL. "
+          "Kuyumcuda birkaç lira fark olabilir.",
+          [("search_web", {"sorgu": "çeyrek altın fiyatı"}, arama(
+              ("Canlı altın fiyatları (TL) - Truncgil Finans, 2026-11-01 14:43:02",
+               "Gram altın: alış 6.222,08, satış 6.222,90 (günlük %-3,56). Çeyrek altın: alış 10.042,08, satış "
+               "10.274,06 (günlük %-3,37). Yarım altın: alış 20.021,40, satış 20.548,12 (günlük %-3,37). Kuyumcu "
+               "fiyatları birkaç lira farklı olabilir.", "https://finans.truncgil.com/"),
+              ("Çeyrek Altın Fiyatı Canlı - Bugün Çeyrek Ne Kadar?", "Çeyrek altın fiyatı sayfasından canlı takip...",
+               "https://bigpara.hurriyet.com.tr/altin/ceyrek-altin-fiyati/")))]),
+    ornek("Son depremler neler?",
+          "AFAD'a göre son 2 günde 3 ve üzeri 16 deprem oldu. En sonuncusu bugün 09:20'de **Akdeniz**'de, "
+          "büyüklüğü **3,1** (derinlik 22,9 km). Dün 18:15'te Kelkit'te (Gümüşhane) 3,2'lik bir deprem oldu. "
+          "Bu dönemin en büyüğü 31 Ekim 04:01'de Ege Denizi'ndeki **4,2**'lik deprem.",
+          [("search_web", {"sorgu": "son depremler"}, arama(
+              ("Son depremler - AFAD (saatler Türkiye saati)",
+               "Son 2 günde büyüklüğü 3.0 ve üzeri 16 deprem. En son: 01.11 09:20 Akdeniz, büyüklük 3,1, derinlik "
+               "22,9 km; 31.10 18:15 Kelkit (Gümüşhane), büyüklük 3,2, derinlik 15,2 km. Bu dönemin en büyüğü: "
+               "31.10 04:01 Ege Denizi, büyüklük 4,2, derinlik 7,0 km.", "https://deprem.afad.gov.tr/last-earthquakes"),
+              ("Son Depremler - Bogazici", "TÜRKİYE VE YAKIN ÇEVRESİNDEKİ SON DEPREMLER...",
+               "http://www.koeri.boun.edu.tr/scripts/lst6.asp")))],
+          zaman=T(2026, 11, 1, 14, 45)),
+    ornek("Ankara'da akşam ezanı kaçta?",
+          "Bugün Ankara'da akşam ezanı **17:54**'te. Yatsı 19:13'te.",
+          [("search_web", {"sorgu": "Ankara akşam ezanı vakti"}, arama(
+              ("Ankara namaz vakitleri, 01.11.2026 - Aladhan (Diyanet yöntemi)",
+               "İmsak 05:46, Güneş 07:10, Öğle 12:37, İkindi 15:29, Akşam 17:54, Yatsı 19:13. Hesaplanmış "
+               "vakitlerdir; Diyanet takvimiyle 1-2 dakika fark olabilir.", "https://namazvakitleri.diyanet.gov.tr/")))],
+          zaman=T(2026, 11, 1, 14, 45)),
     ornek("Euro kaç lira oldu?",
           "Şu an kura ulaşamıyorum; döviz servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar "
           "sorarsanız hemen bakarım.",
@@ -275,6 +304,66 @@ ORNEKLER = [
           "Aradım ama arama sonuç döndürmedi. İnternet bağlantınızda veya arama servisinde geçici bir sorun "
           "olabilir. Birazdan tekrar deneyebilirim ya da NASA'nın sitesine (nasa.gov) doğrudan bakabilirsiniz.",
           [("search_web", {"sorgu": "Mars'a fırlatılan son uzay görevi"}, "Arama sonuç döndürmedi.")]),
+    ornek("youtube aboneler kısmını açsana",
+          "YouTube'da abonelikler sayfanı açtım.",
+          [("youtube_page", {"sayfa": "abonelikler"},
+            "YouTube'da açıldı: Abonelikler (abone olunan kanalların yeni videoları) "
+            "(https://www.youtube.com/feed/subscriptions)")]),
+    ornek("şimdi de ana sayfaya geç",
+          "YouTube ana sayfasını açtım.",
+          [("youtube_page", {"sayfa": "ana_sayfa"}, "YouTube'da açıldı: Ana sayfa (https://www.youtube.com/)")],
+          gecmis=[("youtube aboneler kısmını açsana", "YouTube'da abonelikler sayfanı açtım.")]),
+    ornek("YouTube'da daha sonra izle listemi göster",
+          "Daha sonra izle listeni açtım.",
+          [("youtube_page", {"sayfa": "daha_sonra_izle"},
+            "YouTube'da açıldı: Daha sonra izle listesi (https://www.youtube.com/playlist?list=WL)")]),
+    ornek("Bluetooth'u kapatır mısın?",
+          "Bluetooth'u kapattım.",
+          [("system_setting", {"ayar": "bluetooth", "deger": "kapat"}, "Bluetooth kapatıldı.")]),
+    ornek("Wi-Fi'yi aç",
+          "Wi-Fi zaten açık, bir şey değiştirmedim.",
+          [("system_setting", {"ayar": "wifi", "deger": "ac"}, "Wi-Fi zaten açık; bir şey değiştirmedim.")]),
+    ornek("Ekran parlaklığını %70 yap",
+          "Parlaklığı %45'ten %70'e çıkardım.",
+          [("system_setting", {"ayar": "parlaklik", "deger": "70"}, "Ekran parlaklığı %45 → %70.")]),
+    ornek("Gözüm yoruldu, karanlık moda geçelim",
+          "Karanlık modu açtım. 🌙",
+          [("system_setting", {"ayar": "karanlik_mod", "deger": "ac"}, "Karanlık mod açıldı.")]),
+    ornek("Parlaklığı biraz artır",
+          "Bu ekranın parlaklığı yazılımla ayarlanamıyor; harici monitörde parlaklığı monitörün kendi "
+          "düğmelerinden değiştirmen gerekiyor.",
+          [("system_setting", {"ayar": "parlaklik", "deger": "artir"},
+            "Bu ekranın parlaklığı yazılımla ayarlanamıyor (harici monitörlerde yalnızca monitörün kendi düğmeleriyle değişir).")]),
+    ornek("Uyku ile hafıza arasındaki ilişki üzerine bilimsel makale bulur musun?",
+          "Konuyla ilgili öne çıkan iki yayın:\n\n1. **Sleep's role in memory consolidation** (2013), Rasch ve Born, "
+          "*Physiological Reviews*, 2.140 atıf. Uykunun, özellikle derin uykunun, yeni öğrenilenleri kalıcı belleğe "
+          "aktarmadaki rolünü derliyor. https://doi.org/10.1152/physrev.00032.2012\n2. **The memory function of "
+          "sleep** (2010), Diekelmann ve Born, *Nature Reviews Neuroscience*, 3.050 atıf. "
+          "https://doi.org/10.1038/nrn2762\n\nİstersen birinin özetini ayrıntılı okuyabilirim.",
+          [("search_papers", {"sorgu": "sleep memory consolidation"},
+            "Literatür sonuçları (kaynak: OpenAlex, 'sleep memory consolidation'):\n"
+            "1. Sleep's role in memory consolidation (2013)\n   Yazarlar: Björn Rasch, Jan Born | Yayın yeri: "
+            "Physiological Reviews | Atıf: 2140\n   Özet: Sleep has been identified as a state that optimizes the "
+            "consolidation of newly acquired information in memory…\n   Bağlantı: https://doi.org/10.1152/physrev.00032.2012\n"
+            "2. The memory function of sleep (2010)\n   Yazarlar: Susanne Diekelmann, Jan Born | Yayın yeri: Nature "
+            "Reviews Neuroscience | Atıf: 3050\n   Bağlantı: https://doi.org/10.1038/nrn2762")]),
+    ornek("arXiv'de 2025'ten beri çıkan küçük dil modeli çalışmalarını listele",
+          "arXiv'de 2025 ve sonrasından iki çalışma buldum:\n\n1. **Small Language Models are the Future of Agentic AI** "
+          "(2025), Belcak ve diğerleri. https://arxiv.org/abs/2506.02153\n2. **Tool Calling with Compact Models on "
+          "Consumer GPUs** (2025), Demir ve diğerleri. https://arxiv.org/abs/2507.01234\n\nDaha fazlasını ister misin?",
+          [("search_papers", {"sorgu": "small language models", "kaynak": "arxiv", "yil": 2025},
+            "Literatür sonuçları (kaynak: arXiv, 'small language models', 2025 ve sonrası):\n"
+            "1. Small Language Models are the Future of Agentic AI (2025)\n   Yazarlar: Peter Belcak, Greg Heinrich, "
+            "Shizhe Diao ve diğerleri | Yayın yeri: arXiv ön baskı\n   Bağlantı: https://arxiv.org/abs/2506.02153\n"
+            "2. Tool Calling with Compact Models on Consumer GPUs (2025)\n   Yazarlar: Elif Demir, Mark Olsen, Kenji Sato "
+            "ve diğerleri | Yayın yeri: arXiv ön baskı\n   Bağlantı: https://arxiv.org/abs/2507.01234")]),
+    ornek("Aralıklı oruç kilo vermede işe yarıyor mu, bununla ilgili araştırma var mı?",
+          "Literatür servislerine şu an ulaşamadım, bu yüzden makale listeleyemiyorum. İnternet bağlantısı geri "
+          "gelince tekrar arayabilirim; o zamana kadar PubMed'de (pubmed.ncbi.nlm.nih.gov) 'intermittent fasting "
+          "weight loss' aramasıyla bakabilirsin.",
+          [("search_papers", {"sorgu": "intermittent fasting weight loss"},
+            "Literatür servislerine ulaşılamadı (PubMed: ConnectionError, OpenAlex: ConnectionError, Semantic "
+            "Scholar: ConnectionError, Crossref: ConnectionError, arXiv: ConnectionError). İnternet bağlantısını kontrol et.")]),
     ornek("Şu yazıyı özetler misin: https://ornekblog.com/verimli-calisma-yontemleri",
           "Yazının özeti:\n\n- **Pomodoro tekniği**: 25 dakika odaklı çalışma, 5 dakika mola.\n- **Günün en önemli "
           "işini sabah yapmak**: Enerji yüksekken zor işi bitirmek.\n- **Bildirimleri kapatmak**: Dikkat "
