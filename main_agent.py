@@ -421,6 +421,9 @@ class LeadAgent:
             hava = yonlendir.hava_cagrisi(user_message + " hava")
             if hava:
                 name, args, note = duzelt("get_weather", hava, user_message, baglam=baglam)
+        if name == "schedule_task" and (not_ := yonlendir.yagmur_yok_notu(
+                user_message, [str(m.get("content") or "") for m in messages[_HISTORY_START:] if m.get("role") == "tool"])):
+            return {"tur": "at", "not": not_}
         if (name == "open_application" and str(args.get("uygulama", "")).lower().startswith("mailto:")
                 and "@" not in str(args.get("uygulama", ""))):
             return {"tur": "sor", "soru": EPOSTA_SORUSU}  # model "mailto:patronun_mail_adresi" uyduruyordu

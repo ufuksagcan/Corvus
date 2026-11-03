@@ -114,6 +114,15 @@ class AjanYonlendirmeTests(unittest.TestCase):
         self.assertEqual([a for a, _ in tools.ran], ["get_weather", "schedule_task"])
         self.assertEqual(tools.ran[1][1]["mesaj"], "film günü")
 
+    def test_yagmur_yoksa_hatirlatma_kurulmaz(self):
+        hava = "Konya (kaynak: Open-Meteo)\nBugün (2 Kasım): 5-14 °C, açık, yağış olasılığı %70\nYarın (3 Kasım): 4-13 °C, parçalı bulutlu, yağış olasılığı %20"
+        agent, _, tools = make_agent([call("get_weather", konum="Konya", gun=2),
+                                      call("schedule_task", mesaj="Şemsiye al", saat="08:00"), "Yağmur beklenmiyor, kurmadım."],
+                                     tool_results={"get_weather": hava})
+        list(agent.run("Yarın Konya'de yağmur yağacaksa saat 08:00'de 'şemsiye al' diye hatırlat, yağmayacaksa hatırlatma kurma"))
+        self.assertEqual([a for a, _ in tools.ran], ["get_weather"])
+        self.assertEqual(Y.yagmur_yok_notu("Yarın yağacaksa hatırlat, yağmayacaksa kurma", [hava.replace("%20", "%80")]), "")
+
     def test_uydurma_eposta_adresinde_alici_sorulur(self):
         agent, _, tools = make_agent([call("open_application", uygulama="mailto:patronun_mail_adresi")])
         olaylar = list(agent.run("Patronuma 'istifa ediyorum' diye mail at"))

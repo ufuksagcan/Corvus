@@ -121,3 +121,27 @@ def sorma_istegi(istek: str, cevap: str) -> str:
     if not _SORMA_RE.search(s) or "?" in (cevap or ""):
         return ""
     return "Bunun için bir hatırlatma kurmamı ister misin?" if "hatırlat" in s else "Bunu yapmamı ister misin?"
+
+
+_YAGARSA_RE = re.compile(r"yağ(acaksa|arsa)|yağmur (yağarsa|varsa|yağacaksa)")
+_YAGMAZSA_KURMA_RE = re.compile(r"yağ(mayacaksa|mazsa).{0,30}(kurma|hatırlatma|gerek yok|bir şey yapma)")
+_GUN_SATIRI = {"bugün": "Bugün", "yarın": "Yarın"}
+
+
+def yagmur_yok_notu(istek: str, hava_sonuclari: list[str]) -> str:
+    """'Yağacaksa hatırlat, yağmayacaksa kurma': hava sonucu yağış beklenmiyor derken model yine kuruyordu
+    (Kaggle 2026-11-03, zincir-006 iki denemede de). Yağış olasılığı %50'nin altındaysa hatırlatmayı atan not."""
+    s = kucuk(istek)
+    if not (_YAGARSA_RE.search(s) and _YAGMAZSA_KURMA_RE.search(s)):
+        return ""
+    gun = "Bugün" if "bugün" in s else "Yarın"
+    for sonuc in reversed(hava_sonuclari):
+        m = re.search(rf"^{gun} \(.*?yağış olasılığı %(\d+)", sonuc or "", re.M)
+        if m:
+            oran = int(m.group(1))
+            if oran < 50:
+                return (f"(Kod notu: hava sonucunda {gun.lower()} yağış olasılığı %{oran}; yağmur beklenmiyor. Kullanıcı bu "
+                        "durumda hatırlatma kurulmamasını istedi: hatırlatma kurma, yağmur beklenmediğini ve "
+                        "hatırlatma kurmadığını söyle.)")
+            return ""
+    return ""
