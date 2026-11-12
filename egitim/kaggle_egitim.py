@@ -17,6 +17,9 @@ Kullanım (Claude bulut ortamında, KAGGLE_API_TOKEN tanımlı):
     python egitim/kaggle_egitim.py log          # defter bitince log'u (kayıp tablosu, hız, örnek cevaplar) yazdırır
     KAGGLE_DEFTER=ufuksacan/kisisel-asistan-egitim-devam python egitim/kaggle_egitim.py baslat --veri ... \\
         --onceki-defter ufuksacan/kisisel-asistan-egitim    # süre dolup yarıda kaldıysa kaldığı yerden sürdürür
+    python egitim/kaggle_egitim.py baslat --model 4b --v2-veri <proje>/veri_temizlik/ikinci_eklenen/egitim_verisi_v2.jsonl \\
+        --epoch 1     # küçük modeller: defter adı -4b / -06b ekiyle ayrılır, adaptör qwen3-4b-asistan-lora.zip
+    python egitim/kaggle_egitim.py durum --model 4b
     python egitim/kaggle_egitim.py baslat --deneme ...      # ayrı defterde (-deneme); 60 konuşma, 12 adım: kurulum, doğrulama ve kaydetme çalışıyor mu
 
 Bittiğinde adaptör defterin çıktısındadır (qwen3-asistan-lora.zip); Kaggle sayfasındaki Output sekmesinden indirilip
@@ -44,15 +47,15 @@ AYARLAR = '''
 import glob, json, lzma, base64, os, random, shutil, subprocess, sys, time
 BASLANGIC = time.time()
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # Unsloth tek GPU kullanır; Slurm kendi verdiğini zaten ayarlar
-TABAN_MODEL = "unsloth/Qwen3-8B-bnb-4bit"  # asistanın bilgisayarda kullandığı modelle aynı
-TOKENIZER = "Qwen/Qwen3-8B"               # resmi sohbet şablonu (asistanla birebir aynı)
+TABAN_MODEL = globals().get("TABAN_MODEL", "unsloth/Qwen3-8B-bnb-4bit")  # asistanın bilgisayarda kullandığı model
+TOKENIZER = globals().get("TOKENIZER", "Qwen/Qwen3-8B")  # resmi sohbet şablonu (Qwen3 ailesinde hepsi aynı)
 MAX_UZUNLUK = 6144
 EN_FAZLA_EPOCH = EPOCH    # kota sınırı; bkz. kaggle_egitim.py
 SABIR = 2
 OGRENME_ORANI = 1e-4
 LORA_R = 16
 DOGRULAMA_ORANI = 0.03 if V2_VERI else 0.06  # Colab defterinde 0.12; v2 tek epoch: doğrulama yalnız ölçü
-CIKTI = "qwen3-asistan-lora"
+CIKTI = globals().get("CIKTI", "qwen3-asistan-lora")
 SURE_SINIRI_SAAT = SURE   # Kaggle oturumu 12 saatte kesilir (kota daha önce de bitebilir); kaydetme için pay
 ARA_KAYIT_ADIM = 5 if DENEME else 50  # bu kadar optimizer adımında bir ara kayıt (çökme olursa kayıp sınırlı kalsın)
 KAYIT_DIZINI = f"{CALISMA}/checkpoints"
@@ -70,7 +73,14 @@ if KUR:  # Kaggle: her oturumda kurulur; EVREN: paketler konteynerde hazır
 print("Kurulum bitti:", gecen(), flush=True)
 subprocess.run("nvidia-smi --query-gpu=name,memory.total --format=csv", shell=True)
 
-if V2_VERI:  # v2: veri üretim defterinin çıktısı girdi olarak bağlı (gömülmez); çağrı başına çiftler + manifest
+if V2_VERI and globals().get("V2_GOMULU"):  # v2 verisi defterin içine gömülü (proje klasöründeki son set)
+    import hashlib
+    ham = lzma.decompress(base64.b64decode(V2_GOMULU))
+    VERI_OZETI = hashlib.sha1(ham).hexdigest()[:12]
+    konusmalar = [json.loads(s) for s in ham.decode("utf-8").splitlines() if s.strip()]
+    manifest = json.loads(lzma.decompress(base64.b64decode(V2_MANIFEST)).decode("utf-8"))
+    print(f"v2 verisi (gömülü, özet {VERI_OZETI}): {sum(len(k['ciftler']) for k in konusmalar)} çift", flush=True)
+elif V2_VERI:  # v2: veri üretim defterinin çıktısı girdi olarak bağlı (gömülmez); çağrı başına çiftler + manifest
     import hashlib
     yollar = sorted(glob.glob(f"{GIRDI}/**/uretilen_v2/egitim_verisi_v2.jsonl", recursive=True))
     assert yollar, "egitim_verisi_v2.jsonl bulunamadı: veri üretim defterinin çıktısı girdi olarak bağlı değil."
@@ -245,9 +255,34 @@ except Exception as e:
 '''
 
 
+# --model: hangi Qwen3 boyutu eğitilecek. Hepsi aynı sohbet şablonunu kullanır, v2 çiftlerinin istem_sha1 denetimi
+# bunu eğitim başında yine doğrular. Adaptör adı modele göre ayrılır ki adapters/ altında karışmasın.
+MODELLER = {
+    "8b": dict(taban="unsloth/Qwen3-8B-bnb-4bit", tokenizer="Qwen/Qwen3-8B", cikti="qwen3-asistan-lora", ek=""),
+    "4b": dict(taban="unsloth/Qwen3-4B-bnb-4bit", tokenizer="Qwen/Qwen3-4B", cikti="qwen3-4b-asistan-lora", ek="-4b"),
+    "0.6b": dict(taban="unsloth/Qwen3-0.6B-bnb-4bit", tokenizer="Qwen/Qwen3-0.6B", cikti="qwen3-0.6b-asistan-lora",
+                 ek="-06b"),
+}
+
+
+def _sikistir(ham: bytes) -> str:
+    return base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
+
+
 def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5, girdi: str = repr("/kaggle/input"),
-                calisma: str = repr("/kaggle/working"), kur: bool = True) -> tuple[str, str]:
-    """Eğitim betiği. `girdi` ve `calisma` Python ifadesidir (EVREN paketi betiğin kendi klasörünü kullanır)."""
+                calisma: str = repr("/kaggle/working"), kur: bool = True, model: str = "8b",
+                v2_veri: Path | None = None) -> tuple[str, str]:
+    """Eğitim betiği. `girdi` ve `calisma` Python ifadesidir (EVREN paketi betiğin kendi klasörünü kullanır).
+    `v2_veri`: egitim_verisi_v2.jsonl yolu (yanında manifest.json); verilirse defterin içine gömülür."""
+    m = MODELLER[model]
+    model_bas = f"TABAN_MODEL = {m['taban']!r}\nTOKENIZER = {m['tokenizer']!r}\nCIKTI = {m['cikti']!r}\n"
+    if v2_veri is not None:
+        ham = v2_veri.read_bytes()
+        bicim = (EGITIM / "bicimlendir.py").read_text(encoding="utf-8")
+        bas = (f"import os\nVERI = ''\nVERI_OZETI = 'v2'\nDENEME = {deneme!r}\nV2_VERI = True\n"
+               f"V2_GOMULU = {_sikistir(ham)!r}\nV2_MANIFEST = {_sikistir((v2_veri.parent / 'manifest.json').read_bytes())!r}\n"
+               f"EPOCH = {epoch}\nSURE = {sure!r}\nGIRDI = {girdi}\nCALISMA = {calisma}\nKUR = {kur!r}\n" + model_bas)
+        return bas + AYARLAR + "\n# --- egitim/bicimlendir.py ---\n" + bicim + EGITIM_KODU, hashlib.sha1(ham).hexdigest()[:12]
     if veri is None:  # v2: veri girdi olarak bağlanan üretim defterinden okunur, özeti defterde hesaplanır
         gomulu, ozet = "", "v2"
     else:
@@ -256,16 +291,21 @@ def defter_kodu(veri: Path | None, deneme: bool, epoch: int, sure: float = 10.5,
         gomulu = base64.b64encode(lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME)).decode()
     bicim = (EGITIM / "bicimlendir.py").read_text(encoding="utf-8")
     bas = (f"import os\nVERI = {gomulu!r}\nVERI_OZETI = {ozet!r}\nDENEME = {deneme!r}\nV2_VERI = {veri is None!r}\n"
-           f"EPOCH = {epoch}\nSURE = {sure!r}\nGIRDI = {girdi}\nCALISMA = {calisma}\nKUR = {kur!r}\n")
+           f"EPOCH = {epoch}\nSURE = {sure!r}\nGIRDI = {girdi}\nCALISMA = {calisma}\nKUR = {kur!r}\n" + model_bas)
     return bas + AYARLAR + "\n# --- egitim/bicimlendir.py ---\n" + bicim + EGITIM_KODU, ozet
 
 
+def defter_adi(model: str, deneme: bool) -> str:
+    ad = os.environ.get("KAGGLE_DEFTER") or DEFTER + MODELLER[model]["ek"]
+    return ad + "-deneme" if deneme else ad  # deneme asıl defterin sürümlerine karışmasın
+
+
 def baslat(veri: Path | None, onceki_defter: str | None, deneme: bool, kuru: bool, v2_defter: str | None = None,
-           epoch: int = 2, sure: float = 10.5):
-    defter = DEFTER + "-deneme" if deneme else DEFTER  # deneme asıl defterin sürümlerine karışmasın
+           epoch: int = 2, sure: float = 10.5, model: str = "8b", v2_veri: Path | None = None):
+    defter = defter_adi(model, deneme)
     if onceki_defter == defter:
         sys.exit("Önceki defter ile başlatılacak defter aynı; KAGGLE_DEFTER ile başka bir defter adı verin.")
-    kod, ozet = defter_kodu(None if v2_defter else veri, deneme, epoch, sure)
+    kod, ozet = defter_kodu(None if v2_defter else veri, deneme, epoch, sure, model=model, v2_veri=v2_veri)
     compile(kod, "egitim.py", "exec")
     df = GECICI / defter.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -293,16 +333,19 @@ def main():
     p.add_argument("--kuru", action="store_true", help="hiçbir şey göndermeden defter klasörünü hazırla")
     p.add_argument("--v2-defter", help="v2 veri üretim defteri (kullanıcı/slug): çıktısındaki egitim_verisi_v2.jsonl "
                                        "girdi olarak bağlanır, --veri kullanılmaz")
+    p.add_argument("--v2-veri", type=Path, help="egitim_verisi_v2.jsonl (yanında manifest.json): defterin içine gömülür; "
+                                                 "veri GitHub'a girmez, proje klasöründen okunur")
+    p.add_argument("--model", default="8b", choices=list(MODELLER), help="eğitilecek Qwen3 boyutu")
     p.add_argument("--epoch", type=int, default=2, help="en fazla epoch (v2 için 1 önerilir: çift bütçesi buna göre)")
     p.add_argument("--sure", type=float, default=10.5, help="eğitimin ara kaydı yazıp duracağı süre (saat); "
                                                             "haftalık kota bundan azsa onun altında verin")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru, a.v2_defter, a.epoch, a.sure)
+        baslat(a.veri, a.onceki_defter, a.deneme, a.kuru, a.v2_defter, a.epoch, a.sure, a.model, a.v2_veri)
     elif a.islem == "durum":
-        print(kaggle("kernels", "status", DEFTER + "-deneme" if a.deneme else DEFTER, yakala=True))
+        print(kaggle("kernels", "status", defter_adi(a.model, a.deneme), yakala=True))
     else:
-        print(_log(DEFTER + "-deneme" if a.deneme else DEFTER))
+        print(_log(defter_adi(a.model, a.deneme)))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ Kullanım (Claude bulut ortamında, KAGGLE_API_TOKEN tanımlı):
     python egitim/kaggle_test.py baslat --tekrar 2      # yereldeki temel ölçümle aynı tekrar (iki kat süre)
     KAGGLE_DEFTER=ufuksacan/kisisel-asistan-test-pr2 python egitim/kaggle_test.py baslat --adaptorsuz --tekrar 2 \\
         --dal origin/claude/kod-duzeltmeleri-bulut-r1v394    # bir daldaki kodu adaptörsüz ölç (iki GPU'ya bölünmüş)
+    python egitim/kaggle_test.py baslat --model 4b --dal origin/<dal>   # 4B: temel model ile 4B adaptörü yan yana
     python egitim/kaggle_test.py durum
     python egitim/kaggle_test.py log
     KAGGLE_DEFTER=ufuksacan/kisisel-asistan-test python egitim/veri/kaggle_bulut.py indir --log-ile   # sonuc.zip
@@ -32,6 +33,7 @@ EGITIM = Path(__file__).resolve().parent
 KOK = EGITIM.parent
 sys.path.insert(0, str(EGITIM / "veri"))
 from kaggle_bulut import _log, kaggle  # noqa: E402
+from kaggle_egitim import MODELLER  # noqa: E402
 
 KULLANICI = os.environ.get("KAGGLE_KULLANICI", "ufuksacan")
 DEFTER = os.environ.get("KAGGLE_DEFTER", f"{KULLANICI}/kisisel-asistan-test")
@@ -54,20 +56,26 @@ subprocess.run('pip install -q "transformers>=5.0" bitsandbytes peft accelerate 
 import transformers, torch
 print("transformers", transformers.__version__, "| torch", torch.__version__, "| GPU", torch.cuda.device_count(), flush=True)
 from huggingface_hub import snapshot_download
-snapshot_download("unsloth/Qwen3-8B-bnb-4bit")
-snapshot_download("Qwen/Qwen3-8B", allow_patterns=["*.json", "*.txt", "*.model", "*.jinja"])
+snapshot_download(MODEL["taban"])
+snapshot_download(MODEL["tokenizer"], allow_patterns=["*.json", "*.txt", "*.model", "*.jinja"])
 print("Kurulum ve model indirme bitti:", gecen(), flush=True)
 
 zipfile.ZipFile(io.BytesIO(base64.b64decode(KOD))).extractall(f"{W}/repo")
 yol = f"{W}/repo/llm_manager.py"
 metin = open(yol, encoding="utf-8").read()
 open(yol, "w", encoding="utf-8").write(metin.replace("torch.bfloat16", "torch.float16"))  # T4'te bf16 yok
+yol = f"{W}/repo/config.py"  # test edilen model (4B / 0.6B): asistan aynı kodla bu modeli yükler
+metin = open(yol, encoding="utf-8").read()
+for eski, yeni in (('"unsloth/Qwen3-8B-bnb-4bit"', repr(MODEL["taban"])), ('"Qwen/Qwen3-8B"', repr(MODEL["tokenizer"]))):
+    assert eski in metin, f"config.py içinde {eski} yok"
+    metin = metin.replace(eski, yeni)
+open(yol, "w", encoding="utf-8").write(metin)
 os.makedirs(f"{W}/yer_tutucu", exist_ok=True)
 open(f"{W}/yer_tutucu/pyautogui.py", "w").write("FAILSAFE = True\\nPAUSE = 0.05\\n")
 for is_ in PLAN:
     shutil.copytree(f"{W}/repo", f"{W}/{is_['ad']}")
     if is_["adaptor"]:
-        adaptor = glob.glob("/kaggle/input/**/qwen3-asistan-lora/adapter_config.json", recursive=True)
+        adaptor = glob.glob(f"/kaggle/input/**/{MODEL['cikti']}/adapter_config.json", recursive=True)
         assert adaptor, "Adaptör bulunamadı: eğitim defterinin çıktısı girdi olarak bağlı değil."
         shutil.copytree(os.path.dirname(adaptor[0]), f"{W}/{is_['ad']}/adapters/qwen3-asistan-lora")
 
@@ -142,8 +150,14 @@ BOLUM = (["arac_secimi", "arguman", "eksik_bilgi", "enjeksiyon", "arac_hatasi"],
          ["zincir", "aracsiz", "guvenlik", "uzun_baglam", "yazim_argo"])
 
 
+def defter_adi(model: str) -> str:
+    return os.environ.get("KAGGLE_DEFTER") or f"{KULLANICI}/kisisel-asistan-test" + MODELLER[model]["ek"]
+
+
 def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | None, adaptorsuz: bool,
-           test_seti: str = "zorlu", adaptor_defteri: str = ADAPTOR_DEFTERI):
+           test_seti: str = "zorlu", adaptor_defteri: str | None = None, model: str = "8b"):
+    DEFTER = defter_adi(model)
+    adaptor_defteri = adaptor_defteri or ADAPTOR_DEFTERI + MODELLER[model]["ek"]
     if adaptorsuz:
         plan = [dict(ad="kod_a", gpu=0, adaptor=False, arac_secimi=True, kategoriler=BOLUM[0]),
                 dict(ad="kod_b", gpu=1, adaptor=False, arac_secimi=False, kategoriler=BOLUM[1])]
@@ -151,7 +165,7 @@ def baslat(tekrar: int, tekrar_arac: int, sure: float, kuru: bool, dal: str | No
         plan = [dict(ad="temel", gpu=0, adaptor=False, arac_secimi=True, kategoriler=None),
                 dict(ad="adaptorlu", gpu=1, adaptor=True, arac_secimi=True, kategoriler=None)]
     kod = (f"KOD = {kod_paketi(dal)!r}\nTEKRAR = {tekrar}\nTEKRAR_ARAC = {tekrar_arac}\nSURE_SINIRI_SAAT = {sure}\n"
-           f"PLAN = {plan!r}\nBIRLESTIR = {adaptorsuz!r}\nSET = {test_seti!r}\n" + DEFTER_KODU)
+           f"PLAN = {plan!r}\nBIRLESTIR = {adaptorsuz!r}\nSET = {test_seti!r}\nMODEL = {MODELLER[model]!r}\n" + DEFTER_KODU)
     compile(kod, "test.py", "exec")
     df = GECICI / DEFTER.split("/")[1]
     df.mkdir(parents=True, exist_ok=True)
@@ -179,15 +193,16 @@ def main():
                    help="adaptör karşılaştırması yerine aynı kodu iki GPU'da kategorileri bölerek koş")
     p.add_argument("--set", default="zorlu", choices=["zorlu", "gizli"],
                    help="gizli: MASSIVE test bölümü ve UFUK'un istekleri (tests/gizli_test); eğitimde hiç görülmez")
-    p.add_argument("--adaptor-defteri", default=ADAPTOR_DEFTERI, help="adaptörün alınacağı eğitim defteri")
+    p.add_argument("--adaptor-defteri", help="adaptörün alınacağı eğitim defteri (varsayılan: modelin eğitim defteri)")
+    p.add_argument("--model", default="8b", choices=list(MODELLER), help="test edilecek Qwen3 boyutu")
     p.add_argument("--kuru", action="store_true")
     a = p.parse_args()
     if a.islem == "baslat":
-        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru, a.dal, a.adaptorsuz, a.set, a.adaptor_defteri)
+        baslat(a.tekrar, a.tekrar_arac, a.sure, a.kuru, a.dal, a.adaptorsuz, a.set, a.adaptor_defteri, a.model)
     elif a.islem == "durum":
-        print(kaggle("kernels", "status", DEFTER, yakala=True))
+        print(kaggle("kernels", "status", defter_adi(a.model), yakala=True))
     else:
-        print(_log(DEFTER))
+        print(_log(defter_adi(a.model)))
 
 
 if __name__ == "__main__":
