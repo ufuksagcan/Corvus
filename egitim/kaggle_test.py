@@ -46,6 +46,7 @@ BASLANGIC = time.time()
 os.environ["TZ"] = "Europe/Istanbul"
 time.tzset()
 W = "/kaggle/working"
+SET_ARG = "" if SET == "zorlu" else f"--set {SET} "  # eski dallardaki calistir.py --set bilmez
 
 
 def gecen():
@@ -86,7 +87,7 @@ def kos(is_):
     komutlar = [f"cd {W}/{ad}"]
     if is_["arac_secimi"]:
         komutlar.append(f"python -u tests/arac_secimi.py --tekrar {TEKRAR_ARAC} > {W}/{ad}_arac_secimi.txt 2>&1")
-    zorlu = f"python -u tests/zorlu_test/calistir.py --set {SET} --tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl"
+    zorlu = f"python -u tests/zorlu_test/calistir.py {SET_ARG}--tekrar {TEKRAR} --cikti {W}/{ad}_zorlu.jsonl"
     for kat in is_["kategoriler"] or [None]:
         komutlar.append(f"{zorlu}{f' --kategori {kat}' if kat else ''} >> {W}/{ad}_zorlu_log.txt 2>&1")
     return subprocess.Popen("; ".join(komutlar), shell=True, env=env)
@@ -114,7 +115,7 @@ for ad in adlar:
         print(f"\\n===== {ad}: arac_secimi =====")
         print("".join(open(f"{W}/{ad}_arac_secimi.txt", encoding="utf-8").readlines()[-45:]))
     if os.path.exists(f"{W}/{ad}_zorlu.jsonl"):
-        subprocess.run(f"cd {W}/{ad} && python tests/zorlu_test/calistir.py --set {SET} --ozet {W}/{ad}_zorlu.jsonl", shell=True,
+        subprocess.run(f"cd {W}/{ad} && python tests/zorlu_test/calistir.py {SET_ARG}--ozet {W}/{ad}_zorlu.jsonl", shell=True,
                        env={**os.environ, "PYTHONPATH": f"{W}/yer_tutucu"})
         print(f"===== {ad}: zorlu test =====")
         print("".join(open(f"{W}/{ad}_zorlu.md", encoding="utf-8").readlines()[:20]))

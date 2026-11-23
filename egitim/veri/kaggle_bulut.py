@@ -142,8 +142,8 @@ AKTAR = f"{KULLANICI}/kisisel-asistan-cikti-aktar"
 # harcamaz) üretim defterinin çıktısını girdi olarak bağlar ve sonuc.zip'i base64 satırları olarak log'a yazar.
 # Log, API yanıtının içinde gelir (api.kaggle.com).
 AKTAR_KODU = '''import base64, glob
-z = sorted(glob.glob('/kaggle/input/**/sonuc.zip', recursive=True))
-assert z, 'sonuc.zip girdi olarak bağlı değil'
+z = sorted(glob.glob('/kaggle/input/**/' + DOSYA, recursive=True))
+assert z, DOSYA + ' girdi olarak bağlı değil'
 b = base64.b64encode(open(z[0], 'rb').read()).decode()
 print('AKTAR_BASLA', len(b), flush=True)
 for i in range(0, len(b), 8000):
@@ -165,7 +165,8 @@ def _log(defter: str) -> str:
     return "".join(x.get("data", "") for x in json.loads(yanit.log or "[]"))
 
 
-def indir(log_ile: bool = False):
+def indir(log_ile: bool = False, dosya: str = "sonuc.zip"):
+    """dosya: log üzerinden alınacak çıktı (eğitim defterinde ör. qwen3-4b-asistan-lora.zip)."""
     shutil.rmtree(CIKTI, ignore_errors=True)
     CIKTI.mkdir(parents=True)
     (CIKTI / "kayit_log.txt").write_text(_log(DEFTER), encoding="utf-8")
@@ -176,7 +177,7 @@ def indir(log_ile: bool = False):
     df = GECICI / "aktar"
     shutil.rmtree(df, ignore_errors=True)
     df.mkdir(parents=True)
-    (df / "aktar.py").write_text(AKTAR_KODU, encoding="utf-8")
+    (df / "aktar.py").write_text(f"DOSYA = {dosya!r}\n" + AKTAR_KODU, encoding="utf-8")
     (df / "kernel-metadata.json").write_text(json.dumps({
         "id": AKTAR, "title": "kisisel asistan cikti aktar", "code_file": "aktar.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_internet": False,
@@ -198,8 +199,8 @@ def indir(log_ile: bool = False):
     b = "".join(parcalar[i] for i in sorted(parcalar))
     if uzunluk is None or len(b) != uzunluk:
         sys.exit(f"Aktarma eksik: {len(b)}/{uzunluk} karakter (log kesilmiş olabilir).")
-    (CIKTI / "sonuc.zip").write_bytes(base64.b64decode(b))
-    shutil.unpack_archive(CIKTI / "sonuc.zip", CIKTI / "uretilen")
+    (CIKTI / dosya).write_bytes(base64.b64decode(b))
+    shutil.unpack_archive(CIKTI / dosya, CIKTI / "uretilen")
     print("Log üzerinden alındı:", sorted(p.name for p in (CIKTI / "uretilen").iterdir()))
 
 
@@ -208,13 +209,14 @@ def main():
     p.add_argument("islem", choices=["baslat", "durum", "indir"])
     p.add_argument("--kuru", action="store_true", help="hiçbir şey göndermeden klasörleri hazırla")
     p.add_argument("--log-ile", action="store_true", help="indir: dosyaları log üzerinden al (kaggleusercontent kapalıysa)")
+    p.add_argument("--dosya", default="sonuc.zip", help="indir --log-ile: defter çıktısındaki hangi zip alınsın")
     p.add_argument("--gomulu", action="store_true", help="paketi defterin içine göm (veri seti yükleme yok)")
     p.add_argument("--onceki-defter", help="çıktısı kaldığı yerden sürdürülecek defter (kullanıcı/slug)")
     p.add_argument("--yeniden", nargs="*", default=[],
                    help="önceki çıktı bağlıyken yeniden çalışacak aşamalar, ör. senaryo:enjeksiyon,guvenlik yargic")
     a = p.parse_args()
     {"baslat": lambda: baslat(a.kuru, a.onceki_defter, a.gomulu, " ".join(a.yeniden)), "durum": durum,
-     "indir": lambda: indir(a.log_ile)}[a.islem]()
+     "indir": lambda: indir(a.log_ile, a.dosya)}[a.islem]()
 
 
 if __name__ == "__main__":
