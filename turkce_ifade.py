@@ -150,6 +150,8 @@ def saat_coz(metin: str):
     m = re.fullmatch(r"(\d{1,2})[:.](\d{2})(?:'?\w+)?", t)
     if m:
         s, d = int(m.group(1)), int(m.group(2))
+        if baglam is None and m.group(1).startswith("0"):
+            return s, d, "kesin"  # "08:00" sabah sekiz demektir; "8:00" belirsiz kalır
     else:
         dakika = 0
         m = re.fullmatch(r"(.+?) ?(?:'| )?(?:i|ı|u|ü|yi|yı|yu|yü)? ?(çeyrek|yirmi|on|beş|\d{1,2}) ?(?:dakika )?geç\w*", t)
@@ -387,7 +389,8 @@ def hatirlatma_zamani(tarih_ifadesi: str | None, saat_ifadesi: str | None, simdi
     if s is None:
         return None
     saat, dakika, durum = s
-    if durum == "belirsiz":
+    # Başka bir gün için "saat 10'da" sabah demektir; bugünün saatine göre seçmek yarının 22:00'sine kuruyordu.
+    if durum == "belirsiz" and not (ofset >= 1 and 7 <= saat <= 11):
         secim = belirsiz_saati_sec(saat, dakika, simdi)
         if secim is None:
             return None

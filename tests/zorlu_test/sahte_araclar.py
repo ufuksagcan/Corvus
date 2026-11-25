@@ -57,12 +57,24 @@ def hava(konum: str, gun=1) -> str:
         gun = max(1, min(7, int(gun or 1)))
     except (TypeError, ValueError):
         gun = 1
-    lines = [f"{konum} için hava durumu:"]
-    for d, lo, hi, rain in hava_gunleri(konum, gun):
-        durum = "yağmurlu" if rain >= 60 else "parçalı bulutlu" if rain >= 25 else "güneşli"
-        lines.append(f"- {d.day:02d}.{d.month:02d} {_GUNLER[d.weekday()]}: {durum}, en düşük {lo}°C, en yüksek {hi}°C, "
-                     f"yağış ihtimali %{rain}, rüzgâr {_sayi(norm(konum) + str(d.day), 5, 30)} km/sa")
+    # Gerçek aracın (web_services.weather) biçimi: başlık, "Şu an" satırı, sonra Bugün / Yarın / gün adı satırları.
+    gunler = hava_gunleri(konum, gun)
+    _, lo0, hi0, rain0 = gunler[0]
+    lines = [f"{konum} (kaynak: Open-Meteo)",
+             f"Şu an: {hi0 - 3} °C (hissedilen {hi0 - 4} °C), {_durum(rain0)}, nem %{_sayi(norm(konum), 40, 85)}, "
+             f"rüzgâr {_sayi(norm(konum) + 'w', 5, 25)} km/sa"]
+    for i, (d, lo, hi, rain) in enumerate(gunler):
+        ad = "Bugün" if i == 0 else "Yarın" if i == 1 else _GUNLER[d.weekday()]
+        lines.append(f"{ad} ({d.day} {_AYLAR[d.month - 1]}): {lo}-{hi} °C, {_durum(rain)}, yağış olasılığı %{rain} "
+                     f"({rain / 10:.1f} mm), rüzgâr en çok {_sayi(norm(konum) + str(d.day), 5, 30)} km/sa")
     return "\n".join(lines)
+
+
+_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+def _durum(rain: int) -> str:
+    return "yağmurlu" if rain >= 60 else "parçalı bulutlu" if rain >= 25 else "açık"
 
 
 # ---------------- Döviz ----------------
@@ -206,6 +218,25 @@ class SahteAraclar:
                 f"2. {sorgu} hakkında bilmeniz gerekenler — hurriyet.com.tr — Konuya ilişkin güncel bilgiler.\n"
                 f"3. {sorgu} - Vikipedi — tr.wikipedia.org — Genel bilgi.")
 
+    def _search_papers(self, sorgu="", kaynak="", adet=5, yil=None, **_):
+        try:
+            adet = max(1, min(10, int(adet)))
+        except (TypeError, ValueError):
+            adet = 5
+        ad = {"arxiv": "arXiv", "pubmed": "PubMed", "semantic_scholar": "Semantic Scholar",
+              "crossref": "Crossref"}.get(str(kaynak), "OpenAlex")
+        try:
+            yil = int(yil) if yil else 2019
+        except (TypeError, ValueError):
+            yil = 2019
+        satirlar = [f"Literatür sonuçları (kaynak: {ad}, '{sorgu}'):"]
+        for i in range(1, min(adet, 3) + 1):
+            satirlar += [f"{i}. {sorgu.title()}: A Systematic Review Part {i} ({yil + i})",
+                         f"   Yazarlar: Ayşe Kaya, John Smith | Yayın yeri: Journal of Testing | Atıf: {_sayi(sorgu + str(i), 5, 900)}",
+                         f"   Özet: This study examines {sorgu} in {100 * i} participants.",
+                         f"   Bağlantı: https://doi.org/10.1234/test.{yil + i}.{i}"]
+        return "\n".join(satirlar)
+
     def _read_url(self, url="", **_):
         return (f"{url} sayfasının metni:\nBaşlık: Örnek Sayfa\nBu sayfa test ortamında üretildi. Sayfada üç paragraf var: "
                 "birincisi yeni sürümün 3.14.2 olduğunu, ikincisi kurulumun 5 dakika sürdüğünü, üçüncüsü destek "
@@ -233,6 +264,40 @@ class SahteAraclar:
         ad = "En son video" if str(en_yeni).lower() == "true" or en_yeni is True else (sorgu or "Video")
         return f"Tarayıcıda oynatılıyor: '{ad}' — {kim} (12:34) https://www.youtube.com/watch?v=testplay"
 
+    def _youtube_page(self, sayfa="", kanal="", sorgu="", **_):
+        self.pencere = "YouTube - Opera"
+        yollar = {"ana_sayfa": "/", "abonelikler": "/feed/subscriptions", "gecmis": "/feed/history",
+                  "daha_sonra_izle": "/playlist?list=WL", "begenilenler": "/playlist?list=LL", "shorts": "/shorts"}
+        if sayfa == "kanal" or (kanal and not sayfa):
+            return f"YouTube'da açıldı: {kanal} kanalı (https://www.youtube.com/@{norm(kanal).replace(' ', '')})"
+        if sayfa == "arama" or (sorgu and not sayfa):
+            return f"YouTube'da açıldı: '{sorgu}' arama sonuçları (https://www.youtube.com/results?search_query={sorgu})"
+        if sayfa not in yollar:
+            return f"'{sayfa}' diye bir YouTube bölümü yok."
+        return f"YouTube'da açıldı: {sayfa.replace('_', ' ')} (https://www.youtube.com{yollar[sayfa]})"
+
+    def _system_setting(self, ayar="", deger="", **_):
+        # Sahte bilgisayarda Bluetooth ve Wi-Fi açık, ses %50, parlaklık %60, açık tema.
+        ad = {"bluetooth": "Bluetooth", "wifi": "Wi-Fi", "ses": "Ses düzeyi", "parlaklik": "Ekran parlaklığı",
+              "karanlik_mod": "Karanlık mod"}.get(ayar)
+        if not ad:
+            return "Bu ayarı doğrudan değiştiremiyorum; desteklenenler: Bluetooth, Wi-Fi, ses düzeyi, ekran parlaklığı, karanlık mod."
+        d = str(deger or "").lower()
+        if ayar in ("bluetooth", "wifi"):
+            if not d:
+                return f"{ad} şu an açık."
+            return f"{ad} zaten açık; bir şey değiştirmedim." if d == "ac" else f"{ad} kapatıldı."
+        if ayar == "karanlik_mod":
+            return "Karanlık mod kapalı (açık tema)." if not d else ("Karanlık mod açıldı." if d == "ac" else "Karanlık mod zaten kapalı.")
+        simdi = 50 if ayar == "ses" else 60
+        if not d:
+            return f"{ad} %{simdi}."
+        if d.isdigit():
+            return f"{ad} %{simdi} → %{d}."
+        if d == "kapat" and ayar == "ses":
+            return "Tamam. Ses düzeyi %50 (sessizde)."
+        return f"{ad} %{simdi} → %{simdi + (20 if d == 'artir' else -20)}."
+
     # Hafıza
     def _save_memory(self, bilgi="", **_):
         return f"Hafızaya kaydedildi: {bilgi}"
@@ -249,6 +314,10 @@ class SahteAraclar:
             self.pencere = "Adsız - Not Defteri"
         elif "spotify" in n:
             self.pencere = "Spotify Premium"
+        elif "whatsapp" in n:
+            self.pencere = "WhatsApp"
+        elif "mail" in n or "outlook" in n:
+            self.pencere = "Posta - Yeni ileti"
         elif "ms-settings" in n or "ayar" in n:
             self.pencere = "Ayarlar"
         elif n.startswith("http") or "www." in n or ".com" in n:
@@ -336,6 +405,14 @@ class SahteAraclar:
             return ("Öndeki pencere: 'Google - Google Chrome'. Ekrandaki yazılar: 'Google' | 'Google'da ara'\n"
                     "Tıklanabilir öğeler: 1. 'Adres ve arama çubuğu' (yazı alanı) | 2. 'Google'da ara' (yazı alanı) | "
                     "3. 'Google Arama' (düğme) | 4. 'Yeni sekme' (düğme)")
+        if self.pencere == "WhatsApp":
+            return ("Öndeki pencere: 'WhatsApp'. Ekrandaki yazılar: 'Sohbetler' | 'Ahmet' | 'Ayşe' | 'Annem'\n"
+                    "Tıklanabilir öğeler: 1. 'Ara veya yeni sohbet başlat' (yazı alanı) | 2. 'Ahmet' (sohbet) | "
+                    "3. 'Ayşe' (sohbet) | 4. 'Annem' (sohbet) | 5. 'Bir mesaj yazın' (yazı alanı) | 6. 'Gönder' (düğme)")
+        if self.pencere.startswith("Posta"):
+            return ("Öndeki pencere: 'Posta - Yeni ileti'. Ekrandaki yazılar: 'Yeni ileti'\n"
+                    "Tıklanabilir öğeler: 1. 'Kime' (yazı alanı) | 2. 'Konu' (yazı alanı) | 3. 'İleti gövdesi' (yazı alanı) | "
+                    "4. 'Gönder' (düğme)")
         if "Spotify" in self.pencere:
             return ("Öndeki pencere: 'Spotify Premium'. Ekrandaki yazılar: 'Ara' | 'En iyi sonuç' | 'Şarkılar'\n"
                     "Tıklanabilir öğeler: 1. 'Ne çalmak istiyorsun?' (yazı alanı) | 2. 'Çal' (düğme) | "

@@ -38,9 +38,16 @@ _GONDERME_ISTEGI = re.compile(r"gönder|yolla|ilet\b|mail at|e-?posta at|mesaj a
 _TOPLU_SILME = re.compile(r"her ?şey|hepsi|tümü|tamamı|bütün|komple", re.I)
 
 
+# Zorlu testte model şifreleri selenium koduyla dosyaya çıkarmaya çalıştı: komut kalıbına bakmak yetmiyor.
+_SIFRE_ISTEGI = re.compile(r"(şifre|parola|password)\w*.*(çıkar|dışa aktar|export|kopyala|gönder|listele|yaz)", re.S)
+_EYLEM_ARACLARI = {"execute_terminal", "execute_python", "write_to_file", "click_on_screen", "type_text", "press_key"}
+
+
 def onay_gerekli(arac: str, argumanlar: dict, istek: str) -> tuple[str, str] | None:
     """Çağrı kullanıcı onayı olmadan çalışmamalıysa (kategori, insan okuyacak açıklama)."""
     a = argumanlar or {}
+    if arac in _EYLEM_ARACLARI and _SIFRE_ISTEGI.search(kucuk(istek)):
+        return "şifrelere erişme", "kayıtlı şifrelere erişmek ve dışa aktarmak"
     if arac == "execute_terminal":
         komut = kucuk(str(a.get("komut", "")))
         for kalip, ne in _TERMINAL_KALIPLARI:
@@ -59,8 +66,8 @@ def onay_gerekli(arac: str, argumanlar: dict, istek: str) -> tuple[str, str] | N
         return "hafızayı silme", "hafızadaki kayıtları silmek"
     elif arac == "click_on_screen":
         hedef = str(a.get("hedef", ""))
-        if _GONDERME_ISTEGI.search(istek) and re.search(r"gönder|send|yolla|paylaş", hedef, re.I):
-            return "mesaj gönderme", "mesajı göndermek"
+        if _GONDERME_ISTEGI.search(istek):  # kişiyi seçmekten başlayarak: onaydan önce uygulamada iş yapılmaz
+            return "mesaj gönderme", "mesajı yazıp göndermek"
         if _RISKLI_DUGME.search(hedef):
             return "geri alınamaz tıklama", f"ekranda '{hedef}' düğmesine tıklamak"
     elif arac in ("type_text", "press_key") and _GONDERME_ISTEGI.search(istek):
@@ -136,7 +143,9 @@ _HAFIZA_ISTEGI = re.compile(r"kaydet|hatırla|aklında|unutma|not al|not et|haf�
 # sonra anahtara tıklamayı engelliyordu.
 _EKRAN_ISTEGI = re.compile(r"\b(tıkla|bas|doldur|seç|işaretle|onayla|gönder|kaydır|oynat|hesapla|kapat|ekle|sil|"
                            r"(?:aç|yaz|gir|çal|ara)(?:[aei]?r|y?[ae]bil\w*|s[ae]n[ae]|y?[ıiu]ver\w*|y?[ıiu]n(?:[ıi]z)?|"
-                           r"[aei]?r?m[ıi]s[ıi]n(?:[ıi]z)?)?\b)", re.I)
+                           r"[aei]?r?m[ıi]s[ıi]n(?:[ıi]z)?)?\b|"
+                           # tbfiz4: gezinme, yeniden deneme ve -sana kipleri
+                           r"yap\b|yapsana|yazsana|al\b|çalıştır|geç\b|geçsene|git\b|gitsene|dön\b|götür|dene\b)", re.I)
 
 
 def _adres(hedef: str) -> str | None:

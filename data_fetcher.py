@@ -19,7 +19,7 @@ from config import config  # noqa: E402
 MODELLER = [
     (config.LLM_TOKENIZER_ID, ["*.json", "*.txt", "*.jinja"], "sohbet şablonu"),
     (config.EMBEDDING_MODEL_ID, ["*.json", "*.txt", "model.safetensors", "*.model", "1_Pooling/*"], "hafıza (~0.5 GB)"),
-    (config.LLM_MODEL_ID, ["*.json", "*.safetensors", "*.txt", "*.jinja"], "dil modeli (~6 GB)"),
+    (config.LLM_MODEL_ID, ["*.json", "*.safetensors", "*.txt", "*.jinja"], "dil modeli (4B ~3 GB, 8B ~6 GB)"),
     (config.VISION_MODEL_ID, ["*.json", "*.safetensors", "*.txt", "*.jinja"], "görme modeli (~4.3 GB)"),
 ]
 

@@ -90,11 +90,14 @@ function stepView(step) {
   const t = (running, finished) => (done ? finished : running);
   switch (step.arac) {
     case "search_web": return ["search", t("Web'de aranıyor", "Web'de arandı") + `: ${a.sorgu ?? ""}`];
+    case "search_papers": return ["search", t("Makale aranıyor", "Makale arandı") + `: ${a.sorgu ?? ""}${a.kaynak ? " · " + a.kaynak : ""}`];
     case "read_url": return ["globe", t("Sayfa okunuyor", "Sayfa okundu") + `: ${short((a.url || "").replace(/^https?:\/\/(www\.)?/, ""), 50)}`];
     case "get_weather": return ["cloud", t("Hava durumuna bakılıyor", "Hava durumu") + `: ${a.konum ?? ""}`];
     case "get_exchange_rate": return ["coins", t("Kur alınıyor", "Döviz kuru") + `: ${a.miktar ? a.miktar + " " : ""}${a.kaynak ?? ""} → ${a.hedef || "TRY"}`];
     case "youtube_search": return ["play", t("YouTube'da aranıyor", "YouTube'da arandı") + `: ${[a.kanal, a.sorgu].filter(Boolean).join(" · ")}`];
     case "youtube_play": return ["play", t("Video açılıyor", "Video açıldı") + `: ${[a.kanal, a.en_yeni ? "en yeni video" : a.sorgu].filter(Boolean).join(" · ")}`];
+    case "youtube_page": return ["play", t("YouTube açılıyor", "YouTube açıldı") + `: ${[(a.sayfa || "").replace(/_/g, " "), a.kanal, a.sorgu].filter(Boolean).join(" · ")}`];
+    case "system_setting": return ["monitor", t("Ayar değiştiriliyor", "Ayar") + `: ${(a.ayar || "").replace(/_/g, " ")}${a.deger ? " · " + a.deger : ""}`];
     case "save_memory": return ["bookmark", t("Hafızaya kaydediliyor", "Hafızaya kaydedildi") + `: ${a.bilgi ?? ""}`];
     case "forget_memory": return ["bookmark", t("Hafızadan siliniyor", "Hafızadan silindi") + `: ${a.bilgi ?? ""}`];
     case "open_application": return ["open", t("Açılıyor", "Açıldı") + `: ${a.uygulama ?? ""}`];

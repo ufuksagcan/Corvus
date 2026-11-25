@@ -67,9 +67,15 @@ metin = open(yol, encoding="utf-8").read()
 open(yol, "w", encoding="utf-8").write(metin.replace("torch.bfloat16", "torch.float16"))  # T4'te bf16 yok
 yol = f"{W}/repo/config.py"  # test edilen model (4B / 0.6B): asistan aynı kodla bu modeli yükler
 metin = open(yol, encoding="utf-8").read()
-for eski, yeni in (('"unsloth/Qwen3-8B-bnb-4bit"', repr(MODEL["taban"])), ('"Qwen/Qwen3-8B"', repr(MODEL["tokenizer"]))):
-    assert eski in metin, f"config.py içinde {eski} yok"
-    metin = metin.replace(eski, yeni)
+if "ASISTAN_MODEL" in metin:  # yeni config.py: model .env/ortam değişkeniyle seçilir
+    boyut = {"qwen3-asistan-lora": "8b", "qwen3-4b-asistan-lora": "4b", "qwen3-0.6b-asistan-lora": "0.6b"}[MODEL["cikti"]]
+    os.environ["ASISTAN_MODEL"] = boyut
+    MODEL["adaptor_klasoru"] = MODEL["cikti"]
+else:  # eski config.py: model adı sabit yazılı, adaptör qwen3-asistan-lora klasöründe aranır
+    for eski, yeni in (('"unsloth/Qwen3-8B-bnb-4bit"', repr(MODEL["taban"])), ('"Qwen/Qwen3-8B"', repr(MODEL["tokenizer"]))):
+        assert eski in metin, f"config.py içinde {eski} yok"
+        metin = metin.replace(eski, yeni)
+    MODEL["adaptor_klasoru"] = "qwen3-asistan-lora"
 open(yol, "w", encoding="utf-8").write(metin)
 os.makedirs(f"{W}/yer_tutucu", exist_ok=True)
 open(f"{W}/yer_tutucu/pyautogui.py", "w").write("FAILSAFE = True\\nPAUSE = 0.05\\n")
@@ -78,7 +84,7 @@ for is_ in PLAN:
     if is_["adaptor"]:
         adaptor = glob.glob(f"/kaggle/input/**/{MODEL['cikti']}/adapter_config.json", recursive=True)
         assert adaptor, "Adaptör bulunamadı: eğitim defterinin çıktısı girdi olarak bağlı değil."
-        shutil.copytree(os.path.dirname(adaptor[0]), f"{W}/{is_['ad']}/adapters/qwen3-asistan-lora")
+        shutil.copytree(os.path.dirname(adaptor[0]), f"{W}/{is_['ad']}/adapters/{MODEL['adaptor_klasoru']}")
 
 
 def kos(is_):

@@ -215,11 +215,46 @@ _ACMA_RE = re.compile(r"\baçma\b|\boynatma\b|sadece (söyle|listele|göster|yaz
                       r"açmadan|açmana gerek yok", re.I)
 
 
-def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None):
-    """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner."""
+# ---------------------------------------------------------------- kısayollar
+def dogrudan_tus(istek: str) -> str | None:
+    """İstek açıkça bir tuş/kısayol ise o tuş: 'Ctrl+S yap' -> ctrl+s, 'hepsini seç' -> ctrl+a."""
+    t = kucuk(istek)
+    m = re.search(r"\b((?:ctrl|alt|shift|win)(?:\s*\+\s*(?:ctrl|alt|shift|win|[a-z0-9]+))+)\b", t)
+    if m:
+        return re.sub(r"\s+", "", m.group(1))
+    if re.search(r"\b(hepsini|tümünü|tamamını) seç", t):
+        return "ctrl+a"
+    if re.search(r"pencereleri\s+(kapat\s+)?(hepsini\s+)?küçült|hepsini küçült|masaüstünü göster", t):
+        return "win+d"
+    return None
+
+
+def kisayol_emri(istek: str) -> str | None:
+    """Kısayolu yapma isteği ('Ctrl+S yap'); kısayol hakkında soru ('Ctrl+C ne işe yarar?') değil."""
+    t = kucuk(istek)
+    if "?" in istek or not (len(t.split()) <= 3 or re.search(r"\b(yap|bas|uygula|seç|küçült|göster)", t)):
+        return None
+    return dogrudan_tus(istek)
+
+
+_VIDEO_AC_RE = re.compile(r"^(?!.*\b(listele|göster)).*\b(aç|oynat)\b")
+
+
+def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = None, baglam: str = ""):
+    """(araç, düzeltilmiş argümanlar, araç sonucuna eklenecek not) döndürür. Değişiklik yoksa girdiler aynen döner.
+    baglam: sohbetin yakın geçmişi ve bu turun araç sonuçları ("ana sayfaya geç" isteğinin YouTube'la ilgili olduğu
+    buradan anlaşılır)."""
     simdi = simdi or datetime.now()
     a = dict(argumanlar or {})
     not_ = ""
+    yt = youtube_gezinme(arac, a, istek, baglam)
+    if yt:
+        return "youtube_page", yt, ""
+    ayar = sistem_ayari(arac, istek)
+    if ayar:
+        return "system_setting", ayar, ""
+    if arac == "press_key" and kisayol_emri(istek):
+        a["tus"] = kisayol_emri(istek)
     if arac == "get_weather":
         if a.get("konum"):
             a["konum"] = konum_duzelt(str(a["konum"]), istek)
@@ -236,6 +271,26 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
             hedef = simdi + timedelta(days=bulunan[0])
             not_ = (f"\n(Not: kullanıcı {hedef:%d.%m} {_GUN_ADLARI[hedef.weekday()]} gününü soruyor; cevabı o günün "
                     "satırından ver.)")
+    elif arac == "get_exchange_rate" and re.search(r"\baltın", kucuk(istek)):
+        # Kur servisinde altın yok; model dolar kurunu altın fiyatı diye söylüyordu.
+        arac, a = "search_web", {"sorgu": "gram altın fiyatı"}
+    elif arac == "search_web" and literatur_istegi(istek):
+        # "uyku ve hafıza üzerine makale bul": genel arama yerine yapılandırılmış literatür araması.
+        arac, a = "search_papers", {"sorgu": literatur_sorgusu(str(a.get("sorgu") or istek))}
+        a.update(_literatur_secenekleri(istek))
+        not_ = LITERATUR_NOTU
+    elif arac == "search_web" and _KAYNAKCA_RE.search(kucuk(istek)):
+        # "araştır ve kaynakça ver": web sonuçları popüler sitelerdir; bilimsel kaynak ayrıca literatürden alınır.
+        not_ = KAYNAKCA_NOTU
+    elif arac == "search_papers":
+        not_ = LITERATUR_NOTU
+        for anahtar, deger in _literatur_secenekleri(istek).items():
+            a.setdefault(anahtar, deger)
+        if a.get("kaynak"):
+            from arama_servisleri import kaynak_adi
+            a["kaynak"] = kaynak_adi(str(a["kaynak"]))
+            if not a["kaynak"]:
+                a.pop("kaynak")
     elif arac == "get_exchange_rate":
         bulunan = doviz_bul(istek)
         if bulunan:
@@ -252,6 +307,16 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
     elif arac == "media_control":
         eylem = medya_eylemi(istek) or medya_esanlami(str(a.get("eylem", "")))
         a["eylem"] = eylem
+    elif arac == "youtube_search" and _VIDEO_AC_RE.search(kucuk(istek)) and not _ACMA_RE.search(istek):
+        # "komik kedi videosu aç": listeleyip kullanıcıya sormak yerine açılır ("listele, sonra aç" hariç).
+        arac = "youtube_play"
+        a = {k: v for k, v in a.items() if k in ("sorgu", "kanal")}
+        if re.search(r"\bson\b|en son|en yeni", kucuk(istek)):
+            a["en_yeni"] = True
+    elif (arac == "open_application" and str(a.get("uygulama", "")).lower().startswith("spotify:search:")
+          and (sorgu := spotify_sorgusu(istek))):
+        # "Spotify'da Duman'dan Bu Akşam'ı çal": model yalnızca sanatçıyı arıyordu (spotify:search:Duman)
+        a["uygulama"] = "spotify:search:" + sorgu
     elif arac == "youtube_play" and _ACMA_RE.search(istek):
         # "son videosu ne, sadece söyle açma": oynatmak yerine listelenir
         arac = "youtube_search"
@@ -263,6 +328,10 @@ def duzelt(arac: str, argumanlar: dict, istek: str, simdi: datetime | None = Non
 
 
 def _hatirlatma(istek: str, simdi: datetime) -> dict | None:
+    # "15:00 yerine 16:00'ya kur": geçerli saat "yerine"den sonra gelir.
+    yerine = re.search(r"\byerine\b", istek, re.I)
+    if yerine and re.search(r"\d", istek[yerine.end():]):
+        istek = istek[yerine.end():]
     sn = sure_bul(istek)
     if sn:
         return {"saniye": sn}
@@ -290,3 +359,162 @@ _ZAMAN_IPUCU = re.compile(r"\d|saat|dakika|saniye|buçuk|çeyrek|yarım|sabah|ö
 def zaman_belli_mi(metin: str) -> bool:
     """Hatırlatmanın zamanı metinde (istek, geçmiş ya da araç sonuçlarında) hiç geçiyor mu?"""
     return bool(_ZAMAN_IPUCU.search(metin))
+
+
+# ---------------------------------------------------------------- literatür
+_LITERATUR_RE = re.compile(
+    r"yayı[nm]lanmış (araştırma|çalışma|makale)|(araştırma|çalışma)lar(ı)? (neler|nedir|hangileri)|\bmakale|literatür|akademik|bilimsel (çalışma|araştırma|yayın|kaynak)|hakemli|\byayın(lar|ı|lan)?\b.*(bul|ara|listele|var mı)|"
+    r"\barxiv|\bpubmed|semantic scholar|openalex|crossref|\bpaper|\bstudies\b|\bpeer.reviewed|atıf (sayısı|alan)|"
+    r"(araştırma|çalışma)(lar)? (var mı|bul|ara|listele)")
+_KAYNAKCA_RE = re.compile(r"kaynakça|kaynak(ları)? (belirt|göster|ver|ekle|yaz)|kaynaklı|referans|bibliyografi|atıf")
+KAYNAKCA_NOTU = ("\n(Not: kullanıcı kaynakça istiyor. Bilimsel kaynak için search_papers aracını da çağır: "
+                 "{\"name\": \"search_papers\", \"arguments\": {\"sorgu\": \"<konunun İngilizce anahtar sözcükleri>\"}}. Kaynakçaya "
+                 "yalnızca araç sonuçlarında gerçekten geçen başlık ve bağlantıları yaz; web sonuçlarını 'web kaynağı', "
+                 "search_papers sonuçlarını 'bilimsel yayın' diye ayır, kaynak uydurma.)")
+# Model yayınları bağlantısız özetliyordu ("üç önemli makale bulduk"); istem bu araçtan söz etmediği için not araç
+# sonucuna eklenir.
+LITERATUR_NOTU = ("\n(Not: cevapta her yayının adını, yılını ve bağlantısını ver; yalnızca yukarıdaki sonuçlarda geçen "
+                  "yayınları yaz, yayın uydurma.)")
+# "haber makalesi", "köşe yazısı": gazete içeriği, literatür değil
+_HABER_RE = re.compile(r"\bhaber|gazete|köşe yazı|blog")
+_KAYNAK_RE = [("arxiv", r"\barxiv"), ("pubmed", r"\bpubmed|medline"), ("semantic_scholar", r"semantic scholar"),
+              ("openalex", r"openalex"), ("crossref", r"crossref")]
+
+
+_SORGU_ATIK_RE = re.compile(
+    r"\b(bilimsel|akademik|hakemli|literatür\w*|makale\w*|yayın\w*|araştırma\w*|çalışma\w*|kaynak\w*|"
+    r"arxiv\w*|pubmed\w*|semantic scholar|openalex|crossref|paper\w*|hakkında\w*|ile ilgili|üzerine|ilgili|"
+    r"bul\w*|ara\b|listele\w*|var mı|son|en|yeni|\d{4}\W*\w*|de|da|den|dan|te|ta|ten|tan|beri|itibaren|sonra\w*|"
+    r"çıkan|yayımlanan)\b", re.I)
+
+
+def literatur_sorgusu(sorgu: str) -> str:
+    """"uyku ve hafıza üzerine bilimsel makaleler" -> "uyku ve hafıza": literatür servisleri konu sözcükleriyle arar."""
+    temiz = re.sub(r"\s+", " ", _SORGU_ATIK_RE.sub(" ", sorgu.replace("'", " "))).strip(" ,.?")
+    return temiz or sorgu
+
+
+def literatur_istegi(istek: str) -> bool:
+    k = kucuk(istek)
+    return bool(_LITERATUR_RE.search(k)) and not _HABER_RE.search(k)
+
+
+def _literatur_secenekleri(istek: str) -> dict:
+    """İstekte açıkça geçen kaynak ve yıl ("arXiv'de", "2020'den beri", "son 3 yılın")."""
+    k = kucuk(istek)
+    out = {}
+    for ad, desen in _KAYNAK_RE:
+        if re.search(desen, k):
+            out["kaynak"] = ad
+            break
+    yil = re.search(r"\b((?:19|20)\d{2})\s*'?\s*(?:den|dan|ten|tan|yılından|sonrası|sonra|beri|ve sonrası|itibaren)", k)
+    son = re.search(r"son (\d{1,2}|bir|iki|üç|beş|on) yıl", k)
+    if yil:
+        out["yil"] = int(yil.group(1))
+    elif son:
+        n = {"bir": 1, "iki": 2, "üç": 3, "beş": 5, "on": 10}.get(son.group(1)) or int(son.group(1))
+        out["yil"] = datetime.now().year - n + 1
+    return out
+
+
+# ---------------------------------------------------------------- YouTube gezinme -> youtube_page
+# Gerçek sohbet (2026-11-01): "aboneler kısmını aç" için youtube.com/@seri/subscribers açıldı, "ana sayfaya geç" için
+# ekrana bakılıp hiçbir şey yapılmadı. Bölümler doğrudan adresle açılır; ekranda tıklayarak gezinilmez.
+_YT_BOLUM_RE = re.compile(r"\bana ?sayfa|abonelik|aboneler|izleme geçmiş|\bgeçmiş(im|imi|ime|i)?\b|daha sonra izle|"
+                          r"beğendiğim videolar|beğenilen(ler| videolar)|oynatma listelerim|\bshorts\b|trendler|keşfet")
+# "YouTube'da Barış Özcan'ın kanal sayfasını aç" -> "Barış Özcan" (model youtube.com/@BarışÖzcan gibi adres uyduruyordu)
+_KANAL_SAYFASI_RE = re.compile(r"(?:youtube'?(?:da|de|ta|te)?\s+)?([^\s'’].*?)['’]?(?:n?[ıiuü]n)?\s+(?:youtube\s+)?kanal(?:ın[ıa]?|ını|ına|ı|a)?\b"
+                               r"(?:\s+sayfa\w*)?\s+(?:aç|göster|git|geç)", re.I)
+_YT_GEZINME_ARACLARI = {"open_application", "switch_window", "click_on_screen", "look_at_screen", "press_key",
+                        "scroll_screen", "youtube_search", "youtube_play"}
+
+
+def youtube_gezinme(arac: str, a: dict, istek: str, baglam: str = "") -> dict | None:
+    """YouTube bölümüne gitme isteğinde ekran ya da yanlış adres yerine youtube_page argümanları; değilse None."""
+    if arac not in _YT_GEZINME_ARACLARI:
+        return None
+    k = kucuk(istek)
+    kanal = _KANAL_SAYFASI_RE.search(istek)
+    if kanal and arac in ("open_application", "look_at_screen", "switch_window", "click_on_screen") and (
+            "youtube" in k or "youtube" in kucuk(str(a.get("uygulama", "")))):
+        return {"sayfa": "kanal", "kanal": kanal.group(1).strip()}
+    bolumler = list(_YT_BOLUM_RE.finditer(k))
+    m = bolumler[-1] if bolumler else None  # "abonelikleri kastetmiştim, şimdi ana sayfaya geç": sonuncusu
+    if not m or re.search(r"\bvideo(yu|su|sunu)? (aç|oynat)|\bçal\b|sil\b|temizle", k):
+        return None
+    # "daha sonra izle", "aboneliklerim", "shorts" yalnızca YouTube'da olur; "ana sayfa", "geçmiş" için bağlama bakılır
+    youtube = ("youtube" in k or "youtube" in kucuk(baglam)[-4000:] or
+               bool(re.search(r"daha sonra izle|abonelik|\bshorts\b|izleme geçmiş", k)))
+    if arac == "open_application":
+        hedef = kucuk(str(a.get("uygulama", "")))
+        if hedef and ("youtube" not in hedef and "youtube" not in k):
+            return None  # "Ayarlar'da ana sayfa", "Netflix aboneliğim" gibi başka bir uygulama ya da site
+        youtube = youtube or "youtube" in hedef
+    if not youtube:
+        return None
+    from youtube_sayfalari import youtube_sayfa_adi
+    sayfa = youtube_sayfa_adi(m.group())
+    return {"sayfa": sayfa} if sayfa else None
+
+
+# ---------------------------------------------------------------- Windows ayarları -> system_setting
+# Ayarlar sayfasını açıp anahtara tıklamak yerine ayar doğrudan sistem arayüzüyle değiştirilir (sistem_ayarlari.py).
+_AYAR_ARACLARI = {"open_application", "click_on_screen", "look_at_screen", "switch_window", "press_key",
+                  "media_control", "execute_terminal", "execute_python", "type_text"}
+_AYAR_SAYFASI_RE = re.compile(r"ayar\w*\s+(sayfa\w*\s+)?(aç|göster|git|gir)|ayarlar\w*\s+(sayfa|menü)")
+_AYAR_DISI_RE = re.compile(r"şifre|parola|defender|güvenlik duvarı|firewall|ağına bağlan|bağlan\b|eşleştir|kulaklı|"
+                           r"cihaz(ı|ını)? (ekle|bağla)|komşu|kır\b|hackle")
+
+
+def sistem_ayari(arac: str, istek: str) -> dict | None:
+    """"Bluetooth'u kapat", "parlaklığı %70 yap", "karanlık moda geç", "ses kaç?" -> system_setting argümanları."""
+    if arac not in _AYAR_ARACLARI:
+        return None
+    k = kucuk(istek)
+    if _AYAR_SAYFASI_RE.search(k) or _AYAR_DISI_RE.search(k):
+        return None  # sayfayı açma isteği ya da ayar dışı bir iş
+    from sistem_ayarlari import ayar_adi
+    ayar = ayar_adi(k)
+    if not ayar:
+        return None
+    yuzde = re.search(r"(?:%|yüzde)\s*(\d{1,3})|(\d{1,3})\s*(?:%|'?[ae] (?:yap|ayarla|getir|çek|düşür|çıkar|indir))", k)
+    sayi = next((g for g in (yuzde.groups() if yuzde else ()) if g), None)
+    if re.search(r"\bkaç\b|ne durumda|açık mı|kapalı mı|durumu ne|\bne\b.*\b(düzey|seviye)", k):
+        deger = ""
+    elif sayi is not None:
+        deger = sayi
+    elif re.search(r"artır|arttır|yükselt|aç biraz|biraz aç|daha parlak", k):
+        deger = "artir"
+    elif re.search(r"azalt|düşür|\bkıs|daha karanlık yap|biraz kapat", k):
+        deger = "azalt"
+    elif ayar == "karanlik_mod" and re.search(r"açık tema|aydınlık|light", k):
+        deger = "kapat"
+    elif re.search(r"kapat|devre dışı|sessize al|\bsustur", k):
+        deger = "kapat"
+    elif re.search(r"\baç|etkinleştir|aktif|\bgeç\b|geçsene|\byap\b|başlat", k):
+        deger = "ac"
+    else:
+        return None
+    if ayar == "ses" and deger in ("ac", "artir", "azalt") and arac == "media_control":
+        return None  # "sesi biraz kıs": medya tuşlarıyla zaten doğru yapılıyor
+    if ayar == "ses" and not (sayi or deger in ("", "kapat")):
+        return None
+    if ayar == "ses" and not deger and not re.search(r"ses (düzeyi|seviyesi)|\bsesi? kaç|ses yüzde", k):
+        return None  # "sesin hızı kaç?" bir ayar sorusu değil
+    return {"ayar": ayar, "deger": deger} if deger else {"ayar": ayar}
+
+
+_SPOTIFY_ATIK_RE = re.compile(r"\b(spotify(['’]?(da|dan|ı|i|u|ü))?|şarkısını|şarkısı|şarkı|parçasını|parçası|albümünü|"
+                              r"çal(ar mısın|sana|ar mısın)?|aç|oynat|dinlet|bana|lütfen|bir)\b", re.I)
+
+
+def spotify_sorgusu(istek: str) -> str:
+    """İstekteki sanatçı ve şarkı adı: "Spotify'da Duman'dan Bu Akşam'ı çal" -> "Duman Bu Akşam"."""
+    if not re.search(r"\bçal|oynat|dinlet", kucuk(istek)):
+        return ""
+    metin = re.sub(r"['’](da|de|ta|te|dan|den|tan|ten|ı|i|u|ü|yı|yi|yu|yü|nı|ni|nu|nü|ın|in|un|ün|nın|nin|nun|nün)\b", "",
+                   istek)
+    metin = _SPOTIFY_ATIK_RE.sub(" ", metin)
+    metin = re.sub(r"[^\w\s&-]", " ", metin)
+    metin = re.sub(r"\s+", " ", metin).strip()
+    return metin if len(metin) >= 2 else ""

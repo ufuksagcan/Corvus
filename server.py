@@ -101,6 +101,10 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
             if state["had_client"] and not clients and time.time() - state["last_client"] > 20:
                 on_all_closed()
                 return
+            # Açılış ekranı arayüze geçemeden kapatıldıysa model GPU'da boşuna kalmasın.
+            if not state["had_client"] and time.time() - state["last_client"] > 300:
+                on_all_closed()
+                return
 
     # ---------------- Sayfa ve durum ----------------
     @app.get("/")

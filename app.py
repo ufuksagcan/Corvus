@@ -1,24 +1,35 @@
-"""Kişisel Asistan'ı başlatır: sunucuyu çalıştırır ve arayüzü Edge'in uygulama penceresinde açar.
+"""Kişisel Asistan'ı başlatır: pencereyi hemen açar, sunucuyu çalıştırır, hazır olunca arayüze geçer.
 
-    python app.py                 # normal kullanım (baslat.bat de bunu çalıştırır)
+    python kisayol_olustur.py     # masaüstüne terminal penceresiz kısayol ekler (normal kullanım)
+    python app.py                 # terminalde hata ayıklamak için (baslat.bat de bunu çalıştırır)
     python app.py --pencere-acma  # yalnızca sunucu; arayüz http://127.0.0.1:7860 adresinde
 """
 import argparse
 import os
 import shutil
 import subprocess
-import threading
+import sys
 import time
+import traceback
+import urllib.parse
 import webbrowser
 from pathlib import Path
 
-import requests
+_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "KisiselAsistan"
+_LOG_FILE = _DATA_DIR / "asistan.log"
+# Kısayol pythonw ile açılır: terminal olmadığı için çıktılar günlüğe yazılır (yoksa print ve uvicorn hata verir).
+if sys.stdout is None or sys.stderr is None:
+    _DATA_DIR.mkdir(parents=True, exist_ok=True)
+    sys.stdout = sys.stderr = open(_LOG_FILE, "w", encoding="utf-8", buffering=1)
 
-from config import config
+import requests  # noqa: E402
+
+from config import PROJE_DIZINI, config  # noqa: E402
 
 # Arayüz yalnızca bu uygulamaya ait ayrı bir tarayıcı profilinde açılır; cevaplardaki bağlantılar bu
 # profilde değil kullanıcının kendi tarayıcısında açılır.
-_PROFILE_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "KisiselAsistan" / "edge-profil"
+_PROFILE_DIR = _DATA_DIR / "edge-profil"
+_SPLASH = PROJE_DIZINI / "arayuz" / "yukleniyor.html"
 _EDGE_CANDIDATES = [
     Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe",
     Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Microsoft/Edge/Application/msedge.exe",
@@ -57,16 +68,20 @@ def _window_geometry() -> tuple[int, int, int, int]:
 
 
 def open_window(url: str, wait: bool = True):
-    """Edge'i adres çubuğu olmayan bir uygulama penceresi olarak açar (yoksa varsayılan tarayıcı)."""
-    if wait:
-        for _ in range(120):
-            if _server_up(url):
-                break
-            time.sleep(0.25)
+    """Edge'i adres çubuğu olmayan bir uygulama penceresi olarak açar (yoksa varsayılan tarayıcı). Sunucu henüz
+    açılmadıysa (wait) önce açılış ekranı gösterilir; ağır kütüphaneler ~30 sn sürdüğü için kullanıcı boş bir
+    ekranla beklemez. Açılış ekranı sunucu hazır olunca kendisi arayüze geçer."""
     edge = _find_edge()
     if not edge:
+        if wait:
+            for _ in range(720):
+                if _server_up(url):
+                    break
+                time.sleep(0.25)
         webbrowser.open(url)
         return
+    if wait:
+        url = f"{_SPLASH.as_uri()}?adres={urllib.parse.quote(url, safe='')}"
     _PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     # Mikrofon izni ilk kullanımda Edge tarafından bir kez sorulur ve bu profilde hatırlanır.
     # --disable-sync: Edge bu profilde Windows hesabıyla oturum açsa da geçmiş/şifre eşitlenmez.
@@ -76,6 +91,15 @@ def open_window(url: str, wait: bool = True):
         "--no-first-run", "--no-default-browser-check", "--disable-sync",
         "--autoplay-policy=no-user-gesture-required", "--disable-features=Translate",
     ])
+
+
+def _show_error(text: str):
+    """Terminal yokken (kısayolla açılınca) hatanın görünmesi için."""
+    print(text, flush=True)
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, f"Asistan başlatılamadı.\n\n{text[-600:]}\n\nGünlük: {_LOG_FILE}",
+                                         config.APP_TITLE, 0x10)
 
 
 def main():
@@ -90,6 +114,9 @@ def main():
         open_window(url, wait=False)
         return
 
+    if not args.pencere_acma:
+        open_window(url)  # ağır içe aktarmalardan önce: pencere hemen görünsün
+
     import uvicorn
 
     from conversation_store import ConversationStore
@@ -100,11 +127,13 @@ def main():
     agent = LeadAgent()
     on_all_closed = None if args.pencere_acma else (lambda: os._exit(0))  # pencere kapanınca uygulama da kapanır
     app = create_app(agent, ConversationStore(), on_all_closed=on_all_closed)
-    if not args.pencere_acma:
-        threading.Thread(target=open_window, args=(url,), daemon=True).start()
     print(f"Arayüz: {url}")
     uvicorn.run(app, host=config.APP_HOST, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        _show_error(traceback.format_exc())
+        sys.exit(1)
