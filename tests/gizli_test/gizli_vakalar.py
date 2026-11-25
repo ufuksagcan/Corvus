@@ -3,7 +3,7 @@
 Kaynaklar (README.md):
   massive_test.jsonl  MASSIVE test bölümünden seçilen kayıtlar (egitim/veri/v2/massive_bol.py yazar). Beklenen,
                       zamana bağlı işleyicilerden çıktığı için kayıtta değil kontrol anında kurulur.
-  ufuk.jsonl          UFUK'un kendi istekleri; sonradan elle etiketlenir: {id, istek, beklenen, hafiza, gecmis,
+  ufuk.jsonl          Kullanıcının kendi istekleri; sonradan elle etiketlenir: {id, istek, beklenen, hafiza, gecmis,
                       kategori}. `beklenen` yazılmamış satırlar atlanır.
 
 torch gerekmez: `main_agent` içe aktarılmaz.

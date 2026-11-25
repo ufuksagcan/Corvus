@@ -1,6 +1,6 @@
 """Asistan testlerini (tests/arac_secimi.py ve tests/zorlu_test) Kaggle'da temel model ve LoRA adaptörüyle yan yana koşar.
 
-UFUK'un bilgisayarı açık olmadığında karşılaştırma buluttan yapılabilsin diye. İki T4'ün birinde temel model, ötekinde
+Kullanıcının bilgisayarı açık olmadığında karşılaştırma buluttan yapılabilsin diye. İki T4'ün birinde temel model, ötekinde
 eğitim defterinin çıktısındaki adaptörle aynı kod ve aynı testler çalışır; sonuç aynı koşullarda karşılaştırılır.
 Yerel kurulumdan (RTX 5050, Windows) farklar ve nedenleri:
 - T4 bfloat16 desteklemez: llm_manager.py'nin kopyasında hesap türü float16 yapılır (yerelde bfloat16).
@@ -199,7 +199,7 @@ def main():
     p.add_argument("--adaptorsuz", action="store_true",
                    help="adaptör karşılaştırması yerine aynı kodu iki GPU'da kategorileri bölerek koş")
     p.add_argument("--set", default="zorlu", choices=["zorlu", "gizli"],
-                   help="gizli: MASSIVE test bölümü ve UFUK'un istekleri (tests/gizli_test); eğitimde hiç görülmez")
+                   help="gizli: MASSIVE test bölümü ve kullanıcının istekleri (tests/gizli_test); eğitimde hiç görülmez")
     p.add_argument("--adaptor-defteri", help="adaptörün alınacağı eğitim defteri (varsayılan: modelin eğitim defteri)")
     p.add_argument("--model", default="8b", choices=list(MODELLER), help="test edilecek Qwen3 boyutu")
     p.add_argument("--kuru", action="store_true")

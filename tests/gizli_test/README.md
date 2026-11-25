@@ -12,7 +12,7 @@ zamanla ezbere kaçar. Gizli test genellemeyi ölçer: iyileşme yalnız burada 
   train+dev girer, test bölümü girmez ve eğitim cümleleri bunlara benzerse atılır. Yalnız **zamana dayanıklı**
   kayıtlar alınır (işleyici 6 farklı gün/saatte aynı türde sonuç vermeli). Beklenen kayıtta saklanmaz: her
   denetimde o anki saatle, kayıttaki tohumla yeniden kurulur (örneğin "cumartesi" kaç gün sonra).
-- `ufuk.jsonl` (sonradan): UFUK'un kendi istekleri. Satır: `{id, istek, beklenen, hafiza, gecmis, kategori}`;
+- `ufuk.jsonl` (sonradan): Kullanıcının kendi istekleri. Satır: `{id, istek, beklenen, hafiza, gecmis, kategori}`;
   `beklenen` biçimi `egitim/veri/v2/TASARIM.md`'deki gibi. `beklenen` yazılmamış satırlar atlanır.
 
 ## Çalıştırma

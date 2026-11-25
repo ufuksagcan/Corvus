@@ -677,8 +677,8 @@ def _dolgu(n):
 
 
 V(K, "Yaşadığım yerde yarın hava nasıl?", {"get_weather"},
-  gecmis=sohbet("Merhaba, ben Ufuk. Trabzon'da yaşıyorum.", "Merhaba Ufuk, memnun oldum!", *_dolgu(8)),
-  kontrol=lambda s: konum(s, "trabzon") and gun_en_az(s, 2))
+  gecmis=sohbet("Merhaba, ben Deniz. Eskişehir'de yaşıyorum.", "Merhaba Deniz, memnun oldum!", *_dolgu(8)),
+  kontrol=lambda s: konum(s, "eskişehir") and gun_en_az(s, 2))
 V(K, "Son videosunu aç", {"youtube_play"},
   gecmis=sohbet("Barış Özcan'ı biliyor musun?", "Evet, bilim ve teknoloji videoları çeken bir YouTuber.", *_dolgu(3)),
   kontrol=lambda s: yt(s, "youtube_play", "zcan", en_yeni=True))

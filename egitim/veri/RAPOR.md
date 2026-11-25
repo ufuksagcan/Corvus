@@ -4,7 +4,7 @@ Etiketler: **[Kesin]** dosyada/ölçümde doğrulandı · **[Muhtemel]** güçl�
 
 ## 0. Güncel durum (3 Ekim akşamı): ilk Kaggle koşusu atıldı, ikinci koşu hazır
 
-- **İlk koşunun çıktısı eğitime uygun değil.** [Kesin] 4.542 konuşma üretildi ama elle bakılan 200 örneğin %58'i hatalıydı (`/mnt/project-files/egitim/kaggle_sonuc_2026-10-03/denetim.md`). Hataların çoğu benim boru hattımdandı: sahte araçların yer tutucu sonuçları (arama, sayfa, YouTube), mevsimsiz hava, birkaç gün sonrası için "yarın" diyen hatırlatma, gereksiz sabah/akşam soruları. Öğretmenden gelenler: cevapların ~%6'sı anlamsız "Cumhurbaşkanlığı…" ile başladı, uydurma genel bilgi, bozuk Türkçe. UFUK'un kararı: düzeltip yeniden üretmek.
+- **İlk koşunun çıktısı eğitime uygun değil.** [Kesin] 4.542 konuşma üretildi ama elle bakılan 200 örneğin %58'i hatalıydı (`/mnt/project-files/egitim/kaggle_sonuc_2026-10-03/denetim.md`). Hataların çoğu benim boru hattımdandı: sahte araçların yer tutucu sonuçları (arama, sayfa, YouTube), mevsimsiz hava, birkaç gün sonrası için "yarın" diyen hatırlatma, gereksiz sabah/akşam soruları. Öğretmenden gelenler: cevapların ~%6'sı anlamsız "Cumhurbaşkanlığı…" ile başladı, uydurma genel bilgi, bozuk Türkçe. Karar: düzeltip yeniden üretmek.
 - **Düzeltmeler** (dal `claude/egitim-verisi-toplama-r5fjv0`):
   - `arac_benzetim.py`: araç sonuçları gerçek araçların (`tools.py`, `web_services.py`) biçiminde. Hava iklim bölgesine ve mevsime göre, hatırlatma gerçek aracın gün metniyle (bugün / yarın / GG.AA), arama, sayfa, YouTube ve bilinmeyen dosya sonuçlarını öğretmen araç rolünde yazıyor.
   - `suzgec.py`: denetimdeki hata türleri için kurallar. [Kesin] Denetlenen 200 örnekte 116 hatalının 71'ini yakalıyor, 84 iyiden 1'ini atıyor.
@@ -16,7 +16,7 @@ Etiketler: **[Kesin]** dosyada/ölçümde doğrulandı · **[Muhtemel]** güçl�
 
 ## 1. Önce duymak istemeyeceğin şeyler
 
-1. **Mevcut 107 tohum örneği senin lisans kuralını çiğniyor.** [Kesin] `egitim/tohum_veri.py`'yi ekleyen commit (`56f072c`) "Co-Authored-By: Claude" taşıyor; yani o örnekler Claude çıktısı. **UFUK'un kararıyla (2 Ekim) çıkarıldı:** `tohum_veri.py` ve ondan üretilen `egitim_verisi.jsonl` depodan silindi, `veri_olustur.py` artık yalnızca gerçek sohbetleri topluyor. Aynı nedenle bu gece **ben hiçbir eğitim cümlesi yazmadım**: kullanıcı cümleleri insanlardan (MASSIVE), araç argümanları koddan geliyor, cevap metinlerini Kaggle'da Qwen3 yazacak. İstisna olarak kodun ürettiği üç kısa kalıp var ("Saat 14:05.", "4 artı 4 8 eder.", hatırlatma mesajı "Alarm"/"Uyanma vakti"). Bunlar 104 örnekte geçiyor ve istersen atılabilir.
+1. **Mevcut 107 tohum örneği senin lisans kuralını çiğniyor.** [Kesin] `egitim/tohum_veri.py`'yi ekleyen commit (`56f072c`) "Co-Authored-By: Claude" taşıyor; yani o örnekler Claude çıktısı. **Kararla (2 Ekim) çıkarıldı:** `tohum_veri.py` ve ondan üretilen `egitim_verisi.jsonl` depodan silindi, `veri_olustur.py` artık yalnızca gerçek sohbetleri topluyor. Aynı nedenle bu gece **ben hiçbir eğitim cümlesi yazmadım**: kullanıcı cümleleri insanlardan (MASSIVE), araç argümanları koddan geliyor, cevap metinlerini Kaggle'da Qwen3 yazacak. İstisna olarak kodun ürettiği üç kısa kalıp var ("Saat 14:05.", "4 artı 4 8 eder.", hatırlatma mesajı "Alarm"/"Uyanma vakti"). Bunlar 104 örnekte geçiyor ve istersen atılabilir.
 2. **Hataların önemli bir kısmı veriyle değil kodla çözülüyor.** [Kesin, test thread'inin durum notu] Test thread'i kalan 83 vakanın 166 denemesinden 98'ini yalnızca kod değişikliğiyle geçirdi (zorunlu onay, hassas veri engeli, Türkçe saat/para çözümü, gizli talimat engeli). Bu değişiklikler henüz `main`'de değil. Eğitim bundan sonra kalan açığı kapatmak için yapılmalı, 301 vakanın tamamı için değil.
 3. **Argüman hatalarının 18/43'ü bir şema belirsizliğinden çıkıyor.** [Kesin] `get_weather.gun` "kaç günlük tahmin" demek; model "yarın" için 1 yazıyor çünkü onu "kaç gün sonra" sanıyor. Bunu 300 örnekle öğretmek yerine şema açıklamasını netleştirmek ya da kodla düzeltmek daha ucuz. Test thread'i kodla düzeltiyor.
 4. **"Gerçek veri" bu iş için neredeyse yok.** [Muhtemel] Dağıtıma izin veren ve Windows'ta ekran, dosya ya da terminal işi yapan Türkçe asistan konuşmalarından oluşan bir veri seti bilmiyorum. Bulduğum en iyi gerçek kaynak (MASSIVE) 24 aracımızdan yalnızca 6'sına denk geliyor: hava, döviz, hatırlatma, ses, Spotify ve arama. Ekran, dosya ve terminal işleri sentetik olmak zorunda.
@@ -78,7 +78,7 @@ Yalnızca sentetik veri seçilseydi öğretmenin hataları ve tek tip üslubu mo
 
 ## 6. Senden beklenen kararlar
 
-1. ~~**Eski 107 tohum örneği:** çıkar / tut.~~ **Çıkarıldı** (UFUK, 2 Ekim).
+1. ~~**Eski 107 tohum örneği:** çıkar / tut.~~ **Çıkarıldı** (2 Ekim).
 2. **Kaggle aşaması:** senin Kaggle hesabın ve depoyu çekecek bir GitHub token'ı gerekiyor. Başlatma komutu sende; öncesinde veri üretimi yapmadım. Tahmini süre 2-4 saat GPU [Tahmin].
 3. **Eğitimden önce biçim düzeltmesi** (istem kısaltma + konuşmayı tek dizi eğitme): evet / hayır. Önerim: **evet**; yoksa epoch ~20 saat [Tahmin].
 

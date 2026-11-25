@@ -45,8 +45,8 @@ class KodYanitiTests(unittest.TestCase):
 class YonlendirmeTests(unittest.TestCase):
     def test_hava(self):
         self.assertEqual(Y.hava_cagrisi("Ankaraya yarın şemsye lazımmı"), {"konum": "Ankara"})
-        self.assertEqual(Y.hava_cagrisi("Yaşadığım yerde yarın hava nasıl?", "Merhaba, ben Ufuk. Trabzon'da yaşıyorum."),
-                         {"konum": "Trabzon"})
+        self.assertEqual(Y.hava_cagrisi("Yaşadığım yerde yarın hava nasıl?", "Merhaba, ben Deniz. Eskişehir'de yaşıyorum."),
+                         {"konum": "Eskişehir"})
         self.assertIsNone(Y.hava_cagrisi("Hava nasıl?"))
         self.assertIsNone(Y.hava_cagrisi("Mars'ta yarın hava nasıl?"))
         self.assertIsNone(Y.hava_cagrisi("Ankara'nın nüfusu kaç"))
@@ -83,12 +83,12 @@ class YonlendirmeTests(unittest.TestCase):
 
 class AjanYonlendirmeTests(unittest.TestCase):
     def test_hafizadaki_sehirle_hava(self):
-        agent, _, tools = make_agent(["Lütfen yaşadığınız şehri belirtin.", "Trabzon'da yarın yağmurlu."])
-        gecmis = [{"role": "user", "content": "Merhaba, ben Ufuk. Trabzon'da yaşıyorum."},
-                  {"role": "assistant", "content": "Merhaba Ufuk!"}]
+        agent, _, tools = make_agent(["Lütfen yaşadığınız şehri belirtin.", "Eskişehir'de yarın yağmurlu."])
+        gecmis = [{"role": "user", "content": "Merhaba, ben Deniz. Eskişehir'de yaşıyorum."},
+                  {"role": "assistant", "content": "Merhaba Deniz!"}]
         list(agent.run("Yaşadığım yerde yarın hava nasıl?", gecmis))
         self.assertEqual(tools.ran[0][0], "get_weather")
-        self.assertEqual(tools.ran[0][1]["konum"], "Trabzon")
+        self.assertEqual(tools.ran[0][1]["konum"], "Eskişehir")
 
     def test_gecici_his_hafizaya_yazilmaz(self):
         agent, _, tools = make_agent([call("save_memory", bilgi="Kullanıcı yorgun"), "Dinlenmeye vakit ayır."])
