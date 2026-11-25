@@ -415,6 +415,19 @@ class ToolTests(unittest.TestCase):
         self.assertIn("oluşturuldu", self.tools.run("write_to_file", {"dosya_yolu": path, "icerik": content}))
         self.assertEqual(self.tools.run("read_file", {"dosya_yolu": path}), content)
 
+    def test_bare_file_name_is_found_in_known_folders(self):
+        root = Path(self.tmp.name)
+        folders = {name: root / name for name in ("desktop", "documents", "downloads")}
+        for folder in folders.values():
+            folder.mkdir()
+        (folders["desktop"] / "hatirlatici.txt").write_text("Cuma 15:00 diş", encoding="utf-8")
+        (folders["desktop"] / "iki.txt").write_text("a", encoding="utf-8")
+        (folders["documents"] / "iki.txt").write_text("b", encoding="utf-8")
+        with mock.patch("tools.known_folders", return_value=folders), mock.patch("pathlib.Path.home", return_value=root):
+            self.assertEqual(self.tools.run("read_file", {"dosya_yolu": "hatirlatici.txt"}), "Cuma 15:00 diş")
+            self.assertIn("Dosya bulunamadı", self.tools.run("read_file", {"dosya_yolu": "iki.txt"}))  # belirsiz
+            self.assertIn("Dosya bulunamadı", self.tools.run("read_file", {"dosya_yolu": "yok.txt"}))
+
     def test_execute_python_prints_last_expression(self):
         self.assertEqual(self.tools.run("execute_python", {"kod": "2 ** 100"}), "Çıktı:\n1267650600228229401496703205376")
         self.assertEqual(self.tools.run("execute_python", {"kod": "print(sum(range(1, 101)), 'ğüşiöç')"}),

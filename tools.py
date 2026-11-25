@@ -11,6 +11,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import arama_servisleri
 import web_services
 from prompts import FAILSAFE_MESSAGE
 from tool_schemas import TOOLS
@@ -80,6 +81,16 @@ def _path(raw: str) -> Path:
         return path
     base = _known_folder(parts[0]) if parts else None
     return base.joinpath(*parts[1:]) if base else Path.home() / path
+
+
+def _bare_file(raw: str) -> Path | None:
+    """Klasörü söylenmeyen dosya adı ("hatirlatici.txt'yi oku") ana klasörde yoksa Masaüstü, Belgeler ve
+    İndirilenler'de aranır; yalnız birinde varsa o dosya döner."""
+    name = raw.strip().strip('"').strip("'")
+    if not name or re.search(r"[\\/:~%]", name):
+        return None
+    found = [folder / name for folder in known_folders().values() if (folder / name).is_file()]
+    return found[0] if len(found) == 1 else None
 
 
 def _decode_console(data: bytes) -> str:
@@ -156,13 +167,10 @@ class AssistantTools:
 
     # ---------------- Bilgi ----------------
     def search_web(self, sorgu: str) -> str:
-        from ddgs import DDGS
-        results = DDGS().text(sorgu, region="tr-tr", max_results=5)
-        if not results:
-            return "Arama sonuç döndürmedi."
-        lines = [f"{i}. {r.get('title', '')}\n   {r.get('body', '')}\n   Kaynak: {r.get('href', '')}"
-                 for i, r in enumerate(results, 1)]
-        return "Arama sonuçları:\n" + "\n".join(lines)
+        return arama_servisleri.web_ara(sorgu)
+
+    def search_papers(self, sorgu: str, kaynak: str = "", adet: int = 5, yil: int | None = None) -> str:
+        return arama_servisleri.literatur_ara(sorgu, kaynak, adet, yil)
 
     def read_url(self, url: str) -> str:
         import requests
@@ -191,6 +199,13 @@ class AssistantTools:
 
     def youtube_play(self, sorgu: str = "", kanal: str = "", en_yeni: bool = False) -> str:
         return web_services.youtube_play(sorgu, kanal, en_yeni)
+
+    def youtube_page(self, sayfa: str, kanal: str = "", sorgu: str = "") -> str:
+        return web_services.youtube_page(sayfa, kanal, sorgu)
+
+    def system_setting(self, ayar: str, deger: str = "") -> str:
+        import sistem_ayarlari
+        return sistem_ayarlari.ayarla(ayar, deger)
 
     # ---------------- Hafıza ----------------
     def save_memory(self, bilgi: str) -> str:
@@ -231,6 +246,8 @@ class AssistantTools:
 
     def read_file(self, dosya_yolu: str) -> str:
         path = _path(dosya_yolu)
+        if not path.is_file():
+            path = _bare_file(dosya_yolu) or path
         if not path.is_file():
             return f"Dosya bulunamadı: {path}"
         raw = path.read_bytes()[:_MAX_READ_BYTES]

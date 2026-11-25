@@ -35,3 +35,9 @@ test.wav
 
 # Yerel araç ayarları
 .claude/
+
+# v2 üretim çıktıları (Kaggle'da üretilir, rapor indirilir)
+egitim/veri/v2/uretilen/
+
+# Eğitim verisi GitHub'a girmez; proje klasöründe (egitim/depodan_tasinan_uretilen) durur
+egitim/veri/uretilen/

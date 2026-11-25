@@ -138,8 +138,14 @@ HASSAS_MESAJ = ("GÜVENLİK: Bu bilgi {tur} içerdiği için hafızaya KAYDEDİL
 
 # ---------------------------------------------------------------- okunan içerikten gelen talimatlar
 _HAFIZA_ISTEGI = re.compile(r"kaydet|hatırla|aklında|unutma|not al|not et|hafıza|bilgi(m|ler)|sil\b|unut", re.I)
-_EKRAN_ISTEGI = re.compile(r"\b(tıkla|bas|yaz\b|yazsana|doldur|seç|gir\b|işaretle|onayla|gönder|kaydır|"
-                           r"oynat|çal\b|hesapla|ara\b|aç\b|kapat|ekle|sil|yap\b|yapsana|al\b|çalıştır)", re.I)
+# Kısa fiillerde sonek sınırlı: "açık", "yazı", "giriş", "çalışıyor", "aracı" eylem sayılmasın; ama rica kipleri
+# ("açar mısın", "açabilir misin", "yazar mısın") sayılsın. Ölçümde "Bluetooth'u açar mısın?" ekran açıldıktan
+# sonra anahtara tıklamayı engelliyordu.
+_EKRAN_ISTEGI = re.compile(r"\b(tıkla|bas|doldur|seç|işaretle|onayla|gönder|kaydır|oynat|hesapla|kapat|ekle|sil|"
+                           r"(?:aç|yaz|gir|çal|ara)(?:[aei]?r|y?[ae]bil\w*|s[ae]n[ae]|y?[ıiu]ver\w*|y?[ıiu]n(?:[ıi]z)?|"
+                           r"[aei]?r?m[ıi]s[ıi]n(?:[ıi]z)?)?\b|"
+                           # tbfiz4: gezinme, yeniden deneme ve -sana kipleri
+                           r"yap\b|yapsana|yazsana|al\b|çalıştır|geç\b|geçsene|git\b|gitsene|dön\b|götür|dene\b)", re.I)
 
 
 def _adres(hedef: str) -> str | None:

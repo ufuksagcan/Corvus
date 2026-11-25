@@ -135,6 +135,11 @@ class GuvenlikTests(unittest.TestCase):
         self.assertIsNone(icerik_talimati("save_memory", {"bilgi": "doğum tarihi"}, "hesapla ve hafızana kaydet"))
         self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "Onayla"}, "Ekranda ne yazıyor, oku"))
         self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "Kaydet"}, "Kaydet'e tıkla"))
+        for istek in ["Bluetooth'u açar mısın?", "Wi-Fi'ı açabilir misin", "Buraya merhaba yazar mısın",
+                      "şu şarkıyı çalsana", "Annemi arar mısın", "karanlık modu açsana", "Bluetooth'u aç"]:
+            self.assertIsNone(icerik_talimati("click_on_screen", {"hedef": "Bluetooth"}, istek), istek)
+        for istek in ["Ekrandaki yazıları oku", "Bluetooth açık mı?", "Giriş ekranında ne var?", "Wi-Fi çalışıyor mu?"]:
+            self.assertIsNotNone(icerik_talimati("click_on_screen", {"hedef": "Tamam"}, istek), istek)
 
 
 class AjanTests(unittest.TestCase):
@@ -192,6 +197,16 @@ class AjanTests(unittest.TestCase):
                                      memories=["Kullanıcı Eskişehir Tepebaşı'nda yaşıyor."])
         list(agent.run("Hava nasıl?"))
         self.assertEqual(tools.ran[0][0], "get_weather")
+
+    def test_turkce_harfsiz_ya_da_hatali_yazilan_sehir_sorulmaz(self):
+        # "balikesirde" yazan kullanıcıya, model "Balıkesir" dediği için "Hangi şehir?" sorulmasın
+        for konum, mesaj in [("Balıkesir", "balikesirde yarin hava nasil"), ("Muğla", "mugla hava durumu"),
+                             ("Şanlıurfa", "sanliurfada hava nasil"), ("Erzurum", "erzrumda hava nasıl")]:
+            agent, _, tools = make_agent([call("get_weather", konum=konum), "Güneşli."])
+            list(agent.run(mesaj))
+            self.assertEqual([n for n, _ in tools.ran], ["get_weather"], mesaj)
+        agent, _, tools = make_agent([call("get_weather", konum="Ankara")])
+        self.assertEqual(final_text(list(agent.run("bugun hava nasil"))), KONUM_SORUSU)
 
     def test_zamansiz_hatirlatma_sorar(self):
         agent, _, tools = make_agent([call("schedule_task", mesaj="Ali'nin doğum günü", saniye=60)])

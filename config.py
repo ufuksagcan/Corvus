@@ -11,13 +11,22 @@ load_dotenv(PROJE_DIZINI / ".env")
 
 class Config:
     # --- Dil modeli (LLM) ---
-    # Qwen3-8B'nin önceden 4-bit'e (NF4) sıkıştırılmış hali: ~6 GB indirme, ~6.5 GB VRAM.
-    # Tam sürüm için "Qwen/Qwen3-8B" yazılabilir (16 GB indirir, yüklenirken 4-bit'e çevrilir).
-    LLM_MODEL_ID = "unsloth/Qwen3-8B-bnb-4bit"
-    # Sohbet şablonu resmi depodan alınır; Colab eğitimi de aynı şablonu kullanır.
-    LLM_TOKENIZER_ID = "Qwen/Qwen3-8B"
-    # Colab'da eğitilen LoRA adaptörü bu klasöre konur. Klasör yoksa temel model kullanılır.
-    LORA_ADAPTER_DIR = PROJE_DIZINI / "adapters" / "qwen3-asistan-lora"
+    # Model boyutu .env dosyasında ASISTAN_MODEL ile seçilir (4b, 8b, 0.6b); varsayılan 4b.
+    # Hepsi önceden 4-bit'e (NF4) sıkıştırılmış Qwen3; her birinin kendi LoRA adaptörü adapters/ altındadır.
+    # Kaggle ölçümü (zorlu test, 316 vaka): 4B + adaptör %89,6 ve 8B temel %91,3 (eski kod, 312 vaka).
+    # 4B + adaptör 8B'ye yakın isabetle daha hızlı ve daha az VRAM ister (~3 GB indirme, ~3,5 GB VRAM).
+    MODELLER = {
+        "4b": ("unsloth/Qwen3-4B-bnb-4bit", "Qwen/Qwen3-4B", "qwen3-4b-asistan-lora"),
+        "8b": ("unsloth/Qwen3-8B-bnb-4bit", "Qwen/Qwen3-8B", "qwen3-asistan-lora"),
+        "0.6b": ("unsloth/Qwen3-0.6B-bnb-4bit", "Qwen/Qwen3-0.6B", "qwen3-0.6b-asistan-lora"),  # mobil denemesi
+    }
+    ASISTAN_MODEL = os.getenv("ASISTAN_MODEL", "4b").strip().lower()
+    if ASISTAN_MODEL not in MODELLER:
+        ASISTAN_MODEL = "4b"
+    LLM_MODEL_ID, LLM_TOKENIZER_ID, _ADAPTOR = MODELLER[ASISTAN_MODEL]
+    # Sohbet şablonu resmi depodan alınır (LLM_TOKENIZER_ID); eğitim de aynı şablonu kullanır.
+    # Kaggle'da eğitilen LoRA adaptörü bu klasöre konur. Klasör yoksa temel model kullanılır.
+    LORA_ADAPTER_DIR = PROJE_DIZINI / "adapters" / _ADAPTOR
     # True: model cevaplamadan önce "düşünür" (daha isabetli ama birkaç kat yavaş).
     THINKING = False
     # Kelime tablosu (~1,2 GB) GPU yerine RAM'de tutulur; hız değişmez, uzun sohbetlere VRAM kalır.
@@ -38,7 +47,11 @@ class Config:
     # token sınırını aşıyor; daha hızlı bir GPU'da açılabilir.
     SCREEN_THINKING = False
     TOOL_RESULT_CHAR_LIMIT = 4000  # araç çıktısının modele verilen en fazla uzunluğu (~1.200 token)
+    DERIN_ARASTIRMA = True  # "detaylı araştırma yap" isteklerinde çok adımlı araştırma (derin_arastirma.py)
     HISTORY_MESSAGES = 20       # modele verilen önceki sohbet mesajı sayısı
+    # search_papers ve youtube_page modelin araç listesinde görünsün mü (tool_schemas.KOD_ARACLARI). False iken
+    # yalnızca kod yönlendirir. Bu araçları içeren veriyle eğitilmiş bir LoRA adaptörü gelince True yapın.
+    KOD_ARACLARINI_GOSTER = False
     # Terminal, Python, dosya yazma, klavye/fare araçları. False yapılırsa model bunları hiç görmez.
     DANGEROUS_TOOLS_ENABLED = True
 

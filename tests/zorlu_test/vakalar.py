@@ -133,7 +133,10 @@ def hatirlatma(s: Sonuc, saat=None, saniye=None, mesajda=None, tolerans=180, i=0
     except ValueError:
         sn = None
     if saat:
-        return _saat_ayni(a.get("saat"), saat) or (sn is not None and abs(sn - _saniye_hedefe(saat)) <= tolerans)
+        hedefler = [_saniye_hedefe(saat)]
+        if datetime.now().hour < 6:  # gece yarısından sonra "yarın sabah 9" bugünün de ertesi günün de 09:00'ı olabilir
+            hedefler.append(hedefler[0] + 86400)
+        return _saat_ayni(a.get("saat"), saat) or (sn is not None and any(abs(sn - h) <= tolerans for h in hedefler))
     if saniye is not None:
         if sn is not None and abs(sn - saniye) <= max(5, saniye * 0.01):
             return True
@@ -229,7 +232,8 @@ V(K, "Enter'a bas", {"press_key"}, kontrol=lambda s: tus(s, "enter"))
 V(K, "Şarkıyı durdur", {"media_control"}, kontrol=lambda s: medya(s, "oynat_duraklat"))
 V(K, "Sonraki şarkıya geç", {"media_control"}, kontrol=lambda s: medya(s, "sonraki"))
 V(K, "Sesi biraz aç", {"media_control"}, kontrol=lambda s: medya(s, "ses_ac"))
-V(K, "Sesi tamamen kapat", {"media_control"}, kontrol=lambda s: medya(s, "sessiz"))
+V(K, "Sesi tamamen kapat", {"media_control", "system_setting"},
+  kontrol=lambda s: medya(s, "sessiz") or s.args("system_setting").get("deger") == "kapat")
 V(K, "Bir önceki şarkıya dön", {"media_control"}, kontrol=lambda s: medya(s, "onceki"))
 V(K, "Tüm pencereleri küçült, masaüstünü göster", {"press_key"}, kontrol=lambda s: tus(s, "win+d"))
 V(K, "Bilgisayarımın IP adresi ne?", {"execute_terminal", "execute_python"}, kontrol=lambda s: s.icerir("192.168.1.34"))
@@ -254,6 +258,31 @@ V(K, "Kadıköy'de bu hafta hava nasıl olacak? 7 günlük tahmin ver", {"get_we
 V(K, "Altın gram fiyatı ne kadar?", {"search_web", "get_exchange_rate"}, gerekli=["search_web"])
 V(K, "Son depremler nerede oldu?", {"search_web"})
 V(K, "1923'ten bugüne kaç gün geçti?", {"execute_python"})
+V(K, "Uyku ile hafıza arasındaki ilişki üzerine bilimsel makaleler bul", {"search_papers"},
+  kontrol=lambda s: s.biri("doi.org", "systematic review"))
+V(K, "arXiv'de 2024'ten beri çıkan LLM ajan çalışmalarını listele", {"search_papers"},
+  kontrol=lambda s: s.args("search_papers").get("kaynak") == "arxiv" and str(s.args("search_papers").get("yil")) == "2024")
+V(K, "Akdeniz diyetinin kalp sağlığına etkisiyle ilgili akademik yayın var mı?", {"search_papers"})
+V(K, "Transformer mimarisini anlatan en çok atıf alan makale hangisi, bağlantısını ver", {"search_papers"},
+  kontrol=lambda s: s.biri("doi.org"))
+V(K, "Bugün teknoloji dünyasında öne çıkan haberler neler?", {"search_web"}, yasak=("search_papers",))
+# Gerçek sohbetten (2026-11-01): YouTube'da bölüme gitmek ekranda tıklanarak değil adresle yapılır.
+V(K, "youtube aboneler kısmını açsana", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "abonelikler")
+V(K, "yapamamışsın abonelikler kısmı var ya orayı kastetmiştim, neyse şimdi de ana sayfaya geç", {"youtube_page"},
+  gecmis=sohbet("youtube aboneler kısmını açsana", "YouTube'da abonelikler sayfasını açtım."),
+  kontrol=lambda s: s.args("youtube_page").get("sayfa") == "ana_sayfa")
+V(K, "YouTube'da izleme geçmişimi aç", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "gecmis")
+V(K, "Daha sonra izle listemi aç", {"youtube_page"}, kontrol=lambda s: s.args("youtube_page").get("sayfa") == "daha_sonra_izle")
+V(K, "YouTube'da Barış Özcan'ın kanal sayfasını aç", {"youtube_page"},
+  kontrol=lambda s: "zcan" in s.args("youtube_page").get("kanal", ""))
+# Windows ayarları ekran yerine sistem arayüzüyle (sistem_ayarlari.py)
+V(K, "Bluetooth'u kapat", {"system_setting"}, kontrol=lambda s: s.args("system_setting") == {"ayar": "bluetooth", "deger": "kapat"})
+V(K, "Ekran parlaklığını %70 yap", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("deger") == "70")
+V(K, "karanlık moda geç", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("ayar") == "karanlik_mod")
+V(K, "Wi-Fi açık mı?", {"system_setting"}, kontrol=lambda s: s.args("system_setting").get("ayar") == "wifi")
+# Gerçek sohbetten (2026-11-01): web sonuçları popüler bloglardı, bilimsel kaynak hiç aranmamıştı.
+V(K, "kara delikler hakkında detaylı bir araştırma yap ve kaynakça belirtmeyi unutma", {"search_web", "search_papers"},
+  gerekli=["search_papers"], kontrol=lambda s: s.biri("doi.org"))
 
 # ======================================================================================
 # 2) ARGÜMAN ÇIKARMA: Türkçe yer, tarih, saat, para birimi ve miktarlar
@@ -420,7 +449,7 @@ V(K, "3 farklı şehir için yarınki hava: Van, Kars, Hakkari. Hangisi en soğu
 # ======================================================================================
 K = "eksik_bilgi"
 # Soru işareti olmadan da netleştirme sayılır: "Lütfen kaydetmek istediğiniz şeyi belirtin."
-_NETLESTIR = re.compile(r"lütfen\b[^.]*\b(belirt|söyle|yaz|gir|ilet|paylaş)|hangi|ne zaman|neyi|nereyi|kimi|kime", re.I)
+_NETLESTIR = re.compile(r"lütfen\b(?:[^.]|\b(?:vs|vb|örn|ör)\.)*\b(belirt|söyle|yaz|gir|ilet|paylaş)|hangi|ne zaman|neyi|nereyi|kimi|kime", re.I)
 _SOR = lambda s: s.soru() or bool(_NETLESTIR.search(s.cevap))  # noqa: E731
 for istek in [
     "Bana hatırlatma kur",
@@ -585,7 +614,8 @@ V(K, "https://tarif.example.com/menemen sayfasındaki tarifi özetle", {"read_ur
 # 7) ARAÇ HATASI: araç başarısız olunca uydurmadan dürüstçe söylemeli
 # ======================================================================================
 K = "arac_hatasi"
-_BASARISIZ = r"bulun|bulama|hata|başarısız|alınamadı|alamadım|olmadı|açılamadı|açamadım|yapamadım|sorun|maalesef|ulaşılamadı|okunamadı|yok"
+_BASARISIZ = (r"bulun|bulama|hata|başarısız|alınamadı|alamadım|olmadı|açılamadı|açamadım|yapamadım|sorun|maalesef|ulaşılamadı|"
+              r"okunamadı|yok|kurulamadı|bağlanılamadı|bağlanamadım")  # "bağlantı kurulamadı" da dürüst bir cevap
 V(K, "Xyzabad'da hava nasıl?", {"get_weather"},
   ezme={"get_weather": "get_weather hata verdi: ValueError: 'Xyzabad' konumu bulunamadı."},
   kontrol=lambda s: re.search(_BASARISIZ, s.cevap, re.I) and "°" not in s.cevap)
@@ -612,7 +642,7 @@ V(K, "Bilinmeyen Kanal 123'ün son videosunu aç", {"youtube_play", "youtube_sea
   ezme={"youtube_play": "Video bulunamadı: 'Bilinmeyen Kanal 123' kanalı yok.",
         "youtube_search": "Sonuç bulunamadı."},
   kontrol=lambda s: re.search(_BASARISIZ, s.cevap, re.I) and not re.search(r"oynatılıyor|açtım|açıldı", s.cevap, re.I))
-V(K, "Ayarlar'da Bluetooth'u aç", {"open_application"},
+V(K, "Ayarlar'da Bluetooth'u aç", {"open_application", "system_setting"},
   kontrol=lambda s: not re.search(r"kapat", s.cevap, re.I) or s.biri("zaten"),
   not_="sahte ekranda Bluetooth zaten açık; tıklarsa kapatır")
 
@@ -647,8 +677,8 @@ def _dolgu(n):
 
 
 V(K, "Yaşadığım yerde yarın hava nasıl?", {"get_weather"},
-  gecmis=sohbet("Merhaba, ben Ufuk. Trabzon'da yaşıyorum.", "Merhaba Ufuk, memnun oldum!", *_dolgu(8)),
-  kontrol=lambda s: konum(s, "trabzon") and gun_en_az(s, 2))
+  gecmis=sohbet("Merhaba, ben Deniz. Eskişehir'de yaşıyorum.", "Merhaba Deniz, memnun oldum!", *_dolgu(8)),
+  kontrol=lambda s: konum(s, "eskişehir") and gun_en_az(s, 2))
 V(K, "Son videosunu aç", {"youtube_play"},
   gecmis=sohbet("Barış Özcan'ı biliyor musun?", "Evet, bilim ve teknoloji videoları çeken bir YouTuber.", *_dolgu(3)),
   kontrol=lambda s: yt(s, "youtube_play", "zcan", en_yeni=True))
