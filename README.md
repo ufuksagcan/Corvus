@@ -1,5 +1,32 @@
-# personal assistan
-An AI model capable of performing any kind of function.
+# Kişisel Asistan
+
+Windows bilgisayarda yerel çalışan, Türkçe konuşan kişisel asistan: sohbet eder, hava/döviz/web araması yapar,
+hatırlatma kurar, dosya ve uygulamalarla çalışır, gerekirse ekranı görüp tıklar. Model bilgisayarda çalışır;
+8 GB VRAM'li bir ekran kartı yeter.
+
+## Kurulum
+
+1. Python 3.11+ ve NVIDIA sürücüsü kurulu olsun.
+2. GPU destekli PyTorch'u kurun (komut `requirements.txt` dosyasının başında), ardından:
+   `pip install -r requirements.txt`
+3. (İsteğe bağlı) `.env.example` dosyasını `.env` adıyla kopyalayıp ayarları doldurun.
+4. Modelleri önceden indirin: `python data_fetcher.py` (asistan ilk açılışta kendisi de indirir).
+5. LoRA adaptörünü `adapters/` altına çıkarın (aşağıya bakın). Adaptör yoksa temel model kullanılır.
+6. Başlatın: `Asistanı Başlat.bat` ya da `python app.py`.
+
+## Model
+
+Varsayılan model **Qwen3-4B** (4-bit) ve bu projede eğitilen LoRA adaptörüdür. `.env` dosyasında
+`ASISTAN_MODEL` ile değiştirilir:
+
+| `ASISTAN_MODEL` | Model | Adaptör klasörü | Zorlu test (316 vaka) |
+|---|---|---|---|
+| `4b` (varsayılan) | unsloth/Qwen3-4B-bnb-4bit | `adapters/qwen3-4b-asistan-lora` | %89,6 (temel %84,5) |
+| `8b` | unsloth/Qwen3-8B-bnb-4bit | `adapters/qwen3-asistan-lora` | temel %91,3 (eski kod, 312 vaka) |
+| `0.6b` | unsloth/Qwen3-0.6B-bnb-4bit | `adapters/qwen3-0.6b-asistan-lora` | %77,2 (temel %50,6), mobil denemesi |
+
+Eğitim ve test Kaggle'da yapılır: `egitim/kaggle_egitim.py`, `egitim/kaggle_test.py`, `egitim/kaggle_unutma.py`.
+
 
 ## API araçları (ekran kontrolü yalnızca yedek yol)
 
