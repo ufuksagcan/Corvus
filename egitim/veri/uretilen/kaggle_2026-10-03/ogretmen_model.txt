@@ -1,3 +1,0 @@
-doldur: Qwen/Qwen3-32B-AWQ
-devam: Qwen/Qwen3-32B-AWQ
-senaryo: Qwen/Qwen3-32B-AWQ
