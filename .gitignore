@@ -22,6 +22,7 @@ venv/
 
 # Model ağırlıkları ve adaptörler
 adapters/
+modeller/
 *.safetensors
 *.bin
 *.gguf

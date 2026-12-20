@@ -375,7 +375,7 @@ class AssistantTools:
             if self.notify and self.notify(mesaj):
                 return
             # Arayüz kapalıysa Windows mesaj kutusu (diğer pencerelerin üstünde).
-            ctypes.windll.user32.MessageBoxW(0, mesaj, "Asistan hatırlatması", 0x40 | 0x1000)
+            ctypes.windll.user32.MessageBoxW(0, mesaj, "Corvus hatırlatması", 0x40 | 0x1000)
 
         timer = threading.Timer(delay, remind)
         timer.daemon = True

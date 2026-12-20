@@ -1,6 +1,7 @@
 """Sunucu ve sohbet deposu testleri: sahte bir ajanla WebSocket akışı, sohbetlerin kaydı ve API."""
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -78,7 +79,7 @@ class ServerTests(unittest.TestCase):
                 return events
 
     def test_page_and_status(self):
-        self.assertIn("Kişisel Asistan", self.client.get("/").text)
+        self.assertIn("Corvus", self.client.get("/").text)
         self.assertTrue(self.client.get("/api/durum").json()["llm_ready"])
 
     def test_chat_flow_is_streamed_and_saved(self):
@@ -109,6 +110,64 @@ class ServerTests(unittest.TestCase):
 
     def test_only_web_links_can_be_opened(self):
         self.assertEqual(self.client.post("/api/ac", json={"url": "file:///C:/Windows/system32"}).status_code, 400)
+
+
+class MiniWindowTests(unittest.TestCase):
+    """Küçük pencere: sayfa, pencere türünün izlenmesi, sunucudan küçük pencereye mesaj, pencere açma isteği."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.opened = []
+        desktop = type("D", (), {"ac": lambda s, tur: self.opened.append(tur)})()
+        self.app = create_app(FakeAgent(), ConversationStore(Path(self.tmp.name)), masaustu=desktop)
+        self.client = TestClient(self.app)
+
+    def test_page(self):
+        from masaustu import MINI_TITLE
+        page = self.client.get("/mini").text
+        # Pencere Windows'ta bu başlıkla bulunup sağ alta yerleştirilir.
+        self.assertIn(f"<title>{MINI_TITLE}</title>", page)
+
+    def test_mini_is_tracked_and_receives_messages(self):
+        with self.client:  # lifespan: olay döngüsü kaydedilsin
+            self.assertFalse(self.app.state.mini_acik())
+            with self.client.websocket_connect("/ws"):
+                self.assertFalse(self.app.state.mini_acik())  # büyük pencere sayılmaz
+            with self.client.websocket_connect("/ws?tur=mini") as ws:
+                self.assertTrue(self.app.state.mini_acik())
+                self.assertTrue(self.app.state.mini_mesaj({"tip": "dinle"}))
+                self.assertEqual(ws.receive_json(), {"tip": "dinle"})
+            self.assertFalse(self.app.state.mini_acik())
+            self.assertFalse(self.app.state.mini_mesaj({"tip": "dinle"}))
+
+    def test_open_window_request(self):
+        self.assertTrue(self.client.post("/api/pencere", json={"tur": "tam"}).json()["ok"])
+        self.assertEqual(self.client.post("/api/pencere", json={"tur": "baska"}).status_code, 400)
+        for _ in range(50):
+            if self.opened:
+                break
+            time.sleep(0.02)
+        self.assertEqual(self.opened, ["tam"])
+
+    def test_open_window_needs_desktop(self):
+        client = TestClient(create_app(FakeAgent(), ConversationStore(Path(self.tmp.name))))
+        self.assertEqual(client.post("/api/pencere", json={"tur": "mini"}).status_code, 404)
+
+
+class WakeWordTests(unittest.TestCase):
+    def test_missing_model_is_reported_not_raised(self):
+        from uyandirma import model_dosyalari
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(model_dosyalari(Path(tmp) / "yok"))
+            for name in ["encoder-epoch-12-avg-2-chunk-16-left-64.onnx", "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+                         "decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "joiner-epoch-12-avg-2-chunk-16-left-64.onnx",
+                         "tokens.txt"]:
+                (Path(tmp) / name).write_text("")
+            self.assertIsNone(model_dosyalari(Path(tmp)))  # bpe.model eksik
+            (Path(tmp) / "bpe.model").write_text("")
+            found = model_dosyalari(Path(tmp))
+            self.assertIn("int8", found["encoder"].name)
 
 
 if __name__ == "__main__":

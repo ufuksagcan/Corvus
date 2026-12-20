@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corvus mini</title>
+  <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/mini.css">
+</head>
+<body>
+<div class="card" id="card">
+  <header class="head">
+    <div class="orb" id="orb" aria-hidden="true"><i></i><i></i><span></span></div>
+    <div class="who">
+      <b>Corvus</b>
+      <span class="state" id="state">Bağlanıyor…</span>
+    </div>
+    <button class="icon-btn" id="newBtn" title="Yeni sohbet" data-icon="plus"></button>
+    <button class="icon-btn" id="expandBtn" title="Büyük pencerede aç" data-icon="expand"></button>
+    <button class="icon-btn" id="closeBtn" title="Kapat (Esc)" data-icon="x"></button>
+  </header>
+
+  <section class="thread" id="thread" aria-live="polite">
+    <div class="empty" id="empty">
+      <p class="big">Ne yapayım?</p>
+      <p>Yaz ya da <b>“Hey Corvus”</b> de.</p>
+    </div>
+  </section>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <textarea id="input" rows="1" placeholder="Corvus'a sor…" aria-label="Mesaj"></textarea>
+    <button type="button" class="round mic" id="micBtn" title="Konuş" data-icon="mic"></button>
+    <button type="submit" class="round send" id="sendBtn" title="Gönder" data-icon="arrow-up" disabled></button>
+  </form>
+</div>
+
+<script src="/static/markdown.js"></script>
+<script src="/static/ses.js"></script>
+<script src="/static/mini.js"></script>
+</body>
+</html>

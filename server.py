@@ -52,9 +52,14 @@ class UrlIn(BaseModel):
     url: str
 
 
-def create_app(agent, store: ConversationStore | None = None, on_all_closed=None) -> FastAPI:
+class WindowIn(BaseModel):
+    tur: str  # "mini" (küçük pencere) ya da "tam" (büyük pencere)
+
+
+def create_app(agent, store: ConversationStore | None = None, on_all_closed=None, masaustu=None) -> FastAPI:
+    """masaustu: pencereleri açan nesne (masaustu.Masaustu); yoksa /api/pencere çalışmaz (testler, sunucu kipi)."""
     store = store or ConversationStore()
-    clients: set[WebSocket] = set()
+    clients: dict[WebSocket, str] = {}  # pencere -> tür ("tam" ya da "mini")
     send_locks: dict[WebSocket, asyncio.Lock] = {}
     state = {"loop": None, "last_client": time.time(), "had_client": False}
 
@@ -94,6 +99,24 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
 
     agent.tools.notify = notify
 
+    # ---------------- Küçük pencere ----------------
+    def mini_open() -> bool:
+        return "mini" in clients.values()
+
+    def mini_message(data: dict) -> bool:
+        """Küçük pencereye başka bir iş parçacığından mesaj gönderir ('dinle', 'kapat')."""
+        loop = state["loop"]
+        targets = [ws for ws, kind in list(clients.items()) if kind == "mini"]
+        if not targets or loop is None:
+            return False
+
+        async def deliver():
+            for ws in targets:
+                await send(ws, data)
+
+        asyncio.run_coroutine_threadsafe(deliver(), loop)
+        return True
+
     async def _watch_clients():
         """Pencere kapatılınca (ve yenilenmek üzere değilse) uygulamayı kapatır."""
         while True:
@@ -110,6 +133,10 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
     @app.get("/")
     def index():
         return FileResponse(UI_DIR / "index.html", headers=_NO_CACHE)
+
+    @app.get("/mini")
+    def mini():
+        return FileResponse(UI_DIR / "mini.html", headers=_NO_CACHE)
 
     @app.get("/api/durum")
     def status():
@@ -169,6 +196,16 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
         os.startfile(body.url)
         return {"ok": True}
 
+    @app.post("/api/pencere")
+    def open_window(body: WindowIn):
+        """Küçük pencereden büyük pencereye geçiş (ve tersi)."""
+        if masaustu is None:
+            raise HTTPException(404, "Pencere açma bu kipte yok")
+        if body.tur not in ("mini", "tam"):
+            raise HTTPException(400, "Bilinmeyen pencere türü")
+        threading.Thread(target=masaustu.ac, args=(body.tur,), daemon=True).start()
+        return {"ok": True}
+
     # ---------------- Sohbet akışı ----------------
     async def run_turn(ws: WebSocket, data: dict, cancel: threading.Event):
         text = (data.get("metin") or "").strip()
@@ -224,7 +261,7 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
     @app.websocket("/ws")
     async def websocket(ws: WebSocket):
         await ws.accept()
-        clients.add(ws)
+        clients[ws] = "mini" if ws.query_params.get("tur") == "mini" else "tam"
         state["had_client"] = True
         active: asyncio.Task | None = None
         cancel = threading.Event()
@@ -242,8 +279,10 @@ def create_app(agent, store: ConversationStore | None = None, on_all_closed=None
         except WebSocketDisconnect:
             cancel.set()
         finally:
-            clients.discard(ws)
+            clients.pop(ws, None)
             send_locks.pop(ws, None)
             state["last_client"] = time.time()
 
+    app.state.mini_acik = mini_open
+    app.state.mini_mesaj = mini_message
     return app

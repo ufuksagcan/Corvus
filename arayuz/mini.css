@@ -1,0 +1,102 @@
+/* Corvus'un küçük penceresi. Renkler büyük pencereyle (app.css) aynı. */
+:root {
+  --bg: #faf9f5; --surface: #ffffff; --text: #1f1e1b; --muted: #6f6c64; --border: #e4e0d5;
+  --hover: #ebe8de; --bubble: #efece2; --accent: #c96442; --accent-hover: #b4583a; --accent-soft: #f6e6de;
+  --code-bg: #f3f1ea; --danger: #b3261e; --ok: #2f7d4f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #262624; --surface: #30302e; --text: #ece9e1; --muted: #a8a49a; --border: #3d3c38; --hover: #353431;
+    --bubble: #3a3936; --accent: #d97757; --accent-hover: #e5896a; --accent-soft: #4a3329; --code-bg: #1f1e1d;
+    --danger: #f2b8b5; --ok: #7dd3a0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #262624; --surface: #30302e; --text: #ece9e1; --muted: #a8a49a; --border: #3d3c38; --hover: #353431;
+  --bubble: #3a3936; --accent: #d97757; --accent-hover: #e5896a; --accent-soft: #4a3329; --code-bg: #1f1e1d;
+  --danger: #f2b8b5; --ok: #7dd3a0; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg.i { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+
+/* ---------------- Açılış ve kapanış animasyonu ---------------- */
+.card { height: 100vh; display: flex; flex-direction: column; animation: open .34s cubic-bezier(.2, .9, .25, 1.08) both; transform-origin: 90% 100%; }
+.card.closing { animation: close .18s ease-in both; }
+@keyframes open { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes close { to { opacity: 0; transform: translateY(14px) scale(.97); } }
+.head > *, .empty > *, .composer { animation: rise .4s cubic-bezier(.2, .9, .25, 1) both; }
+.head > :nth-child(2) { animation-delay: .04s; }
+.empty > :nth-child(1) { animation-delay: .08s; }
+.empty > :nth-child(2) { animation-delay: .12s; }
+.composer { animation-delay: .1s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------------- Üst çubuk ---------------- */
+.head { display: flex; align-items: center; gap: 10px; padding: 12px 10px 10px 14px; border-bottom: 1px solid var(--border); }
+.who { flex: 1; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.who b { font-size: 15px; letter-spacing: -.01em; }
+.state { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+
+/* Corvus'un "küre"si: boşta yavaşça nefes alır, dinlerken dalgalanır, düşünürken döner, konuşurken titreşir. */
+.orb { position: relative; width: 30px; height: 30px; flex: none; }
+.orb span { position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f0a487, var(--accent) 60%, #8f3f26); animation: breathe 3.2s ease-in-out infinite; }
+.orb i { position: absolute; inset: 5px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+@keyframes breathe { 50% { transform: scale(.86); } }
+.orb.listening span { animation: breathe 1s ease-in-out infinite; }
+.orb.listening i { animation: ring 1.4s ease-out infinite; }
+.orb.listening i + i { animation-delay: .7s; }
+@keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(2.1); } }
+.orb.thinking span { background: conic-gradient(from 0deg, var(--accent), #f0a487, var(--accent-soft), var(--accent)); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.orb.speaking span { animation: talk .32s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scale(.82); } to { transform: scale(1.04); } }
+.orb.error span { background: var(--danger); animation: none; }
+
+/* ---------------- Mesajlar ---------------- */
+.thread { flex: 1; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+.empty { margin: auto; text-align: center; color: var(--muted); }
+.empty p { margin: 2px 0; }
+.empty .big { font-size: 19px; font-weight: 600; color: var(--text); }
+.msg { animation: rise .25s ease-out both; max-width: 100%; }
+.msg.user { align-self: flex-end; max-width: 85%; background: var(--bubble); padding: 7px 11px; border-radius: 14px 14px 4px 14px; white-space: pre-wrap; word-wrap: break-word; }
+.msg.user.draft { opacity: .6; font-style: italic; }
+.msg.bot { align-self: stretch; word-wrap: break-word; }
+.msg.bot.err { color: var(--danger); }
+.msg.bot p { margin: 0 0 .55em; }
+.msg.bot p:last-child { margin-bottom: 0; }
+.msg.bot ul, .msg.bot ol { margin: .3em 0 .55em; padding-left: 1.3em; }
+.msg.bot pre { background: var(--code-bg); padding: 8px 10px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; }
+.msg.bot code { font-family: "Cascadia Code", Consolas, monospace; font-size: .92em; }
+.msg.bot a { color: var(--accent); }
+.msg.bot table { border-collapse: collapse; font-size: 13px; }
+.msg.bot td, .msg.bot th { border: 1px solid var(--border); padding: 3px 6px; }
+.working { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: dot 1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* ---------------- Yazma alanı ---------------- */
+.composer { display: flex; align-items: flex-end; gap: 6px; margin: 8px 10px 10px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; transition: border-color .15s, box-shadow .15s; }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: inherit; max-height: 120px; padding: 6px 0; }
+.round { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--hover); color: var(--text); transition: background .15s, transform .1s; }
+.round:active { transform: scale(.92); }
+.send { background: var(--accent); color: #fff; }
+.send:hover { background: var(--accent-hover); }
+.send:disabled { background: var(--hover); color: var(--muted); cursor: default; }
+.mic.on { background: var(--accent); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); } 50% { box-shadow: 0 0 0 6px var(--accent-soft); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

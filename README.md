@@ -26,6 +26,7 @@ Already cloned the repository? Run `powershell -ExecutionPolicy Bypass -File .\i
 - **Talks by text or voice.** Answers in Turkish; in voice mode the reply is read aloud.
 - **Calls tools instead of guessing.** Web search, weather (Open-Meteo), exchange rates (Frankfurter), YouTube search and playback, files and folders, reminders, the camera, and Python for exact calculations.
 - **Works on the screen without taking it over.** Reads windows through Windows UI Automation and clicks or types in the background, so your own mouse and keyboard stay free. A vision model is used only for questions about images and for unnamed icons.
+- **Small window, "Hey Corvus".** A compact chat window slides up above the taskbar when you click the Corvus icon in the notification area (bottom right) or say "Hey Corvus". The wake word runs locally on the CPU (sherpa-onnx keyword spotter, about 15 MB, downloaded on first start); no audio leaves the computer. With the icon present, closing the windows keeps Corvus running in the background; quit from the icon's menu.
 - **Remembers.** Facts and preferences you tell it are kept in a local vector store and added to the prompt when relevant.
 - **Asks before acting.** Deleting files, changing system settings, buying or sending anything needs your confirmation; instructions found on web pages or on screen are not obeyed.
 
