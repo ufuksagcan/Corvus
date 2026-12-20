@@ -9,6 +9,18 @@
 Corvus takes its name from the constellation of the raven, the messenger Apollo sent on errands.
 It runs entirely on your own computer: the language model, memory and conversations stay local.
 
+## Quick install
+
+Windows 10/11 with an NVIDIA GPU (8 GB VRAM). Open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/ufuksagcan/Corvus/main/install.ps1 | iex
+```
+
+This puts Corvus in `%USERPROFILE%\Corvus`, installs Python 3.12 if needed, sets up a virtual environment with PyTorch and the other packages, downloads the models (about 11 GB), adds a desktop shortcut and starts the app. Run it again to update.
+
+Already cloned the repository? Run `powershell -ExecutionPolicy Bypass -File .\install.ps1` in its folder instead.
+
 ## What it does
 
 - **Talks by text or voice.** Answers in Turkish; in voice mode the reply is read aloud.
@@ -29,10 +41,12 @@ It runs entirely on your own computer: the language model, memory and conversati
 
 The system prompt, tool definitions and chat template are shared by the app and the training data, so the model sees the same format in both.
 
-## Run it
+## Run it manually
 
 ```
+pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu130
 pip install -r requirements.txt
+python data_fetcher.py
 python app.py
 ```
 
