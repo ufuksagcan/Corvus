@@ -26,4 +26,5 @@ python-dotenv
 pystray
 sherpa-onnx
 sentencepiece
+pypinyin
 sounddevice
