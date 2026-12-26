@@ -9,6 +9,7 @@ başlamaz, uygulamanın geri kalanı çalışmaya devam eder.
 
 Elle deneme (model yoksa indirir, duyduğunu yazar):  python uyandirma.py
 """
+import os
 import tarfile
 import tempfile
 import threading
@@ -36,6 +37,25 @@ def model_dosyalari(klasor: Path | None = None) -> dict | None:
         "joiner": _bul(klasor, "joiner*.onnx"), "tokens": _bul(klasor, "tokens.txt"), "bpe": _bul(klasor, "bpe.model"),
     }
     return dosyalar if all(dosyalar.values()) else None
+
+
+def _ascii_yol(dosyalar: dict) -> dict:
+    """sentencepiece ve onnxruntime Windows'ta Türkçe harfli yolları ('kişisel asistan') açamıyor
+    ('NOT_FOUND ... bpe.model'). Yol ASCII değilse dosyalar geçici klasördeki ASCII bir kopyadan okunur."""
+    if all(str(p).isascii() for p in dosyalar.values()):
+        return dosyalar
+    import shutil
+    hedef = Path(tempfile.gettempdir()) / "corvus-uyandirma"
+    if not str(hedef).isascii():
+        hedef = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "corvus-uyandirma"
+    hedef.mkdir(parents=True, exist_ok=True)
+    kopya = {}
+    for ad, yol in dosyalar.items():
+        yeni = hedef / yol.name
+        if not yeni.exists() or yeni.stat().st_size != yol.stat().st_size:
+            shutil.copyfile(yol, yeni)
+        kopya[ad] = yeni
+    return kopya
 
 
 def model_indir(klasor: Path | None = None, url: str | None = None) -> dict:
@@ -103,7 +123,7 @@ class Uyandirma:
 
     def _spotter(self):
         import sherpa_onnx
-        dosyalar = model_indir()
+        dosyalar = _ascii_yol(model_indir())
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
             f.write(anahtar_sozcukler(self.ifadeler, dosyalar["tokens"], dosyalar["bpe"]))
             anahtar_dosyasi = f.name

@@ -169,6 +169,16 @@ class WakeWordTests(unittest.TestCase):
             found = model_dosyalari(Path(tmp))
             self.assertIn("int8", found["encoder"].name)
 
+    def test_non_ascii_model_path_is_copied(self):
+        from uyandirma import _ascii_yol
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "kişisel asistan"
+            folder.mkdir()
+            (folder / "bpe.model").write_text("x")
+            copied = _ascii_yol({"bpe": folder / "bpe.model"})
+            self.assertTrue(str(copied["bpe"]).isascii())
+            self.assertEqual(copied["bpe"].read_text(), "x")
+
 
 if __name__ == "__main__":
     unittest.main()
