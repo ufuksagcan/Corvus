@@ -22,3 +22,8 @@ easyocr
 opencv-python
 Pillow
 python-dotenv
+# Görev çubuğu simgesi ve "Hey Corvus" (isteğe bağlı: yoksa bu özellikler kapalı çalışır)
+pystray
+sherpa-onnx
+sentencepiece
+sounddevice

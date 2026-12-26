@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Kişisel Asistan başlatılıyor…</title>
+<title>Corvus başlatılıyor…</title>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <style>
   :root { --bg: #faf9f5; --text: #1f1e1b; --muted: #6f6c64; --accent: #c96442; --border: #e4e0d5; }
@@ -21,7 +21,7 @@
 </head>
 <body>
   <img src="ikon.svg" alt="">
-  <h1>Kişisel Asistan</h1>
+  <h1>Corvus</h1>
   <p id="durum">Başlatılıyor, bu ilk seferde yarım dakika kadar sürebilir…</p>
   <div class="bar" id="cubuk"><i></i></div>
 <script>
@@ -37,7 +37,7 @@
     } catch (e) { /* henüz açılmadı */ }
     if (Date.now() - baslangic > 180000) {
       document.getElementById("cubuk").hidden = true;
-      document.getElementById("durum").textContent = "Asistan açılamadı. Ayrıntı için %LOCALAPPDATA%\\KisiselAsistan\\asistan.log dosyasına bakın.";
+      document.getElementById("durum").textContent = "Corvus açılamadı. Ayrıntı için %LOCALAPPDATA%\\KisiselAsistan\\asistan.log dosyasına bakın.";
       return;
     }
     setTimeout(dene, 500);

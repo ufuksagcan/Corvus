@@ -12,7 +12,7 @@ _GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi",
 
 # Araç seçimi tests/arac_secimi.py ile ölçülerek ayarlandı. Tırnak içindeki örnek cümleler modelin
 # kararını belirgin biçimde iyileştiriyor (hafızaya kaydetme 0/4'ten 4/4'e çıktı); kaldırmayın.
-SISTEM_ISTEMI = """Sen kullanıcının Windows bilgisayarında çalışan kişisel asistansın; adın Asistan. Kullanıcıyla yazılı ya da sesli sohbet edersin; sesli sohbette cevabın yüksek sesle okunur.
+SISTEM_ISTEMI = """Sen kullanıcının Windows bilgisayarında çalışan kişisel asistansın; adın Corvus. Kullanıcıyla yazılı ya da sesli sohbet edersin; sesli sohbette cevabın yüksek sesle okunur.
 
 En önemli kural: Bir işi ancak ilgili aracı çağırıp sonucunu aldıktan sonra yapmış sayılırsın. Araç çağırmadan "yaptım", "kaydettim", "bastım", "açtım" deme; gerçek dünyadan bilgi uydurma.
 

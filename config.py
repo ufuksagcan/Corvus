@@ -52,10 +52,25 @@ class Config:
     PRELOAD_VISION = False
 
     # --- Uygulama ---
-    APP_TITLE = "Kişisel Asistan"
+    APP_TITLE = "Corvus"
     APP_HOST = "127.0.0.1"
     APP_PORT = 7860
     CONVERSATIONS_DIR = PROJE_DIZINI / "sohbetler"
+
+    # --- Küçük pencere, görev çubuğu simgesi, "Hey Corvus" ---
+    # Görev çubuğunun sağ altında (bildirim alanı) Corvus simgesi. Simgeye tıklayınca küçük pencere açılır;
+    # simge varken pencereler kapatılınca Corvus arka planda çalışmaya devam eder (çıkış simgenin menüsünden).
+    TRAY_ICON = True
+    MINI_WIDTH, MINI_HEIGHT = 380, 560     # küçük pencere, ölçeklenmiş piksel
+    # "Hey Corvus" denince küçük pencere açılır ve dinlemeye başlar. Tamamen bu bilgisayarda çalışan küçük bir
+    # anahtar sözcük modeli (sherpa-onnx, ~15 MB, işlemcide) kullanılır; ses hiçbir yere gönderilmez.
+    WAKE_WORD = True
+    WAKE_PHRASES = ["HEY CORVUS", "HEY KORVUS", "HI CORVUS"]
+    # Düşük eşik daha kolay uyanır ama yanlışlıkla da açılabilir; çok sık yanlış açılıyorsa yükseltin (0.1-0.5).
+    WAKE_THRESHOLD = 0.25
+    WAKE_MODEL_URL = ("https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/"
+                      "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2")
+    WAKE_MODEL_DIR = PROJE_DIZINI / "modeller" / "uyandirma"
 
     # --- Hafıza ---
     CHROMA_DB_DIR = PROJE_DIZINI / "memory_db"

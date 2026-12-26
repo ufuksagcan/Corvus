@@ -1,4 +1,5 @@
-"""Masaüstüne ve Başlat menüsüne "Kişisel Asistan" kısayolu ekler; asistan terminal penceresi olmadan açılır.
+"""Masaüstüne ve Başlat menüsüne "Corvus" kısayolu ekler; asistan terminal penceresi olmadan açılır.
+Eski "Kişisel Asistan" kısayolu varsa kaldırılır.
 
     python kisayol_olustur.py
 """
@@ -38,13 +39,16 @@ def kisayol_olustur() -> list[Path]:
     yerler = [Path(kabuk.SpecialFolders("Desktop")), Path(kabuk.SpecialFolders("Programs"))]
     olusan = []
     for yer in yerler:
-        yol = yer / "Kişisel Asistan.lnk"
+        eski = yer / "Kişisel Asistan.lnk"
+        if eski.exists():
+            eski.unlink()
+        yol = yer / "Corvus.lnk"
         kisayol = kabuk.CreateShortcut(str(yol))
         kisayol.TargetPath = _pythonw()
         kisayol.Arguments = f'"{PROJE / "app.py"}"'
         kisayol.WorkingDirectory = str(PROJE)
         kisayol.IconLocation = str(IKON)
-        kisayol.Description = "Kişisel Asistan"
+        kisayol.Description = "Corvus"
         kisayol.Save()
         olusan.append(yol)
     return olusan

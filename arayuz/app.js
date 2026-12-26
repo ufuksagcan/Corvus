@@ -638,5 +638,14 @@ setBusy(false);
 refreshConvs();
 connect();
 if (/^#[0-9a-f]{12}$/.test(location.hash)) openConversation(location.hash.slice(1)).catch(() => history.replaceState(null, "", location.pathname));
+// Küçük pencerede "Büyük pencerede aç"a basılınca oradaki sohbet burada açılır (pencere zaten açıksa da).
+function openPendingFromMini() {
+  const id = store.get("acilacakSohbet", null);
+  if (!id) return;
+  store.set("acilacakSohbet", null);
+  if (!state.busy) openConversation(id).catch(() => {});
+}
+openPendingFromMini();
+window.addEventListener("storage", (e) => { if (e.key === "acilacakSohbet") openPendingFromMini(); });
 if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
 input.focus();
